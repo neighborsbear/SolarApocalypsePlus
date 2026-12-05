@@ -6,14 +6,14 @@ public final class DangerTable {
     private static final int ALL = DangerLine.EVERYWHERE;
 
     public static final DangerTable DEFAULT = new DangerTable(new DangerLine[] {
-            //              sun  ambientY ambient fireSky fireY  rain
-            new DangerLine(0,   OFF,      0,      false,  OFF,   true),   // 유예
-            new DangerLine(1,   OFF,      0,      false,  OFF,   true),   // 1단계
-            new DangerLine(2,   63,       1,      false,  OFF,   true),   // 2단계
-            new DangerLine(4,   8,        2,      true,   63,    false),  // 3단계
-            new DangerLine(6,   -16,      3,      true,   32,    false),  // 4단계
-            new DangerLine(10,  ALL,      4,      true,   -16,   false),  // 라스트
-            new DangerLine(20,  ALL,      8,      true,   -56,   false)   // 종말 (SURVIVE)
+            //              sun  ambientY ambient fireSky fireY  rain   stroke
+            new DangerLine(0,   OFF,      0,      false,  OFF,   true,  false),  // 유예
+            new DangerLine(1,   OFF,      0,      false,  OFF,   true,  false),  // 1단계
+            new DangerLine(2,   63,       1,      false,  OFF,   true,  false),  // 2단계
+            new DangerLine(4,   8,        2,      true,   63,    false, true),   // 3단계
+            new DangerLine(6,   -16,      3,      true,   32,    false, true),   // 4단계
+            new DangerLine(10,  ALL,      4,      true,   -16,   false, true),   // 라스트
+            new DangerLine(20,  ALL,      8,      true,   -56,   false, true)    // 종말 (SURVIVE)
     });
 
     private final DangerLine[] lines;

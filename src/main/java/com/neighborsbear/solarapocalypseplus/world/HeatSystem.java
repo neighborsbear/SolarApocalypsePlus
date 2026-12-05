@@ -25,6 +25,8 @@ public final class HeatSystem {
     private static final String HEAT_KEY = "SolarApocalypsePlusHeat";
     private static final int PLAYER_PERIOD = 20; // 1초
     private static final int MOB_PERIOD = 40;    // 2초
+    /** 열사병이 없는 단계의 최대 증폭값 (더위 Ⅲ) */
+    private static final int NO_STROKE_MAX = HeatModel.STROKE_AMPLIFIER - 1;
     private static final ResourceKey<DamageType> HEAT_STROKE =
             ResourceKey.create(Registries.DAMAGE_TYPE, SolarApocalypsePlus.id("heat_stroke"));
 
@@ -48,8 +50,10 @@ public final class HeatSystem {
         heatEffect = effect;
     }
 
-    public static boolean hasHeatEffect(LivingEntity entity) {
-        return entity.hasEffect(heatEffect.get());
+    /** 현재 더위 상태이상 증폭값 (0 = Ⅰ … 3 = Ⅳ). 없으면 -1. */
+    public static int heatAmplifier(LivingEntity entity) {
+        MobEffectInstance instance = entity.getEffect(heatEffect.get());
+        return instance == null ? -1 : instance.getAmplifier();
     }
 
     /** 표시용 열기 (반올림한 정수). */
@@ -96,6 +100,7 @@ public final class HeatSystem {
         double sunRate = 0;
         double ambientRate = 0;
         boolean fire = false;
+        boolean strokeAllowed = false;
 
         boolean active = level.dimension() == Level.OVERWORLD && !ApocalypseData.get(server).isRestored();
         if (active) {
@@ -110,18 +115,20 @@ public final class HeatSystem {
                 ambientRate = danger.ambientRate(state, model.interpolate());
             }
             fire = (line.fireSky() && exposedToSun) || entity.getY() >= line.fireMinY();
+            strokeAllowed = line.heatStroke();
         }
 
         double heat = model.next(getHeatValue(entity), sunRate, ambientRate, inWater, inRain, seconds);
         setHeat(entity, heat);
-        int amplifier = applyEffect(entity, heat, inWater, period);
+        int maxAmplifier = strokeAllowed ? HeatModel.STROKE_AMPLIFIER : NO_STROKE_MAX;
+        int amplifier = applyEffect(entity, heat, inWater, period, maxAmplifier);
 
         // 발화: 물·비·거품 속이거나 불 면역이면 붙지 않는다. 화염 저항은 바닐라가 피해를 막는다.
         if (fire && !entity.isInWaterRainOrBubble() && !entity.fireImmune()) {
             entity.setSecondsOnFire(seconds + 2);
         }
 
-        // 열사병: 더위 Ⅳ 에서만 피해 (물속이면 상태이상이 없으므로 해당 없음)
+        // 열사병: 더위 Ⅳ 일 때만 피해. Ⅳ 는 열사병이 허용된 단계에서만 나온다.
         if (amplifier >= HeatModel.STROKE_AMPLIFIER && model.strokeDamage() > 0) {
             entity.hurt(heatStroke(level), (float) (model.strokeDamage() * seconds));
         }
@@ -141,13 +148,14 @@ public final class HeatSystem {
         }
         double heat = HeatModel.clamp(getHeatValue(entity) - amount);
         setHeat(entity, heat);
-        applyEffect(entity, heat, false, PLAYER_PERIOD);
+        // 마신 직후에는 Ⅳ 를 새로 만들지 않는다. 다음 계산에서 단계에 맞게 다시 정해진다.
+        applyEffect(entity, heat, false, PLAYER_PERIOD, NO_STROKE_MAX);
     }
 
     /** 상태이상을 걸거나 지우고, 적용된 증폭값을 돌려준다 (없으면 -1). */
-    private static int applyEffect(LivingEntity entity, double heat, boolean inWater, int period) {
+    private static int applyEffect(LivingEntity entity, double heat, boolean inWater, int period, int maxAmplifier) {
         MobEffect effect = heatEffect.get();
-        int amplifier = inWater ? -1 : model.amplifierFor(heat);
+        int amplifier = inWater ? -1 : Math.min(model.amplifierFor(heat), maxAmplifier);
         if (amplifier < 0) {
             entity.removeEffect(effect);
         } else {

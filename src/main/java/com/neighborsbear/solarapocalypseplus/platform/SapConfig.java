@@ -95,6 +95,7 @@ public final class SapConfig {
         public final ForgeConfigSpec.BooleanValue[] fireSky = new ForgeConfigSpec.BooleanValue[Stage.values().length];
         public final ForgeConfigSpec.IntValue[] fireMinY = new ForgeConfigSpec.IntValue[Stage.values().length];
         public final ForgeConfigSpec.BooleanValue[] rainAllowed = new ForgeConfigSpec.BooleanValue[Stage.values().length];
+        public final ForgeConfigSpec.BooleanValue[] heatStroke = new ForgeConfigSpec.BooleanValue[Stage.values().length];
 
         public final ForgeConfigSpec.BooleanValue interpolateWithinStage;
         public final ForgeConfigSpec.DoubleValue shadeCooling;
@@ -110,7 +111,6 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue drinkLarge;
 
         public final ForgeConfigSpec.BooleanValue charredConversion;
-        public final ForgeConfigSpec.EnumValue<Stage> charredConversionMinStage;
         public final ForgeConfigSpec.DoubleValue[] charredSpawnChance = new ForgeConfigSpec.DoubleValue[Stage.values().length];
 
         Server(ForgeConfigSpec.Builder builder) {
@@ -145,6 +145,7 @@ public final class SapConfig {
                     "fireSky: entities exposed to the sky during the day are set on fire.",
                     "fireMinY: entities at or above this Y are set on fire, day and night.",
                     "rainAllowed: if false, rain never starts in the overworld (no gamerule is changed).",
+                    "heatStroke: if true, Heat IV (heat stroke damage) can occur. If false, Heat stops at III.",
                     "Y values: " + DangerLine.OFF + " = off, " + DangerLine.EVERYWHERE + " = everywhere.",
                     "Nothing is set on fire in water, rain or bubble columns. Fire Resistance blocks fire damage.");
             builder.push("danger");
@@ -160,6 +161,7 @@ public final class SapConfig {
                 fireMinY[i] = builder.defineInRange("fireMinY", def.fireMinY(),
                         DangerLine.EVERYWHERE, DangerLine.OFF);
                 rainAllowed[i] = builder.define("rainAllowed", def.rainAllowed());
+                heatStroke[i] = builder.define("heatStroke", def.heatStroke());
                 builder.pop();
             }
             builder.pop();
@@ -178,8 +180,8 @@ public final class SapConfig {
                     .defineInRange("rainCooling", d.rainCooling(), 0.0, HeatModel.MAX);
             waterCooling = builder.comment("Heat lost per second in water. Water also removes the Heat effect.")
                     .defineInRange("waterCooling", d.waterCooling(), 0.0, HeatModel.MAX);
-            builder.comment("Heat needed for Heat I / II / III / IV.",
-                    "Must satisfy level1 < level2 < level3 < level4. Heat IV causes heat stroke damage.");
+            builder.comment("Heat needed for Heat I / II / III / IV. Must satisfy level1 < level2 < level3 < level4.",
+                    "Heat IV only appears in stages where heatStroke = true, and means heat stroke damage.");
             level1 = builder.defineInRange("level1", d.level1(), 1, HeatModel.MAX);
             level2 = builder.defineInRange("level2", d.level2(), 1, HeatModel.MAX);
             level3 = builder.defineInRange("level3", d.level3(), 1, HeatModel.MAX);
@@ -197,12 +199,8 @@ public final class SapConfig {
             builder.comment("Charred: a zombie variant immune to fire and heat.");
             builder.push("charred");
             charredConversion = builder
-                    .comment("A zombie that dies while burning and suffering from Heat rises again as a Charred.")
+                    .comment("A zombie that dies while burning and at Heat IV (heat stroke) rises again as a Charred.")
                     .define("conversionEnabled", true);
-            charredConversionMinStage = builder
-                    .comment("Conversion starts from this stage. Vanilla zombies already burn in sunlight",
-                            "from day 1, so an early stage creates many Charred very quickly.")
-                    .defineEnum("conversionMinStage", Stage.STAGE_3);
             builder.comment("Chance (0.0 ~ 1.0) that a naturally spawning zombie in the overworld",
                     "is replaced by a Charred, per stage.");
             builder.push("spawnChance");
@@ -231,7 +229,7 @@ public final class SapConfig {
             DangerLine[] lines = new DangerLine[Stage.values().length];
             for (int i = 0; i < lines.length; i++) {
                 lines[i] = new DangerLine(sunRate[i].get(), ambientMinY[i].get(), ambientRate[i].get(),
-                        fireSky[i].get(), fireMinY[i].get(), rainAllowed[i].get());
+                        fireSky[i].get(), fireMinY[i].get(), rainAllowed[i].get(), heatStroke[i].get());
             }
             return new DangerTable(lines);
         }
@@ -288,8 +286,7 @@ public final class SapConfig {
         }
         HeatSystem.configure(heatModel, SERVER.dangerTable());
 
-        CharredRules.configure(SERVER.charredConversion.get(), SERVER.charredConversionMinStage.get(),
-                SERVER.charredSpawnChances());
+        CharredRules.configure(SERVER.charredConversion.get(), SERVER.charredSpawnChances());
 
         SolarApocalypsePlus.LOGGER.info("Server config {}: startDays={}, doomEnabled={}, rememberHighestDay={}, heat={}",
                 reason, Arrays.toString(days), doom, remember, heatModel);
