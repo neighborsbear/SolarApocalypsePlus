@@ -5,13 +5,17 @@ import com.neighborsbear.solarapocalypseplus.core.StageSchedule;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
-/** 서버에서 현재 진행 상태를 얻고 바꾸는 진입점. */
+/** 서버에서 현재 진행 상태를 얻고 바꾸는 진입점. 설정값은 platform 쪽에서 configure()로 넣어 준다. */
 public final class Apocalypse {
-    // TODO 3단계: config 값으로 교체
-    public static boolean rememberHighestDay = false;
-    public static StageSchedule schedule = StageSchedule.DEFAULT;
+    private static volatile StageSchedule schedule = StageSchedule.DEFAULT;
+    private static volatile boolean rememberHighestDay = false;
 
     private Apocalypse() {
+    }
+
+    public static void configure(StageSchedule newSchedule, boolean remember) {
+        schedule = newSchedule;
+        rememberHighestDay = remember;
     }
 
     public static ProgressState current(MinecraftServer server) {

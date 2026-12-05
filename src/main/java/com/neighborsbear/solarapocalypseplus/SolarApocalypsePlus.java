@@ -1,8 +1,11 @@
 package com.neighborsbear.solarapocalypseplus;
 
 import com.mojang.logging.LogUtils;
+import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.slf4j.Logger;
@@ -16,6 +19,11 @@ public class SolarApocalypsePlus {
     public SolarApocalypsePlus() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         modEventBus.addListener(this::commonSetup);
+
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, SapConfig.COMMON_SPEC);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, SapConfig.SERVER_SPEC);
+        modEventBus.addListener(SapConfig::onLoading);
+        modEventBus.addListener(SapConfig::onReloading);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

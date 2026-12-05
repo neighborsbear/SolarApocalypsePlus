@@ -20,8 +20,6 @@ import java.util.Locale;
 
 @Mod.EventBusSubscriber(modid = SolarApocalypsePlus.MODID)
 public final class ModCommands {
-    // TODO 3단계: config 값으로 교체 (빈 값이면 별칭 없음)
-    private static final String ALIAS = "sap";
 
     private ModCommands() {
     }
@@ -39,8 +37,9 @@ public final class ModCommands {
                                 .then(Commands.argument("day", IntegerArgumentType.integer(1))
                                         .executes(ModCommands::setDay))));
 
-        if (!ALIAS.isEmpty()) {
-            dispatcher.register(Commands.literal(ALIAS).redirect(root));
+        String alias = SapConfig.COMMON.commandAlias.get();
+        if (!alias.isEmpty() && !alias.equals(SolarApocalypsePlus.MODID)) {
+            dispatcher.register(Commands.literal(alias).redirect(root));
         }
     }
 
