@@ -1,5 +1,6 @@
 package com.neighborsbear.solarapocalypseplus.platform.client;
 
+import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
@@ -17,6 +18,9 @@ public final class FlashOverlay {
     }
 
     public static void start() {
+        if (!SapConfig.CLIENT.flashEnabled.get()) {
+            return;
+        }
         age = 0;
     }
 
@@ -41,6 +45,7 @@ public final class FlashOverlay {
         }
         alpha = Mth.clamp(alpha, 0.0f, 1.0f);
 
+        alpha *= SapConfig.CLIENT.flashMaxOpacity.get().floatValue();
         if (Minecraft.getInstance().options.hideLightningFlash().get()) {
             alpha *= REDUCED_ALPHA;
         }

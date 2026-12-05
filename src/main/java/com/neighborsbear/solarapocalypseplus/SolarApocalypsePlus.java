@@ -17,12 +17,14 @@ public class SolarApocalypsePlus {
     public static final String MODID = "solarapocalypseplus";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    // NeoForge 1.20.1 호환을 위해 인자 없는 생성자를 사용
+    // NeoForge 1.20.1 호환을 위해 인자 없는 생성자를 사용 (1.21.1 포팅 시 교체)
     public SolarApocalypsePlus() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         modEventBus.addListener(this::commonSetup);
 
-        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, SapConfig.COMMON_SPEC);
+        // common, client 는 config/solarapocalypseplus/ 폴더 안에 둔다
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, SapConfig.COMMON_SPEC, MODID + "/common.toml");
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, SapConfig.CLIENT_SPEC, MODID + "/client.toml");
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, SapConfig.SERVER_SPEC);
         modEventBus.addListener(SapConfig::onLoading);
         modEventBus.addListener(SapConfig::onReloading);

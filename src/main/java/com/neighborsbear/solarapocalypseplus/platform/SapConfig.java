@@ -12,11 +12,14 @@ import java.util.Arrays;
 /**
  * config 파일 정의.
  * common: config/solarapocalypseplus-common.toml (게임 전체)
+ * client: config/solarapocalypseplus-client.toml (각 플레이어, 접근성)
  * server: saves/<월드>/serverconfig/solarapocalypseplus-server.toml (월드별)
  */
 public final class SapConfig {
     public static final Common COMMON;
     public static final ForgeConfigSpec COMMON_SPEC;
+    public static final Client CLIENT;
+    public static final ForgeConfigSpec CLIENT_SPEC;
     public static final Server SERVER;
     public static final ForgeConfigSpec SERVER_SPEC;
 
@@ -24,6 +27,10 @@ public final class SapConfig {
         Pair<Common, ForgeConfigSpec> common = new ForgeConfigSpec.Builder().configure(Common::new);
         COMMON = common.getLeft();
         COMMON_SPEC = common.getRight();
+
+        Pair<Client, ForgeConfigSpec> client = new ForgeConfigSpec.Builder().configure(Client::new);
+        CLIENT = client.getLeft();
+        CLIENT_SPEC = client.getRight();
 
         Pair<Server, ForgeConfigSpec> server = new ForgeConfigSpec.Builder().configure(Server::new);
         SERVER = server.getLeft();
@@ -43,6 +50,25 @@ public final class SapConfig {
                             "Leave empty to disable the alias. Requires a game restart.")
                     .define("commandAlias", "sap",
                             value -> value instanceof String s && s.matches("[a-z0-9_]*"));
+            builder.pop();
+        }
+    }
+
+    public static final class Client {
+        public final ForgeConfigSpec.BooleanValue flashEnabled;
+        public final ForgeConfigSpec.DoubleValue flashMaxOpacity;
+
+        Client(ForgeConfigSpec.Builder builder) {
+            builder.comment("Accessibility settings. PHOTOSENSITIVITY WARNING:",
+                    "this mod shows a full-screen white flash once when the apocalypse begins.");
+            builder.push("accessibility");
+            flashEnabled = builder
+                    .comment("Show the full-screen flash. Set to false to disable it completely.")
+                    .define("flashEnabled", true);
+            flashMaxOpacity = builder
+                    .comment("Maximum opacity of the flash (0.0 = invisible, 1.0 = fully white).",
+                            "The vanilla 'Hide Lightning Flashes' option further reduces it to 20%.")
+                    .defineInRange("flashMaxOpacity", 1.0, 0.0, 1.0);
             builder.pop();
         }
     }
