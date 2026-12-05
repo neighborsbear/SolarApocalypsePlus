@@ -22,13 +22,13 @@ public final class MobEvents {
     private MobEvents() {
     }
 
-    /** 불타면서 더위에 시달리던 일반 좀비가 죽으면, 죽는 대신 차드로 변한다. */
+    /** 더위 Ⅳ 상태에서 불에 타 죽은 일반 좀비는, 죽는 대신 차드로 변한다. */
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof Zombie zombie) || zombie.getType() != EntityType.ZOMBIE) {
             return;
         }
-        if (!(zombie.level() instanceof ServerLevel level) || !CharredRules.shouldConvert(zombie)) {
+        if (!(zombie.level() instanceof ServerLevel level) || !CharredRules.shouldConvert(zombie, event.getSource())) {
             return;
         }
         event.setCanceled(true);

@@ -14,6 +14,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -54,6 +55,11 @@ public final class HeatSystem {
     public static int heatAmplifier(LivingEntity entity) {
         MobEffectInstance instance = entity.getEffect(heatEffect.get());
         return instance == null ? -1 : instance.getAmplifier();
+    }
+
+    /** 열사병 피해를 받지 않는가: 언데드이거나 no_heat_stroke 태그. (1.21 포팅 시 #minecraft:undead 태그로 교체) */
+    public static boolean isStrokeImmune(LivingEntity entity) {
+        return entity.getMobType() == MobType.UNDEAD || entity.getType().is(ModTags.NO_HEAT_STROKE);
     }
 
     /** 표시용 열기 (반올림한 정수). */
@@ -128,8 +134,8 @@ public final class HeatSystem {
             entity.setSecondsOnFire(seconds + 2);
         }
 
-        // 열사병: 더위 Ⅳ 일 때만 피해. Ⅳ 는 열사병이 허용된 단계에서만 나온다.
-        if (amplifier >= HeatModel.STROKE_AMPLIFIER && model.strokeDamage() > 0) {
+        // 열사병: 더위 Ⅳ 일 때만 피해. 언데드는 Ⅳ 가 되어도 피해를 받지 않는다.
+        if (amplifier >= HeatModel.STROKE_AMPLIFIER && model.strokeDamage() > 0 && !isStrokeImmune(entity)) {
             entity.hurt(heatStroke(level), (float) (model.strokeDamage() * seconds));
         }
     }

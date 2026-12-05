@@ -13,6 +13,8 @@ public final class ModTags {
 
     /** 이 태그의 엔티티는 열기·더위·열사병을 받지 않는다. */
     public static final TagKey<EntityType<?>> HEAT_IMMUNE = entity("heat_immune");
+    /** 이 태그의 엔티티는 더위는 받지만 열사병 피해는 받지 않는다. 언데드는 태그 없이도 해당. */
+    public static final TagKey<EntityType<?>> NO_HEAT_STROKE = entity("no_heat_stroke");
 
     private ModTags() {
     }
