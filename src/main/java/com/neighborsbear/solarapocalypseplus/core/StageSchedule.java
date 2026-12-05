@@ -1,0 +1,59 @@
+package com.neighborsbear.solarapocalypseplus.core;
+
+/** 단계별 시작일로 일차·단계·진행률을 계산한다. Minecraft 코드에 의존하지 않는다. */
+public final class StageSchedule {
+    public static final long TICKS_PER_DAY = 24000L;
+
+    /** 기본 일정: 유예 1, 1단계 2, 2단계 9, 3단계 16, 4단계 23, 라스트 30, 종말 37 */
+    public static final StageSchedule DEFAULT =
+            new StageSchedule(new long[] {1, 2, 9, 16, 23, 30, 37}, true);
+
+    private final long[] startDays;
+    private final boolean doomEnabled;
+
+    public StageSchedule(long[] startDays, boolean doomEnabled) {
+        if (startDays.length != Stage.values().length) {
+            throw new IllegalArgumentException("startDays must have " + Stage.values().length + " entries");
+        }
+        for (int i = 1; i < startDays.length; i++) {
+            if (startDays[i] <= startDays[i - 1]) {
+                throw new IllegalArgumentException("startDays must be strictly increasing");
+            }
+        }
+        this.startDays = startDays.clone();
+        this.doomEnabled = doomEnabled;
+    }
+
+    public static long dayOf(long tick) {
+        return Math.floorDiv(Math.max(tick, 0L), TICKS_PER_DAY) + 1;
+    }
+
+    public static long startTickOf(long day) {
+        return (day - 1) * TICKS_PER_DAY;
+    }
+
+    public ProgressState compute(long tick) {
+        long t = Math.max(tick, 0L);
+        long day = dayOf(t);
+        int lastIndex = doomEnabled ? Stage.DOOM.ordinal() : Stage.LAST.ordinal();
+
+        int index = 0;
+        for (int i = 0; i <= lastIndex; i++) {
+            if (day >= startDays[i]) {
+                index = i;
+            }
+        }
+
+        double progress;
+        if (index < lastIndex) {
+            long from = startTickOf(startDays[index]);
+            long to = startTickOf(startDays[index + 1]);
+            progress = (double) (t - from) / (double) (to - from);
+        } else {
+            progress = 1.0;
+        }
+        progress = Math.min(1.0, Math.max(0.0, progress));
+
+        return new ProgressState(t, day, Stage.values()[index], progress);
+    }
+}

@@ -1,0 +1,12 @@
+{
+  "stage.solarapocalypseplus.grace": "Grace period",
+  "stage.solarapocalypseplus.stage_1": "Stage 1",
+  "stage.solarapocalypseplus.stage_2": "Stage 2",
+  "stage.solarapocalypseplus.stage_3": "Stage 3",
+  "stage.solarapocalypseplus.stage_4": "Stage 4",
+  "stage.solarapocalypseplus.last": "Last stage",
+  "stage.solarapocalypseplus.doom": "Doom",
+  "commands.solarapocalypseplus.status": "Day %s · %s (%s%%)",
+  "commands.solarapocalypseplus.status.restored": "Day %s · The sun has been restored",
+  "commands.solarapocalypseplus.day.success": "Moved to day %s"
+}

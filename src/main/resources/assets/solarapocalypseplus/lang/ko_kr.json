@@ -1,0 +1,12 @@
+{
+  "stage.solarapocalypseplus.grace": "유예 기간",
+  "stage.solarapocalypseplus.stage_1": "1단계",
+  "stage.solarapocalypseplus.stage_2": "2단계",
+  "stage.solarapocalypseplus.stage_3": "3단계",
+  "stage.solarapocalypseplus.stage_4": "4단계",
+  "stage.solarapocalypseplus.last": "라스트 단계",
+  "stage.solarapocalypseplus.doom": "종말",
+  "commands.solarapocalypseplus.status": "%s일 차 · %s (%s%%)",
+  "commands.solarapocalypseplus.status.restored": "%s일 차 · 태양이 복원되었다",
+  "commands.solarapocalypseplus.day.success": "%s일 차로 이동했다"
+}
