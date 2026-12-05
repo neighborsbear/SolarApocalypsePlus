@@ -3,6 +3,8 @@ package com.neighborsbear.solarapocalypseplus.core;
 /** 단계별 시작일로 일차·단계·진행률을 계산한다. Minecraft 코드에 의존하지 않는다. */
 public final class StageSchedule {
     public static final long TICKS_PER_DAY = 24000L;
+    /** 섬광 시각: 하루 중 완전히 어두워진 뒤 (14000틱) */
+    public static final long FLASH_TIME_OF_DAY = 14000L;
 
     /** 기본 일정: 유예 1, 1단계 2, 2단계 9, 3단계 16, 4단계 23, 라스트 30, 종말 37 */
     public static final StageSchedule DEFAULT =
@@ -30,6 +32,12 @@ public final class StageSchedule {
 
     public static long startTickOf(long day) {
         return (day - 1) * TICKS_PER_DAY;
+    }
+
+    /** 1단계 시작 전날 밤. 기본 일정에서는 1일 차 14000틱. */
+    public long flashTick() {
+        long dayBeforeStage1 = startDays[Stage.STAGE_1.ordinal()] - 1;
+        return startTickOf(dayBeforeStage1) + FLASH_TIME_OF_DAY;
     }
 
     public ProgressState compute(long tick) {

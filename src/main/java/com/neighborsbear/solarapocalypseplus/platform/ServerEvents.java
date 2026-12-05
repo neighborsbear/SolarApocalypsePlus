@@ -1,9 +1,13 @@
 package com.neighborsbear.solarapocalypseplus.platform;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
+import com.neighborsbear.solarapocalypseplus.platform.network.SapNetwork;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
+import com.neighborsbear.solarapocalypseplus.world.ApocalypseData;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.server.ServerLifecycleHooks;
@@ -27,8 +31,28 @@ public final class ServerEvents {
         tickCounter = 0;
 
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (server != null) {
-            Apocalypse.trackHighest(server);
+        if (server == null) {
+            return;
+        }
+        Apocalypse.trackHighest(server);
+
+        if (Apocalypse.shouldFlash(server)) {
+            ApocalypseData.get(server).setFlashShown(true);
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                SapNetwork.sendFlash(player);
+            }
+        }
+    }
+
+    /** 섬광 이후 처음 접속한 플레이어에게 한 번 보여 준다. */
+    @SubscribeEvent
+    public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        ApocalypseData data = ApocalypseData.get(player.server);
+        if (data.isFlashShown() && !data.isRestored() && !SapNetwork.hasSeenFlash(player)) {
+            SapNetwork.sendFlash(player);
         }
     }
 }

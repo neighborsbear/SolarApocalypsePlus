@@ -2,6 +2,8 @@ package com.neighborsbear.solarapocalypseplus;
 
 import com.mojang.logging.LogUtils;
 import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
+import com.neighborsbear.solarapocalypseplus.platform.network.SapNetwork;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
@@ -26,7 +28,13 @@ public class SolarApocalypsePlus {
         modEventBus.addListener(SapConfig::onReloading);
     }
 
+    /** 이 모드 네임스페이스의 ResourceLocation. 1.21 포팅 시 이 메서드만 고친다. */
+    public static ResourceLocation id(String path) {
+        return new ResourceLocation(MODID, path);
+    }
+
     private void commonSetup(final FMLCommonSetupEvent event) {
+        event.enqueueWork(SapNetwork::register);
         LOGGER.info("Solar Apocalypse Plus loaded");
     }
 }

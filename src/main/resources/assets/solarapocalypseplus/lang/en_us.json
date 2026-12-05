@@ -8,5 +8,6 @@
   "stage.solarapocalypseplus.doom": "Doom",
   "commands.solarapocalypseplus.status": "Day %s · %s (%s%%)",
   "commands.solarapocalypseplus.status.restored": "Day %s · The sun has been restored",
-  "commands.solarapocalypseplus.day.success": "Moved to day %s"
+  "commands.solarapocalypseplus.day.success": "Moved to day %s",
+  "commands.solarapocalypseplus.flash.success": "Played the flash for %s player(s)"
 }

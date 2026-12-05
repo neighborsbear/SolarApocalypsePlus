@@ -18,12 +18,25 @@ public final class Apocalypse {
         rememberHighestDay = remember;
     }
 
-    public static ProgressState current(MinecraftServer server) {
+    /** 진행 계산에 쓰는 시간. rememberHighestDay 가 켜져 있으면 저장된 최고 시간 이상. */
+    public static long effectiveTick(MinecraftServer server) {
         long tick = server.overworld().getDayTime();
         if (rememberHighestDay) {
             tick = Math.max(tick, ApocalypseData.get(server).getHighestTick());
         }
-        return schedule.compute(tick);
+        return tick;
+    }
+
+    public static ProgressState current(MinecraftServer server) {
+        return schedule.compute(effectiveTick(server));
+    }
+
+    /** 아직 섬광이 나오지 않았고, 섬광 시각을 지났으면 true. */
+    public static boolean shouldFlash(MinecraftServer server) {
+        ApocalypseData data = ApocalypseData.get(server);
+        return !data.isFlashShown()
+                && !data.isRestored()
+                && effectiveTick(server) >= schedule.flashTick();
     }
 
     /** 도달한 최고 시간을 갱신한다. 서버 틱에서 주기적으로 호출. */
@@ -41,6 +54,11 @@ public final class Apocalypse {
         for (ServerLevel level : server.getAllLevels()) {
             level.setDayTime(tick);
         }
-        ApocalypseData.get(server).setHighestTick(tick);
+        ApocalypseData data = ApocalypseData.get(server);
+        data.setHighestTick(tick);
+        // 섬광 시각 이전으로 돌아가면 섬광을 다시 보여 줄 수 있게 한다
+        if (tick < schedule.flashTick()) {
+            data.setFlashShown(false);
+        }
     }
 }

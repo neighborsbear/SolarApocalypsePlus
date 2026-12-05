@@ -8,5 +8,6 @@
   "stage.solarapocalypseplus.doom": "종말",
   "commands.solarapocalypseplus.status": "%s일 차 · %s (%s%%)",
   "commands.solarapocalypseplus.status.restored": "%s일 차 · 태양이 복원되었다",
-  "commands.solarapocalypseplus.day.success": "%s일 차로 이동했다"
+  "commands.solarapocalypseplus.day.success": "%s일 차로 이동했다",
+  "commands.solarapocalypseplus.flash.success": "%s명에게 섬광을 보여 줬다"
 }

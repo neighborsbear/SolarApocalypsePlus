@@ -6,16 +6,19 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.core.ProgressState;
+import com.neighborsbear.solarapocalypseplus.platform.network.SapNetwork;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.ApocalypseData;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.List;
 import java.util.Locale;
 
 @Mod.EventBusSubscriber(modid = SolarApocalypsePlus.MODID)
@@ -35,7 +38,10 @@ public final class ModCommands {
                         .then(Commands.literal("day")
                                 .requires(source -> source.hasPermission(2))
                                 .then(Commands.argument("day", IntegerArgumentType.integer(1))
-                                        .executes(ModCommands::setDay))));
+                                        .executes(ModCommands::setDay)))
+                        .then(Commands.literal("flash")
+                                .requires(source -> source.hasPermission(2))
+                                .executes(ModCommands::flash)));
 
         String alias = SapConfig.COMMON.commandAlias.get();
         if (!alias.isEmpty() && !alias.equals(SolarApocalypsePlus.MODID)) {
@@ -67,5 +73,16 @@ public final class ModCommands {
         Apocalypse.setDay(source.getServer(), day);
         source.sendSuccess(() -> Component.translatable("commands.solarapocalypseplus.day.success", day), true);
         return 1;
+    }
+
+    private static int flash(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        List<ServerPlayer> players = source.getServer().getPlayerList().getPlayers();
+        for (ServerPlayer player : players) {
+            SapNetwork.sendFlash(player);
+        }
+        int count = players.size();
+        source.sendSuccess(() -> Component.translatable("commands.solarapocalypseplus.flash.success", count), true);
+        return count;
     }
 }
