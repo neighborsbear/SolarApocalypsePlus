@@ -7,6 +7,8 @@
   "stage.solarapocalypseplus.last": "Last stage",
   "stage.solarapocalypseplus.doom": "Doom",
   "effect.solarapocalypseplus.heat": "Heat",
+  "death.attack.solarapocalypseplus.heat_stroke": "%1$s succumbed to the heat",
+  "death.attack.solarapocalypseplus.heat_stroke.player": "%1$s succumbed to the heat while fighting %2$s",
   "commands.solarapocalypseplus.status": "Day %s · %s (%s%%)",
   "commands.solarapocalypseplus.status.restored": "Day %s · The sun has been restored",
   "commands.solarapocalypseplus.status.heat": "Heat: %s / %s",

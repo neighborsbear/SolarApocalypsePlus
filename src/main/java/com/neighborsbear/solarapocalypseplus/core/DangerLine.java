@@ -5,8 +5,10 @@ package com.neighborsbear.solarapocalypseplus.core;
  * @param sunRate     낮에 하늘에 노출되었을 때 초당 열기 (0 = 없음)
  * @param ambientMinY 이 Y 이상에 있으면 주변 열기를 받는다. OFF = 없음, EVERYWHERE = 어디서나
  * @param ambientRate 주변 열기의 초당 열기
+ * @param fireSky     낮에 하늘에 노출되면 불이 붙는가
+ * @param fireMinY    이 Y 이상에 있으면 낮밤 없이 불이 붙는다. OFF = 없음
  */
-public record DangerLine(double sunRate, int ambientMinY, double ambientRate) {
+public record DangerLine(double sunRate, int ambientMinY, double ambientRate, boolean fireSky, int fireMinY) {
     public static final int OFF = 2048;
     public static final int EVERYWHERE = -2048;
 }

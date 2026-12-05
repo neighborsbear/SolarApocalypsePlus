@@ -7,6 +7,8 @@
   "stage.solarapocalypseplus.last": "라스트 단계",
   "stage.solarapocalypseplus.doom": "종말",
   "effect.solarapocalypseplus.heat": "더위",
+  "death.attack.solarapocalypseplus.heat_stroke": "%1$s이(가) 더위에 쓰러졌다",
+  "death.attack.solarapocalypseplus.heat_stroke.player": "%1$s이(가) %2$s와(과) 싸우다 더위에 쓰러졌다",
   "commands.solarapocalypseplus.status": "%s일 차 · %s (%s%%)",
   "commands.solarapocalypseplus.status.restored": "%s일 차 · 태양이 복원되었다",
   "commands.solarapocalypseplus.status.heat": "열기: %s / %s",

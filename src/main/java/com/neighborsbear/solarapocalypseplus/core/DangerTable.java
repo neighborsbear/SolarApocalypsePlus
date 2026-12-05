@@ -2,14 +2,18 @@ package com.neighborsbear.solarapocalypseplus.core;
 
 /** 단계별 위험선 표. 열기 속도는 단계 안에서 다음 단계 값까지 보간할 수 있다. */
 public final class DangerTable {
+    private static final int OFF = DangerLine.OFF;
+    private static final int ALL = DangerLine.EVERYWHERE;
+
     public static final DangerTable DEFAULT = new DangerTable(new DangerLine[] {
-            new DangerLine(0, DangerLine.OFF, 0),          // 유예
-            new DangerLine(1, DangerLine.OFF, 0),          // 1단계
-            new DangerLine(2, 63, 1),                      // 2단계
-            new DangerLine(4, 8, 2),                       // 3단계
-            new DangerLine(6, -16, 3),                     // 4단계
-            new DangerLine(10, DangerLine.EVERYWHERE, 4),  // 라스트
-            new DangerLine(20, DangerLine.EVERYWHERE, 8)   // 종말
+            //              sun  ambientY ambient fireSky fireY
+            new DangerLine(0,   OFF,      0,      false,  OFF),  // 유예
+            new DangerLine(1,   OFF,      0,      false,  OFF),  // 1단계
+            new DangerLine(2,   63,       1,      false,  OFF),  // 2단계
+            new DangerLine(4,   8,        2,      true,   63),   // 3단계
+            new DangerLine(6,   -16,      3,      true,   32),   // 4단계
+            new DangerLine(10,  ALL,      4,      true,   -16),  // 라스트
+            new DangerLine(20,  ALL,      8,      true,   -56)   // 종말 (SURVIVE)
     });
 
     private final DangerLine[] lines;

@@ -91,6 +91,8 @@ public final class SapConfig {
         public final ForgeConfigSpec.DoubleValue[] sunRate = new ForgeConfigSpec.DoubleValue[Stage.values().length];
         public final ForgeConfigSpec.IntValue[] ambientMinY = new ForgeConfigSpec.IntValue[Stage.values().length];
         public final ForgeConfigSpec.DoubleValue[] ambientRate = new ForgeConfigSpec.DoubleValue[Stage.values().length];
+        public final ForgeConfigSpec.BooleanValue[] fireSky = new ForgeConfigSpec.BooleanValue[Stage.values().length];
+        public final ForgeConfigSpec.IntValue[] fireMinY = new ForgeConfigSpec.IntValue[Stage.values().length];
 
         public final ForgeConfigSpec.BooleanValue interpolateWithinStage;
         public final ForgeConfigSpec.DoubleValue shadeCooling;
@@ -98,6 +100,7 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue level1;
         public final ForgeConfigSpec.IntValue level2;
         public final ForgeConfigSpec.IntValue level3;
+        public final ForgeConfigSpec.DoubleValue heatStrokeDamage;
         public final ForgeConfigSpec.IntValue drinkSmall;
         public final ForgeConfigSpec.IntValue drinkMedium;
         public final ForgeConfigSpec.IntValue drinkLarge;
@@ -130,9 +133,11 @@ public final class SapConfig {
             builder.comment("Danger lines per stage (overworld only). Heat ranges from 0 to " + HeatModel.MAX + ".",
                     "sunRate: heat per second when exposed to the sky during the day (not in rain). 0 = off.",
                     "ambientMinY: entities at or above this Y gain ambient heat, day and night.",
-                    "  " + DangerLine.OFF + " = off, " + DangerLine.EVERYWHERE + " = everywhere.",
-                    "ambientRate: heat per second above the ambient line.",
-                    "Sun and ambient heat add up.");
+                    "ambientRate: heat per second above the ambient line. Sun and ambient heat add up.",
+                    "fireSky: entities exposed to the sky during the day are set on fire.",
+                    "fireMinY: entities at or above this Y are set on fire, day and night.",
+                    "Y values: " + DangerLine.OFF + " = off, " + DangerLine.EVERYWHERE + " = everywhere.",
+                    "Nothing is set on fire in water, rain or bubble columns. Fire Resistance blocks fire damage.");
             builder.push("danger");
             for (Stage stage : Stage.values()) {
                 DangerLine def = DangerTable.DEFAULT.get(stage);
@@ -142,6 +147,9 @@ public final class SapConfig {
                 ambientMinY[i] = builder.defineInRange("ambientMinY", def.ambientMinY(),
                         DangerLine.EVERYWHERE, DangerLine.OFF);
                 ambientRate[i] = builder.defineInRange("ambientRate", def.ambientRate(), 0.0, HeatModel.MAX);
+                fireSky[i] = builder.define("fireSky", def.fireSky());
+                fireMinY[i] = builder.defineInRange("fireMinY", def.fireMinY(),
+                        DangerLine.EVERYWHERE, DangerLine.OFF);
                 builder.pop();
             }
             builder.pop();
@@ -161,6 +169,9 @@ public final class SapConfig {
             level1 = builder.defineInRange("level1", d.level1(), 1, HeatModel.MAX);
             level2 = builder.defineInRange("level2", d.level2(), 1, HeatModel.MAX);
             level3 = builder.defineInRange("level3", d.level3(), 1, HeatModel.MAX);
+            heatStrokeDamage = builder
+                    .comment("Damage per second at Heat III while out of water. Ignores armor. 0 = off.")
+                    .defineInRange("heatStrokeDamage", d.strokeDamage(), 0.0, 100.0);
             builder.comment("Heat removed by consuming items in the tags",
                     "#solarapocalypseplus:drinks/small, /medium, /large.");
             drinkSmall = builder.defineInRange("drinkSmall", d.drinkSmall(), 0, HeatModel.MAX);
@@ -184,7 +195,8 @@ public final class SapConfig {
         DangerTable dangerTable() {
             DangerLine[] lines = new DangerLine[Stage.values().length];
             for (int i = 0; i < lines.length; i++) {
-                lines[i] = new DangerLine(sunRate[i].get(), ambientMinY[i].get(), ambientRate[i].get());
+                lines[i] = new DangerLine(sunRate[i].get(), ambientMinY[i].get(), ambientRate[i].get(),
+                        fireSky[i].get(), fireMinY[i].get());
             }
             return new DangerTable(lines);
         }
@@ -192,6 +204,7 @@ public final class SapConfig {
         HeatModel heatModel() {
             return new HeatModel(shadeCooling.get(), waterCooling.get(),
                     level1.get(), level2.get(), level3.get(),
+                    heatStrokeDamage.get(),
                     drinkSmall.get(), drinkMedium.get(), drinkLarge.get(),
                     interpolateWithinStage.get());
         }
