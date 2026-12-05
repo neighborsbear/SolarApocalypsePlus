@@ -4,6 +4,8 @@ import com.mojang.logging.LogUtils;
 import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
 import com.neighborsbear.solarapocalypseplus.platform.network.SapNetwork;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModEffects;
+import com.neighborsbear.solarapocalypseplus.platform.registry.ModEntities;
+import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -25,6 +27,8 @@ public class SolarApocalypsePlus {
         modEventBus.addListener(this::commonSetup);
 
         ModEffects.EFFECTS.register(modEventBus);
+        ModEntities.ENTITIES.register(modEventBus);
+        ModItems.ITEMS.register(modEventBus);
         HeatSystem.setHeatEffect(ModEffects.HEAT);
 
         // common, client 는 config/solarapocalypseplus/ 폴더 안에 둔다

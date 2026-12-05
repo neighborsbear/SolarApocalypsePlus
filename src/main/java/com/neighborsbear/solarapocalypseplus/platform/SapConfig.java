@@ -7,6 +7,7 @@ import com.neighborsbear.solarapocalypseplus.core.HeatModel;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.core.StageSchedule;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
+import com.neighborsbear.solarapocalypseplus.world.CharredRules;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
@@ -108,6 +109,10 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue drinkMedium;
         public final ForgeConfigSpec.IntValue drinkLarge;
 
+        public final ForgeConfigSpec.BooleanValue charredConversion;
+        public final ForgeConfigSpec.EnumValue<Stage> charredConversionMinStage;
+        public final ForgeConfigSpec.DoubleValue[] charredSpawnChance = new ForgeConfigSpec.DoubleValue[Stage.values().length];
+
         Server(ForgeConfigSpec.Builder builder) {
             builder.push("general");
             rememberHighestDay = builder
@@ -160,7 +165,8 @@ public final class SapConfig {
             builder.pop();
 
             HeatModel d = HeatModel.DEFAULT;
-            builder.comment("Built-in heat system. Players are updated every second, mobs every 2 seconds.");
+            builder.comment("Built-in heat system. Players are updated every second, mobs every 2 seconds.",
+                    "Entity types in the tag #solarapocalypseplus:heat_immune never gain heat.");
             builder.push("heat");
             interpolateWithinStage = builder
                     .comment("true: heat rates rise smoothly from this stage's value to the next stage's value.",
@@ -186,6 +192,26 @@ public final class SapConfig {
             drinkSmall = builder.defineInRange("drinkSmall", d.drinkSmall(), 0, HeatModel.MAX);
             drinkMedium = builder.defineInRange("drinkMedium", d.drinkMedium(), 0, HeatModel.MAX);
             drinkLarge = builder.defineInRange("drinkLarge", d.drinkLarge(), 0, HeatModel.MAX);
+            builder.pop();
+
+            builder.comment("Charred: a zombie variant immune to fire and heat.");
+            builder.push("charred");
+            charredConversion = builder
+                    .comment("A zombie that dies while burning and suffering from Heat rises again as a Charred.")
+                    .define("conversionEnabled", true);
+            charredConversionMinStage = builder
+                    .comment("Conversion starts from this stage. Vanilla zombies already burn in sunlight",
+                            "from day 1, so an early stage creates many Charred very quickly.")
+                    .defineEnum("conversionMinStage", Stage.STAGE_3);
+            builder.comment("Chance (0.0 ~ 1.0) that a naturally spawning zombie in the overworld",
+                    "is replaced by a Charred, per stage.");
+            builder.push("spawnChance");
+            for (Stage stage : Stage.values()) {
+                int i = stage.ordinal();
+                charredSpawnChance[i] = builder.defineInRange(stage.id(),
+                        CharredRules.DEFAULT_SPAWN_CHANCE[i], 0.0, 1.0);
+            }
+            builder.pop();
             builder.pop();
         }
 
@@ -216,6 +242,14 @@ public final class SapConfig {
                     heatStrokeDamage.get(),
                     drinkSmall.get(), drinkMedium.get(), drinkLarge.get(),
                     interpolateWithinStage.get());
+        }
+
+        double[] charredSpawnChances() {
+            double[] chances = new double[Stage.values().length];
+            for (int i = 0; i < chances.length; i++) {
+                chances[i] = charredSpawnChance[i].get();
+            }
+            return chances;
         }
     }
 
@@ -253,6 +287,9 @@ public final class SapConfig {
             heatModel = HeatModel.DEFAULT;
         }
         HeatSystem.configure(heatModel, SERVER.dangerTable());
+
+        CharredRules.configure(SERVER.charredConversion.get(), SERVER.charredConversionMinStage.get(),
+                SERVER.charredSpawnChances());
 
         SolarApocalypsePlus.LOGGER.info("Server config {}: startDays={}, doomEnabled={}, rememberHighestDay={}, heat={}",
                 reason, Arrays.toString(days), doom, remember, heatModel);

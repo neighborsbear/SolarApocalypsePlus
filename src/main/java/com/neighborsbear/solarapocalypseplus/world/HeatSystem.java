@@ -48,6 +48,10 @@ public final class HeatSystem {
         heatEffect = effect;
     }
 
+    public static boolean hasHeatEffect(LivingEntity entity) {
+        return entity.hasEffect(heatEffect.get());
+    }
+
     /** 표시용 열기 (반올림한 정수). */
     public static int getHeat(LivingEntity entity) {
         return (int) Math.round(getHeatValue(entity));
@@ -76,7 +80,9 @@ public final class HeatSystem {
             return;
         }
 
-        if (entity instanceof Player player && (player.isCreative() || player.isSpectator())) {
+        boolean exempt = entity.getType().is(ModTags.HEAT_IMMUNE)
+                || (entity instanceof Player player && (player.isCreative() || player.isSpectator()));
+        if (exempt) {
             setHeat(entity, 0);
             entity.removeEffect(heatEffect.get());
             return;

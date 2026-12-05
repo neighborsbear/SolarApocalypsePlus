@@ -1,0 +1,32 @@
+package com.neighborsbear.solarapocalypseplus.platform;
+
+import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
+import com.neighborsbear.solarapocalypseplus.platform.registry.ModEntities;
+import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** 모드 버스 이벤트 (등록 단계). */
+@Mod.EventBusSubscriber(modid = SolarApocalypsePlus.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+public final class ModBusEvents {
+
+    private ModBusEvents() {
+    }
+
+    /** 차드 능력치 = 좀비 능력치 (허스크와 같은 방식). */
+    @SubscribeEvent
+    public static void onEntityAttributes(EntityAttributeCreationEvent event) {
+        event.put(ModEntities.CHARRED.get(), Zombie.createAttributes().build());
+    }
+
+    @SubscribeEvent
+    public static void onBuildCreativeTab(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
+            event.accept(ModItems.CHARRED_SPAWN_EGG);
+        }
+    }
+}

@@ -7,6 +7,8 @@
   "stage.solarapocalypseplus.last": "Last stage",
   "stage.solarapocalypseplus.doom": "Doom",
   "effect.solarapocalypseplus.heat": "Heat",
+  "entity.solarapocalypseplus.charred": "Charred",
+  "item.solarapocalypseplus.charred_spawn_egg": "Charred Spawn Egg",
   "death.attack.solarapocalypseplus.heat_stroke": "%1$s succumbed to the heat",
   "death.attack.solarapocalypseplus.heat_stroke.player": "%1$s succumbed to the heat while fighting %2$s",
   "commands.solarapocalypseplus.status": "Day %s · %s (%s%%)",
