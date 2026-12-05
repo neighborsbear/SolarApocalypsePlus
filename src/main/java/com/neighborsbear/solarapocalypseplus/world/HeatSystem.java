@@ -40,6 +40,10 @@ public final class HeatSystem {
         danger = newDanger;
     }
 
+    public static DangerTable danger() {
+        return danger;
+    }
+
     public static void setHeatEffect(Supplier<MobEffect> effect) {
         heatEffect = effect;
     }
@@ -109,8 +113,8 @@ public final class HeatSystem {
             entity.setSecondsOnFire(seconds + 2);
         }
 
-        // 열사병: 더위 Ⅲ 이고 물 밖이면 피해
-        if (amplifier >= 2 && !inWater && model.strokeDamage() > 0) {
+        // 열사병: 더위 Ⅳ 에서만 피해 (물속이면 상태이상이 없으므로 해당 없음)
+        if (amplifier >= HeatModel.STROKE_AMPLIFIER && model.strokeDamage() > 0) {
             entity.hurt(heatStroke(level), (float) (model.strokeDamage() * seconds));
         }
     }

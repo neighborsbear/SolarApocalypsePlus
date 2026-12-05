@@ -2,7 +2,7 @@ package com.neighborsbear.solarapocalypseplus.core;
 
 /**
  * 열기 수치 계산 규칙. 열기는 0 ~ MAX. 상승 속도는 단계별로 DangerTable 에 있다.
- * level1~3 에 도달하면 더위 상태이상 Ⅰ~Ⅲ. Ⅲ 에서는 초당 strokeDamage 피해.
+ * level1~4 에 도달하면 더위 상태이상 Ⅰ~Ⅳ. Ⅳ 에서는 초당 strokeDamage 피해 (열사병).
  */
 public record HeatModel(
         double shadeCooling,
@@ -10,6 +10,7 @@ public record HeatModel(
         int level1,
         int level2,
         int level3,
+        int level4,
         double strokeDamage,
         int drinkSmall,
         int drinkMedium,
@@ -17,11 +18,12 @@ public record HeatModel(
         boolean interpolate) {
 
     public static final int MAX = 100;
-    public static final HeatModel DEFAULT = new HeatModel(1, 20, 40, 70, 90, 0.5, 15, 30, 60, true);
+    public static final int STROKE_AMPLIFIER = 3; // 더위 Ⅳ
+    public static final HeatModel DEFAULT = new HeatModel(1, 20, 40, 70, 90, 100, 0.5, 15, 30, 60, true);
 
     public HeatModel {
-        if (!(0 < level1 && level1 < level2 && level2 < level3 && level3 <= MAX)) {
-            throw new IllegalArgumentException("thresholds must satisfy 0 < level1 < level2 < level3 <= " + MAX);
+        if (!(0 < level1 && level1 < level2 && level2 < level3 && level3 < level4 && level4 <= MAX)) {
+            throw new IllegalArgumentException("thresholds must satisfy 0 < level1 < level2 < level3 < level4 <= " + MAX);
         }
     }
 
@@ -37,8 +39,11 @@ public record HeatModel(
         return clamp(h);
     }
 
-    /** 더위 상태이상 증폭값. 상태이상이 없으면 -1. */
+    /** 더위 상태이상 증폭값 (0 = Ⅰ … 3 = Ⅳ). 상태이상이 없으면 -1. */
     public int amplifierFor(double heat) {
+        if (heat >= level4) {
+            return 3;
+        }
         if (heat >= level3) {
             return 2;
         }

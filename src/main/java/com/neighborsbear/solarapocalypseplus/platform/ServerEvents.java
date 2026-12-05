@@ -4,6 +4,7 @@ import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.platform.network.SapNetwork;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.ApocalypseData;
+import com.neighborsbear.solarapocalypseplus.world.WeatherControl;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.TickEvent;
@@ -35,6 +36,7 @@ public final class ServerEvents {
             return;
         }
         Apocalypse.trackHighest(server);
+        WeatherControl.apply(server);
 
         if (Apocalypse.shouldFlash(server)) {
             ApocalypseData.get(server).setFlashShown(true);
