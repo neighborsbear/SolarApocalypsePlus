@@ -3,6 +3,7 @@ package com.neighborsbear.solarapocalypseplus.world;
 import com.neighborsbear.solarapocalypseplus.core.DangerLine;
 import com.neighborsbear.solarapocalypseplus.core.DangerTable;
 import com.neighborsbear.solarapocalypseplus.core.HeatModel;
+import com.neighborsbear.solarapocalypseplus.core.ProgressState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.effect.MobEffect;
@@ -36,12 +37,17 @@ public final class HeatSystem {
         heatEffect = effect;
     }
 
+    /** 표시용 열기 (반올림한 정수). */
     public static int getHeat(LivingEntity entity) {
-        return entity.getPersistentData().getInt(HEAT_KEY);
+        return (int) Math.round(getHeatValue(entity));
     }
 
-    private static void setHeat(LivingEntity entity, int heat) {
-        entity.getPersistentData().putInt(HEAT_KEY, HeatModel.clamp(heat));
+    private static double getHeatValue(LivingEntity entity) {
+        return entity.getPersistentData().getFloat(HEAT_KEY);
+    }
+
+    private static void setHeat(LivingEntity entity, double heat) {
+        entity.getPersistentData().putFloat(HEAT_KEY, (float) HeatModel.clamp(heat));
     }
 
     /** 매 틱 호출되지만, 엔티티별로 주기에 맞는 틱에만 실제로 계산한다. */
@@ -65,18 +71,23 @@ public final class HeatSystem {
             return;
         }
 
+        double sunRate = 0;
+        double ambientRate = 0;
         boolean active = level.dimension() == Level.OVERWORLD && !ApocalypseData.get(server).isRestored();
-        boolean sun = false;
-        boolean ambient = false;
         if (active) {
-            DangerLine line = danger.get(Apocalypse.current(server).stage());
+            ProgressState state = Apocalypse.current(server);
+            DangerLine line = danger.get(state.stage());
             BlockPos head = BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ());
-            sun = line.sunHeat() && level.isDay() && level.canSeeSky(head) && !level.isRainingAt(head);
-            ambient = entity.getY() >= line.ambientMinY();
+            if (level.isDay() && level.canSeeSky(head) && !level.isRainingAt(head)) {
+                sunRate = danger.sunRate(state, model.interpolate());
+            }
+            if (entity.getY() >= line.ambientMinY()) {
+                ambientRate = danger.ambientRate(state, model.interpolate());
+            }
         }
         boolean inWater = entity.isInWater();
 
-        int heat = model.next(getHeat(entity), sun, ambient, inWater, period / 20);
+        double heat = model.next(getHeatValue(entity), sunRate, ambientRate, inWater, period / 20);
         setHeat(entity, heat);
         applyEffect(entity, heat, inWater, period);
     }
@@ -93,12 +104,12 @@ public final class HeatSystem {
         } else {
             return;
         }
-        int heat = HeatModel.clamp(getHeat(entity) - amount);
+        double heat = HeatModel.clamp(getHeatValue(entity) - amount);
         setHeat(entity, heat);
         applyEffect(entity, heat, false, PLAYER_PERIOD);
     }
 
-    private static void applyEffect(LivingEntity entity, int heat, boolean inWater, int period) {
+    private static void applyEffect(LivingEntity entity, double heat, boolean inWater, int period) {
         MobEffect effect = heatEffect.get();
         int amplifier = model.amplifierFor(heat);
         if (amplifier < 0 || inWater) {

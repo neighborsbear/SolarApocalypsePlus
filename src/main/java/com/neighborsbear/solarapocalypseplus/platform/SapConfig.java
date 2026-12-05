@@ -88,13 +88,13 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue doomStartDay;
         public final ForgeConfigSpec.BooleanValue doomEnabled;
 
-        public final ForgeConfigSpec.BooleanValue[] sunHeat = new ForgeConfigSpec.BooleanValue[Stage.values().length];
+        public final ForgeConfigSpec.DoubleValue[] sunRate = new ForgeConfigSpec.DoubleValue[Stage.values().length];
         public final ForgeConfigSpec.IntValue[] ambientMinY = new ForgeConfigSpec.IntValue[Stage.values().length];
+        public final ForgeConfigSpec.DoubleValue[] ambientRate = new ForgeConfigSpec.DoubleValue[Stage.values().length];
 
-        public final ForgeConfigSpec.IntValue sunRate;
-        public final ForgeConfigSpec.IntValue ambientRate;
-        public final ForgeConfigSpec.IntValue shadeCooling;
-        public final ForgeConfigSpec.IntValue waterCooling;
+        public final ForgeConfigSpec.BooleanValue interpolateWithinStage;
+        public final ForgeConfigSpec.DoubleValue shadeCooling;
+        public final ForgeConfigSpec.DoubleValue waterCooling;
         public final ForgeConfigSpec.IntValue level1;
         public final ForgeConfigSpec.IntValue level2;
         public final ForgeConfigSpec.IntValue level3;
@@ -127,34 +127,36 @@ public final class SapConfig {
                     .define("doomEnabled", true);
             builder.pop();
 
-            builder.comment("Danger lines per stage (overworld only).",
-                    "sunHeat: entities exposed to the sky during the day (and not in rain) gain sun heat.",
+            builder.comment("Danger lines per stage (overworld only). Heat ranges from 0 to " + HeatModel.MAX + ".",
+                    "sunRate: heat per second when exposed to the sky during the day (not in rain). 0 = off.",
                     "ambientMinY: entities at or above this Y gain ambient heat, day and night.",
-                    "  " + DangerLine.OFF + " = off, " + DangerLine.EVERYWHERE + " = everywhere.");
+                    "  " + DangerLine.OFF + " = off, " + DangerLine.EVERYWHERE + " = everywhere.",
+                    "ambientRate: heat per second above the ambient line.",
+                    "Sun and ambient heat add up.");
             builder.push("danger");
             for (Stage stage : Stage.values()) {
                 DangerLine def = DangerTable.DEFAULT.get(stage);
                 int i = stage.ordinal();
                 builder.push(stage.id());
-                sunHeat[i] = builder.define("sunHeat", def.sunHeat());
+                sunRate[i] = builder.defineInRange("sunRate", def.sunRate(), 0.0, HeatModel.MAX);
                 ambientMinY[i] = builder.defineInRange("ambientMinY", def.ambientMinY(),
                         DangerLine.EVERYWHERE, DangerLine.OFF);
+                ambientRate[i] = builder.defineInRange("ambientRate", def.ambientRate(), 0.0, HeatModel.MAX);
                 builder.pop();
             }
             builder.pop();
 
             HeatModel d = HeatModel.DEFAULT;
-            builder.comment("Built-in heat system. Heat ranges from 0 to " + HeatModel.MAX + ".",
-                    "Rates are per second. Players are updated every second, mobs every 2 seconds.");
+            builder.comment("Built-in heat system. Players are updated every second, mobs every 2 seconds.");
             builder.push("heat");
-            sunRate = builder.comment("Heat gained per second from sunlight.")
-                    .defineInRange("sunRate", d.sunRate(), 0, HeatModel.MAX);
-            ambientRate = builder.comment("Heat gained per second above the ambient line.")
-                    .defineInRange("ambientRate", d.ambientRate(), 0, HeatModel.MAX);
+            interpolateWithinStage = builder
+                    .comment("true: heat rates rise smoothly from this stage's value to the next stage's value.",
+                            "false: heat rates change only when the stage changes.")
+                    .define("interpolateWithinStage", d.interpolate());
             shadeCooling = builder.comment("Heat lost per second when not gaining heat.")
-                    .defineInRange("shadeCooling", d.shadeCooling(), 0, HeatModel.MAX);
+                    .defineInRange("shadeCooling", d.shadeCooling(), 0.0, HeatModel.MAX);
             waterCooling = builder.comment("Heat lost per second in water. Water also removes the Heat effect.")
-                    .defineInRange("waterCooling", d.waterCooling(), 0, HeatModel.MAX);
+                    .defineInRange("waterCooling", d.waterCooling(), 0.0, HeatModel.MAX);
             builder.comment("Heat needed for Heat I / II / III. Must satisfy level1 < level2 < level3.");
             level1 = builder.defineInRange("level1", d.level1(), 1, HeatModel.MAX);
             level2 = builder.defineInRange("level2", d.level2(), 1, HeatModel.MAX);
@@ -182,15 +184,16 @@ public final class SapConfig {
         DangerTable dangerTable() {
             DangerLine[] lines = new DangerLine[Stage.values().length];
             for (int i = 0; i < lines.length; i++) {
-                lines[i] = new DangerLine(sunHeat[i].get(), ambientMinY[i].get());
+                lines[i] = new DangerLine(sunRate[i].get(), ambientMinY[i].get(), ambientRate[i].get());
             }
             return new DangerTable(lines);
         }
 
         HeatModel heatModel() {
-            return new HeatModel(sunRate.get(), ambientRate.get(), shadeCooling.get(), waterCooling.get(),
+            return new HeatModel(shadeCooling.get(), waterCooling.get(),
                     level1.get(), level2.get(), level3.get(),
-                    drinkSmall.get(), drinkMedium.get(), drinkLarge.get());
+                    drinkSmall.get(), drinkMedium.get(), drinkLarge.get(),
+                    interpolateWithinStage.get());
         }
     }
 

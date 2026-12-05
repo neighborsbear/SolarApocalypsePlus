@@ -52,8 +52,9 @@ public final class StageSchedule {
             }
         }
 
+        boolean hasNext = index < lastIndex;
         double progress;
-        if (index < lastIndex) {
+        if (hasNext) {
             long from = startTickOf(startDays[index]);
             long to = startTickOf(startDays[index + 1]);
             progress = (double) (t - from) / (double) (to - from);
@@ -62,6 +63,6 @@ public final class StageSchedule {
         }
         progress = Math.min(1.0, Math.max(0.0, progress));
 
-        return new ProgressState(t, day, Stage.values()[index], progress);
+        return new ProgressState(t, day, Stage.values()[index], progress, hasNext);
     }
 }
