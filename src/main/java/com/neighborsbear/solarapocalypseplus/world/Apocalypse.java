@@ -48,9 +48,12 @@ public final class Apocalypse {
         }
     }
 
-    /** 모든 차원의 시간을 N일 차 아침으로 바꾸고, 저장된 최고 시간도 맞춘다. */
-    public static void setDay(MinecraftServer server, long day) {
-        long tick = StageSchedule.startTickOf(day);
+    /**
+     * 모든 차원의 시간을 N일 차의 timeOfDay 틱으로 바꾸고, 저장된 최고 시간도 맞춘다.
+     * @param timeOfDay 하루 안의 시각 0 ~ 23999
+     */
+    public static void setDay(MinecraftServer server, long day, long timeOfDay) {
+        long tick = StageSchedule.startTickOf(day) + timeOfDay;
         for (ServerLevel level : server.getAllLevels()) {
             level.setDayTime(tick);
         }

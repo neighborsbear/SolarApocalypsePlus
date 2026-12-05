@@ -1,8 +1,13 @@
 package com.neighborsbear.solarapocalypseplus.platform;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
+import com.neighborsbear.solarapocalypseplus.core.DangerLine;
+import com.neighborsbear.solarapocalypseplus.core.DangerTable;
+import com.neighborsbear.solarapocalypseplus.core.HeatModel;
+import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.core.StageSchedule;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
+import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
 import org.apache.commons.lang3.tuple.Pair;
@@ -11,8 +16,8 @@ import java.util.Arrays;
 
 /**
  * config 파일 정의.
- * common: config/solarapocalypseplus-common.toml (게임 전체)
- * client: config/solarapocalypseplus-client.toml (각 플레이어, 접근성)
+ * common: config/solarapocalypseplus/common.toml (게임 전체)
+ * client: config/solarapocalypseplus/client.toml (각 플레이어, 접근성)
  * server: saves/<월드>/serverconfig/solarapocalypseplus-server.toml (월드별)
  */
 public final class SapConfig {
@@ -83,6 +88,20 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue doomStartDay;
         public final ForgeConfigSpec.BooleanValue doomEnabled;
 
+        public final ForgeConfigSpec.BooleanValue[] sunHeat = new ForgeConfigSpec.BooleanValue[Stage.values().length];
+        public final ForgeConfigSpec.IntValue[] ambientMinY = new ForgeConfigSpec.IntValue[Stage.values().length];
+
+        public final ForgeConfigSpec.IntValue sunRate;
+        public final ForgeConfigSpec.IntValue ambientRate;
+        public final ForgeConfigSpec.IntValue shadeCooling;
+        public final ForgeConfigSpec.IntValue waterCooling;
+        public final ForgeConfigSpec.IntValue level1;
+        public final ForgeConfigSpec.IntValue level2;
+        public final ForgeConfigSpec.IntValue level3;
+        public final ForgeConfigSpec.IntValue drinkSmall;
+        public final ForgeConfigSpec.IntValue drinkMedium;
+        public final ForgeConfigSpec.IntValue drinkLarge;
+
         Server(ForgeConfigSpec.Builder builder) {
             builder.push("general");
             rememberHighestDay = builder
@@ -107,6 +126,45 @@ public final class SapConfig {
                     .comment("If false, the last stage lasts forever.")
                     .define("doomEnabled", true);
             builder.pop();
+
+            builder.comment("Danger lines per stage (overworld only).",
+                    "sunHeat: entities exposed to the sky during the day (and not in rain) gain sun heat.",
+                    "ambientMinY: entities at or above this Y gain ambient heat, day and night.",
+                    "  " + DangerLine.OFF + " = off, " + DangerLine.EVERYWHERE + " = everywhere.");
+            builder.push("danger");
+            for (Stage stage : Stage.values()) {
+                DangerLine def = DangerTable.DEFAULT.get(stage);
+                int i = stage.ordinal();
+                builder.push(stage.id());
+                sunHeat[i] = builder.define("sunHeat", def.sunHeat());
+                ambientMinY[i] = builder.defineInRange("ambientMinY", def.ambientMinY(),
+                        DangerLine.EVERYWHERE, DangerLine.OFF);
+                builder.pop();
+            }
+            builder.pop();
+
+            HeatModel d = HeatModel.DEFAULT;
+            builder.comment("Built-in heat system. Heat ranges from 0 to " + HeatModel.MAX + ".",
+                    "Rates are per second. Players are updated every second, mobs every 2 seconds.");
+            builder.push("heat");
+            sunRate = builder.comment("Heat gained per second from sunlight.")
+                    .defineInRange("sunRate", d.sunRate(), 0, HeatModel.MAX);
+            ambientRate = builder.comment("Heat gained per second above the ambient line.")
+                    .defineInRange("ambientRate", d.ambientRate(), 0, HeatModel.MAX);
+            shadeCooling = builder.comment("Heat lost per second when not gaining heat.")
+                    .defineInRange("shadeCooling", d.shadeCooling(), 0, HeatModel.MAX);
+            waterCooling = builder.comment("Heat lost per second in water. Water also removes the Heat effect.")
+                    .defineInRange("waterCooling", d.waterCooling(), 0, HeatModel.MAX);
+            builder.comment("Heat needed for Heat I / II / III. Must satisfy level1 < level2 < level3.");
+            level1 = builder.defineInRange("level1", d.level1(), 1, HeatModel.MAX);
+            level2 = builder.defineInRange("level2", d.level2(), 1, HeatModel.MAX);
+            level3 = builder.defineInRange("level3", d.level3(), 1, HeatModel.MAX);
+            builder.comment("Heat removed by consuming items in the tags",
+                    "#solarapocalypseplus:drinks/small, /medium, /large.");
+            drinkSmall = builder.defineInRange("drinkSmall", d.drinkSmall(), 0, HeatModel.MAX);
+            drinkMedium = builder.defineInRange("drinkMedium", d.drinkMedium(), 0, HeatModel.MAX);
+            drinkLarge = builder.defineInRange("drinkLarge", d.drinkLarge(), 0, HeatModel.MAX);
+            builder.pop();
         }
 
         long[] startDays() {
@@ -119,6 +177,20 @@ public final class SapConfig {
                     lastStartDay.get(),
                     doomStartDay.get()
             };
+        }
+
+        DangerTable dangerTable() {
+            DangerLine[] lines = new DangerLine[Stage.values().length];
+            for (int i = 0; i < lines.length; i++) {
+                lines[i] = new DangerLine(sunHeat[i].get(), ambientMinY[i].get());
+            }
+            return new DangerTable(lines);
+        }
+
+        HeatModel heatModel() {
+            return new HeatModel(sunRate.get(), ambientRate.get(), shadeCooling.get(), waterCooling.get(),
+                    level1.get(), level2.get(), level3.get(),
+                    drinkSmall.get(), drinkMedium.get(), drinkLarge.get());
         }
     }
 
@@ -148,7 +220,16 @@ public final class SapConfig {
         }
         Apocalypse.configure(schedule, remember);
 
-        SolarApocalypsePlus.LOGGER.info("Server config {}: startDays={}, doomEnabled={}, rememberHighestDay={}",
-                reason, Arrays.toString(days), doom, remember);
+        HeatModel heatModel;
+        try {
+            heatModel = SERVER.heatModel();
+        } catch (IllegalArgumentException e) {
+            SolarApocalypsePlus.LOGGER.warn("Invalid heat settings ({}). Using the default heat settings.", e.getMessage());
+            heatModel = HeatModel.DEFAULT;
+        }
+        HeatSystem.configure(heatModel, SERVER.dangerTable());
+
+        SolarApocalypsePlus.LOGGER.info("Server config {}: startDays={}, doomEnabled={}, rememberHighestDay={}, heat={}",
+                reason, Arrays.toString(days), doom, remember, heatModel);
     }
 }

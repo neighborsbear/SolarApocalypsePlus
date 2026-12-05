@@ -5,10 +5,13 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
+import com.neighborsbear.solarapocalypseplus.core.HeatModel;
 import com.neighborsbear.solarapocalypseplus.core.ProgressState;
+import com.neighborsbear.solarapocalypseplus.core.StageSchedule;
 import com.neighborsbear.solarapocalypseplus.platform.network.SapNetwork;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.ApocalypseData;
+import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -38,7 +41,10 @@ public final class ModCommands {
                         .then(Commands.literal("day")
                                 .requires(source -> source.hasPermission(2))
                                 .then(Commands.argument("day", IntegerArgumentType.integer(1))
-                                        .executes(ModCommands::setDay)))
+                                        .executes(context -> setDay(context, 0))
+                                        .then(Commands.argument("time", IntegerArgumentType.integer(0, (int) StageSchedule.TICKS_PER_DAY - 1))
+                                                .executes(context -> setDay(context,
+                                                        IntegerArgumentType.getInteger(context, "time"))))))
                         .then(Commands.literal("flash")
                                 .requires(source -> source.hasPermission(2))
                                 .executes(ModCommands::flash)));
@@ -64,13 +70,19 @@ public final class ModCommands {
                     String.format(Locale.ROOT, "%.0f", state.progress() * 100));
         }
         source.sendSuccess(() -> message, false);
+
+        if (source.getEntity() instanceof ServerPlayer player) {
+            int heat = HeatSystem.getHeat(player);
+            source.sendSuccess(() -> Component.translatable("commands.solarapocalypseplus.status.heat",
+                    heat, HeatModel.MAX), false);
+        }
         return 1;
     }
 
-    private static int setDay(CommandContext<CommandSourceStack> context) {
+    private static int setDay(CommandContext<CommandSourceStack> context, int timeOfDay) {
         CommandSourceStack source = context.getSource();
         int day = IntegerArgumentType.getInteger(context, "day");
-        Apocalypse.setDay(source.getServer(), day);
+        Apocalypse.setDay(source.getServer(), day, timeOfDay);
         source.sendSuccess(() -> Component.translatable("commands.solarapocalypseplus.day.success", day), true);
         return 1;
     }

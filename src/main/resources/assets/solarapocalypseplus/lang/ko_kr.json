@@ -6,8 +6,10 @@
   "stage.solarapocalypseplus.stage_4": "4단계",
   "stage.solarapocalypseplus.last": "라스트 단계",
   "stage.solarapocalypseplus.doom": "종말",
+  "effect.solarapocalypseplus.heat": "더위",
   "commands.solarapocalypseplus.status": "%s일 차 · %s (%s%%)",
   "commands.solarapocalypseplus.status.restored": "%s일 차 · 태양이 복원되었다",
+  "commands.solarapocalypseplus.status.heat": "열기: %s / %s",
   "commands.solarapocalypseplus.day.success": "%s일 차로 이동했다",
   "commands.solarapocalypseplus.flash.success": "%s명에게 섬광을 보여 줬다"
 }
