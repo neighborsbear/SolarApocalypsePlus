@@ -6,6 +6,7 @@ package com.neighborsbear.solarapocalypseplus.core;
  */
 public record HeatModel(
         double shadeCooling,
+        double rainCooling,
         double waterCooling,
         int level1,
         int level2,
@@ -19,7 +20,7 @@ public record HeatModel(
 
     public static final int MAX = 100;
     public static final int STROKE_AMPLIFIER = 3; // 더위 Ⅳ
-    public static final HeatModel DEFAULT = new HeatModel(1, 20, 40, 70, 90, 100, 0.5, 15, 30, 60, true);
+    public static final HeatModel DEFAULT = new HeatModel(1, 5, 20, 40, 70, 90, 100, 0.5, 15, 30, 60, true);
 
     public HeatModel {
         if (!(0 < level1 && level1 < level2 && level2 < level3 && level3 < level4 && level4 <= MAX)) {
@@ -27,11 +28,16 @@ public record HeatModel(
         }
     }
 
-    /** seconds 초가 지난 뒤의 열기. sunRate, ambientRate 는 이미 노출 여부가 반영된 초당 값. */
-    public double next(double heat, double sunRate, double ambientRate, boolean inWater, int seconds) {
+    /**
+     * seconds 초가 지난 뒤의 열기. sunRate, ambientRate 는 이미 노출 여부가 반영된 초당 값.
+     * 물속이면 waterCooling, 비를 맞고 있으면 rainCooling 으로 식고 열기를 받지 않는다.
+     */
+    public double next(double heat, double sunRate, double ambientRate, boolean inWater, boolean inRain, int seconds) {
         double h = heat;
         if (inWater) {
             h -= waterCooling * seconds;
+        } else if (inRain) {
+            h -= rainCooling * seconds;
         } else {
             double gain = sunRate + ambientRate;
             h += gain > 0 ? gain * seconds : -shadeCooling * seconds;

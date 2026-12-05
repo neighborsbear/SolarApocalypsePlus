@@ -83,6 +83,10 @@ public final class HeatSystem {
         }
 
         int seconds = period / 20;
+        BlockPos head = BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ());
+        boolean inWater = entity.isInWater();
+        boolean inRain = level.isRainingAt(head);
+
         double sunRate = 0;
         double ambientRate = 0;
         boolean fire = false;
@@ -91,8 +95,7 @@ public final class HeatSystem {
         if (active) {
             ProgressState state = Apocalypse.current(server);
             DangerLine line = danger.get(state.stage());
-            BlockPos head = BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ());
-            boolean exposedToSun = level.isDay() && level.canSeeSky(head) && !level.isRainingAt(head);
+            boolean exposedToSun = level.isDay() && level.canSeeSky(head) && !inRain;
 
             if (exposedToSun) {
                 sunRate = danger.sunRate(state, model.interpolate());
@@ -102,9 +105,8 @@ public final class HeatSystem {
             }
             fire = (line.fireSky() && exposedToSun) || entity.getY() >= line.fireMinY();
         }
-        boolean inWater = entity.isInWater();
 
-        double heat = model.next(getHeatValue(entity), sunRate, ambientRate, inWater, seconds);
+        double heat = model.next(getHeatValue(entity), sunRate, ambientRate, inWater, inRain, seconds);
         setHeat(entity, heat);
         int amplifier = applyEffect(entity, heat, inWater, period);
 

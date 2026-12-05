@@ -97,6 +97,7 @@ public final class SapConfig {
 
         public final ForgeConfigSpec.BooleanValue interpolateWithinStage;
         public final ForgeConfigSpec.DoubleValue shadeCooling;
+        public final ForgeConfigSpec.DoubleValue rainCooling;
         public final ForgeConfigSpec.DoubleValue waterCooling;
         public final ForgeConfigSpec.IntValue level1;
         public final ForgeConfigSpec.IntValue level2;
@@ -138,7 +139,7 @@ public final class SapConfig {
                     "ambientRate: heat per second above the ambient line. Sun and ambient heat add up.",
                     "fireSky: entities exposed to the sky during the day are set on fire.",
                     "fireMinY: entities at or above this Y are set on fire, day and night.",
-                    "rainAllowed: if false, the overworld is kept clear (no rain or thunder).",
+                    "rainAllowed: if false, rain never starts in the overworld (no gamerule is changed).",
                     "Y values: " + DangerLine.OFF + " = off, " + DangerLine.EVERYWHERE + " = everywhere.",
                     "Nothing is set on fire in water, rain or bubble columns. Fire Resistance blocks fire damage.");
             builder.push("danger");
@@ -167,6 +168,8 @@ public final class SapConfig {
                     .define("interpolateWithinStage", d.interpolate());
             shadeCooling = builder.comment("Heat lost per second when not gaining heat.")
                     .defineInRange("shadeCooling", d.shadeCooling(), 0.0, HeatModel.MAX);
+            rainCooling = builder.comment("Heat lost per second while standing in rain. No heat is gained in rain.")
+                    .defineInRange("rainCooling", d.rainCooling(), 0.0, HeatModel.MAX);
             waterCooling = builder.comment("Heat lost per second in water. Water also removes the Heat effect.")
                     .defineInRange("waterCooling", d.waterCooling(), 0.0, HeatModel.MAX);
             builder.comment("Heat needed for Heat I / II / III / IV.",
@@ -208,7 +211,7 @@ public final class SapConfig {
         }
 
         HeatModel heatModel() {
-            return new HeatModel(shadeCooling.get(), waterCooling.get(),
+            return new HeatModel(shadeCooling.get(), rainCooling.get(), waterCooling.get(),
                     level1.get(), level2.get(), level3.get(), level4.get(),
                     heatStrokeDamage.get(),
                     drinkSmall.get(), drinkMedium.get(), drinkLarge.get(),
