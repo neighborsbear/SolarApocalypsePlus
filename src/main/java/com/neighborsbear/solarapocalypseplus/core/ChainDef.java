@@ -12,9 +12,10 @@ import java.util.List;
  * @param step         [단계][위치] 검사될 때 위치 i 에서 i+1 로 갈 확률
  * @param jump         단계별, 검사될 때 두 칸 전진할 확률
  * @param chunkAdvance 단계별, 새 청크 생성 시 전진하는 칸 수
- * @param columns      단계별, 청크당 틱마다 검사하는 열 수 (SURFACE 사슬)
+ * @param columns      단계별, 청크당 틱마다 검사하는 열 수 (SURFACE·TOP 사슬)
+ * @param dropItems    마지막 위치(소멸)로 갈 때 아이템을 떨어뜨리며 부순다 (새 청크 생성 때는 제외)
  */
 public record ChainDef(String id, List<String> results, ChainMode mode,
                        int[] floor, double[][] step, double[] jump,
-                       int[] chunkAdvance, int[] columns) {
+                       int[] chunkAdvance, int[] columns, boolean dropItems) {
 }

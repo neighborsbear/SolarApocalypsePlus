@@ -36,6 +36,16 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
         if (stage == null) {
             return false;
         }
+        return advance(context.level().getChunk(context.origin()), stage, true);
+    }
+
+    /**
+     * 청크 하나의 사슬 블록을 현재 단계에 맞게 올린다. 이웃 갱신 없이 청크에 직접 쓴다.
+     * 생성 중(작업 스레드)과, 새 청크가 처음 로드될 때(서버 스레드, 옆 청크 나무가 놓은 잎 처리)에 쓴다.
+     *
+     * @param withChunkAdvance true 면 chunkAdvance 만큼 앞당기고, false 면 최소 위치까지만 올린다
+     */
+    public static boolean advance(ChunkAccess chunk, Stage stage, boolean withChunkAdvance) {
         int si = stage.ordinal();
         int minY = BlockSampler.minY(stage);
         if (minY >= BlockSampler.OFF) {
@@ -44,13 +54,12 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
         List<BlockChain> chains = BlockChains.chains();
         boolean anyChange = false;
         for (BlockChain chain : chains) {
-            anyChange |= chain.chunkAdvance()[si] > 0 || chain.floor()[si] > 0;
+            anyChange |= (withChunkAdvance && chain.chunkAdvance()[si] > 0) || chain.floor()[si] > 0;
         }
         if (!anyChange) {
             return false;
         }
 
-        ChunkAccess chunk = context.level().getChunk(context.origin());
         ChunkPos chunkPos = chunk.getPos();
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
@@ -87,7 +96,7 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                         BlockChain chain = chains.get(index);
                         int current = code & 0xFF;
                         int target = Math.min(chain.last(),
-                                Math.max(current + chain.chunkAdvance()[si], chain.floor()[si]));
+                                Math.max(current + (withChunkAdvance ? chain.chunkAdvance()[si] : 0), chain.floor()[si]));
                         if (target > current) {
                             pos.set(minX + x, worldY, minZ + z);
                             if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {

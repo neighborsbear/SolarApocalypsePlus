@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:logs_that_burn",
+    "#minecraft:leaves",
+    "solarapocalypseplus:withered_leaves",
+    "#solarapocalypseplus:chains/plants/0",
+    "#solarapocalypseplus:chains/plants/1",
+    "#solarapocalypseplus:chains/crops/0",
+    "#minecraft:planks",
+    "#minecraft:wooden_slabs",
+    "#minecraft:wooden_stairs",
+    "#minecraft:wooden_fences",
+    "#minecraft:fence_gates",
+    "#minecraft:wool",
+    "#minecraft:wool_carpets",
+    "minecraft:hay_block"
+  ]
+}

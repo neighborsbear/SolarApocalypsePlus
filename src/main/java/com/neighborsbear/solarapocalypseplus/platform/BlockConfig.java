@@ -29,7 +29,10 @@ public final class BlockConfig {
     public final ForgeConfigSpec.IntValue floorSamplesPerSection;
     public final ForgeConfigSpec.DoubleValue speedMultiplier;
     public final ForgeConfigSpec.IntValue[] minY = new ForgeConfigSpec.IntValue[STAGES];
-    public final ForgeConfigSpec.DoubleValue witheredLeavesIgnitionChance;
+    public final ForgeConfigSpec.IntValue exposedSamplesPerSection;
+    public final ForgeConfigSpec.IntValue exposedMinSkyLight;
+    public final ForgeConfigSpec.DoubleValue[] skyIgnition = new ForgeConfigSpec.DoubleValue[STAGES];
+    public final ForgeConfigSpec.DoubleValue[] witheredLeavesIgnition = new ForgeConfigSpec.DoubleValue[STAGES];
     public final ForgeConfigSpec.IntValue witheredLeavesBurnTime;
     private final List<ChainValues> chains = new ArrayList<>();
 
@@ -43,8 +46,16 @@ public final class BlockConfig {
                 .comment("Positions checked per 16x16x16 section per tick to raise blocks to the stage's floor.")
                 .defineInRange("floorSamplesPerSection", 5, 0, 64);
         speedMultiplier = builder
-                .comment("Multiplies step and jump chances (not floors). Use a high value for testing.")
+                .comment("Multiplies step, jump and sky ignition chances (not floors). Use a high value for testing.")
                 .defineInRange("speedMultiplier", 1.0, 0.0, 1000.0);
+
+        exposedSamplesPerSection = builder
+                .comment("Positions checked per 16x16x16 section per tick for TOP chain blocks (leaves, plants)",
+                        "that touch sky-lit air (sides and undersides of trees). 0 = off.")
+                .defineInRange("exposedSamplesPerSection", 2, 0, 64);
+        exposedMinSkyLight = builder
+                .comment("Minimum sky light (0-15) of the touching air block. Keeps underground farms, caves and indoors safe.")
+                .defineInRange("exposedMinSkyLight", 10, 0, 15);
 
         builder.comment("Blocks only change at or above this Y in each stage. " + BlockSampler.OFF + " = no change.");
         builder.push("minY");
@@ -54,11 +65,27 @@ public final class BlockConfig {
         }
         builder.pop();
 
+        builder.comment("Chance per checked column that the topmost block, if in #solarapocalypseplus:heat/ignites",
+                "and flammable, sets fire to an empty block next to it (above, side or below). Daytime only, not in rain, at or above minY.",
+                "Uses the same random columns as the chains (max of SURFACE/TOP columns). 0 = off in that stage.",
+                "No fire when the doFireTick game rule is off (this mod never changes game rules).");
+        builder.push("skyIgnition");
+        for (Stage stage : Stage.values()) {
+            int i = stage.ordinal();
+            skyIgnition[i] = builder.defineInRange(stage.id(), BlockSampler.DEFAULT_SKY_IGNITION[i], 0.0, 1.0);
+        }
+        builder.pop();
+
         builder.push("witheredLeaves");
-        witheredLeavesIgnitionChance = builder
-                .comment("Chance per random tick that withered leaves set fire to an empty block next to them, in every stage.",
-                        "Not in rain or when waterlogged, and not when the doFireTick game rule is off.")
-                .defineInRange("ignitionChance", WitheredLeavesBlock.DEFAULT_IGNITION_CHANCE, 0.0, 1.0);
+        builder.comment("Chance per random tick that withered leaves set fire to an empty block next to them, per stage.",
+                "Applies everywhere, also under roofs. Not in rain or when waterlogged, and not when doFireTick is off.");
+        builder.push("ignitionChance");
+        for (Stage stage : Stage.values()) {
+            int i = stage.ordinal();
+            witheredLeavesIgnition[i] = builder.defineInRange(stage.id(),
+                    WitheredLeavesBlock.DEFAULT_IGNITION_CHANCE[i], 0.0, 1.0);
+        }
+        builder.pop();
         witheredLeavesBurnTime = builder
                 .comment("Furnace fuel time in ticks (200 = smelts one item). 0 = not a fuel.")
                 .defineInRange("burnTime", WitheredLeavesBlock.DEFAULT_BURN_TIME, 0, 32000);
@@ -67,13 +94,15 @@ public final class BlockConfig {
         builder.comment("Block chains. Blocks at position i are the block tag #solarapocalypseplus:chains/<chain id>/<i>.",
                 "results: block for each position. The last one is usually minecraft:air (removed).",
                 "mode: SURFACE = the top block of random columns (leaves ignored, not under water).",
-                "      TOP = the top block of random columns, including leaves, grass and flowers.",
+                "      TOP = the top block of random columns, including leaves, grass and flowers,",
+                "            and blocks touching sky-lit air (see exposedSamplesPerSection).",
                 "Per stage:",
                 "  floor:        blocks before this position are raised to it immediately. -1 = none.",
                 "  step:         list; step[i] = chance to move from position i to i+1 each time a block is checked.",
                 "  jump:         chance to move 2 positions at once.",
                 "  chunkAdvance: positions advanced when a new chunk is generated.",
-                "  columns:      columns checked per chunk per tick (SURFACE and TOP chains).");
+                "  columns:      columns checked per chunk per tick (SURFACE and TOP chains).",
+                "dropItems: when a block reaches the last position, it breaks and drops its items (not in new chunks).");
         builder.push("chains");
         for (ChainDef def : DefaultChains.ALL) {
             builder.push(def.id());
@@ -89,8 +118,15 @@ public final class BlockConfig {
         for (int i = 0; i < STAGES; i++) {
             stageMinY[i] = minY[i].get();
         }
-        BlockSampler.configure(enabled.get(), radius.get(), floorSamplesPerSection.get(), speedMultiplier.get(), stageMinY);
-        WitheredLeavesBlock.configure(witheredLeavesIgnitionChance.get(), witheredLeavesBurnTime.get());
+        double[] sky = new double[STAGES];
+        double[] leaves = new double[STAGES];
+        for (int i = 0; i < STAGES; i++) {
+            sky[i] = skyIgnition[i].get();
+            leaves[i] = witheredLeavesIgnition[i].get();
+        }
+        BlockSampler.configure(enabled.get(), radius.get(), floorSamplesPerSection.get(), speedMultiplier.get(),
+                stageMinY, sky, exposedSamplesPerSection.get(), exposedMinSkyLight.get());
+        WitheredLeavesBlock.configure(leaves, witheredLeavesBurnTime.get());
 
         List<BlockChain> built = new ArrayList<>();
         for (ChainValues values : chains) {
@@ -118,6 +154,7 @@ public final class BlockConfig {
         private final String id;
         private final ForgeConfigSpec.ConfigValue<List<? extends String>> results;
         private final ForgeConfigSpec.EnumValue<ChainMode> mode;
+        private final ForgeConfigSpec.BooleanValue dropItems;
         private final ForgeConfigSpec.IntValue[] floor = new ForgeConfigSpec.IntValue[STAGES];
         @SuppressWarnings("unchecked")
         private final ForgeConfigSpec.ConfigValue<List<? extends Number>>[] step = new ForgeConfigSpec.ConfigValue[STAGES];
@@ -130,6 +167,7 @@ public final class BlockConfig {
             results = builder.defineList("results", def.results(),
                     value -> value instanceof String s && ResourceLocation.tryParse(s) != null);
             mode = builder.defineEnum("mode", def.mode());
+            dropItems = builder.define("dropItems", def.dropItems());
             for (Stage stage : Stage.values()) {
                 int i = stage.ordinal();
                 builder.push(stage.id());
@@ -179,7 +217,8 @@ public final class BlockConfig {
                     advances[s] = chunkAdvance[s].get();
                     cols[s] = columns[s].get();
                 }
-                return new BlockChain(index, id, mode.get(), tags, states, floors, steps, jumps, advances, cols);
+                return new BlockChain(index, id, mode.get(), tags, states, floors, steps, jumps, advances, cols,
+                        dropItems.get());
             } catch (IllegalArgumentException e) {
                 SolarApocalypsePlus.LOGGER.warn("Block chain '{}' disabled: {}", id, e.getMessage());
                 return null;

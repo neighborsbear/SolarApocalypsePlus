@@ -5,7 +5,12 @@ import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
 import com.neighborsbear.solarapocalypseplus.world.block.WitheredLeavesBlock;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChains;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockSampler;
+import com.neighborsbear.solarapocalypseplus.core.Stage;
+import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
+import com.neighborsbear.solarapocalypseplus.world.gen.ApocalypseTerrainFeature;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.event.level.ChunkEvent;
 import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.furnace.FurnaceFuelBurnTimeEvent;
@@ -22,6 +27,22 @@ public final class BlockEvents {
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level) {
             BlockSampler.tick(level);
+        }
+    }
+
+    /**
+     * 새로 생성된 청크가 처음 로드될 때 최소 위치를 한 번 더 적용한다.
+     * 생성 단계 뒤에 옆 청크의 나무가 이 청크로 뻗어 놓은 잎 같은 것을 잡기 위함.
+     */
+    @SubscribeEvent
+    public static void onChunkLoad(ChunkEvent.Load event) {
+        if (!event.isNewChunk() || !(event.getLevel() instanceof ServerLevel level)
+                || level.dimension() != Level.OVERWORLD) {
+            return;
+        }
+        Stage stage = Apocalypse.generationStage();
+        if (stage != null) {
+            ApocalypseTerrainFeature.advance(event.getChunk(), stage, false);
         }
     }
 

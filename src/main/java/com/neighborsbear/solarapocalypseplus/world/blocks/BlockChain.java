@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * 설정에서 만들어진, 실제 적용 중인 사슬 하나.
  * tags[i] = i번 위치에 해당하는 블록 태그, results[i] = i번 위치로 바뀔 때 놓을 블록.
  * 단계별 배열(floor, step, jump, chunkAdvance, columns)은 Stage.ordinal() 로 꺼낸다.
+ * dropItems 면 마지막 위치(소멸)로 갈 때 아이템을 떨어뜨리며 부순다.
  */
 public record BlockChain(
         int index,
@@ -20,7 +21,8 @@ public record BlockChain(
         double[][] step,
         double[] jump,
         int[] chunkAdvance,
-        int[] columns
+        int[] columns,
+        boolean dropItems
 ) {
     /** 마지막 위치 번호 */
     public int last() {
