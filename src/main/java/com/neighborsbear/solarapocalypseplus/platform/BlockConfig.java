@@ -5,6 +5,7 @@ import com.neighborsbear.solarapocalypseplus.core.ChainDef;
 import com.neighborsbear.solarapocalypseplus.core.ChainMode;
 import com.neighborsbear.solarapocalypseplus.core.DefaultChains;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
+import com.neighborsbear.solarapocalypseplus.world.block.WitheredLeavesBlock;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChain;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChains;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockSampler;
@@ -28,6 +29,8 @@ public final class BlockConfig {
     public final ForgeConfigSpec.IntValue floorSamplesPerSection;
     public final ForgeConfigSpec.DoubleValue speedMultiplier;
     public final ForgeConfigSpec.IntValue[] minY = new ForgeConfigSpec.IntValue[STAGES];
+    public final ForgeConfigSpec.DoubleValue witheredLeavesIgnitionChance;
+    public final ForgeConfigSpec.IntValue witheredLeavesBurnTime;
     private final List<ChainValues> chains = new ArrayList<>();
 
     BlockConfig(ForgeConfigSpec.Builder builder) {
@@ -51,15 +54,26 @@ public final class BlockConfig {
         }
         builder.pop();
 
+        builder.push("witheredLeaves");
+        witheredLeavesIgnitionChance = builder
+                .comment("Chance per random tick that withered leaves set fire to an empty block next to them, in every stage.",
+                        "Not in rain or when waterlogged, and not when the doFireTick game rule is off.")
+                .defineInRange("ignitionChance", WitheredLeavesBlock.DEFAULT_IGNITION_CHANCE, 0.0, 1.0);
+        witheredLeavesBurnTime = builder
+                .comment("Furnace fuel time in ticks (200 = smelts one item). 0 = not a fuel.")
+                .defineInRange("burnTime", WitheredLeavesBlock.DEFAULT_BURN_TIME, 0, 32000);
+        builder.pop();
+
         builder.comment("Block chains. Blocks at position i are the block tag #solarapocalypseplus:chains/<chain id>/<i>.",
                 "results: block for each position. The last one is usually minecraft:air (removed).",
                 "mode: SURFACE = the top block of random columns (leaves ignored, not under water).",
+                "      TOP = the top block of random columns, including leaves, grass and flowers.",
                 "Per stage:",
                 "  floor:        blocks before this position are raised to it immediately. -1 = none.",
                 "  step:         list; step[i] = chance to move from position i to i+1 each time a block is checked.",
                 "  jump:         chance to move 2 positions at once.",
                 "  chunkAdvance: positions advanced when a new chunk is generated.",
-                "  columns:      columns checked per chunk per tick (SURFACE chains).");
+                "  columns:      columns checked per chunk per tick (SURFACE and TOP chains).");
         builder.push("chains");
         for (ChainDef def : DefaultChains.ALL) {
             builder.push(def.id());
@@ -76,6 +90,7 @@ public final class BlockConfig {
             stageMinY[i] = minY[i].get();
         }
         BlockSampler.configure(enabled.get(), radius.get(), floorSamplesPerSection.get(), speedMultiplier.get(), stageMinY);
+        WitheredLeavesBlock.configure(witheredLeavesIgnitionChance.get(), witheredLeavesBurnTime.get());
 
         List<BlockChain> built = new ArrayList<>();
         for (ChainValues values : chains) {

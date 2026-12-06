@@ -97,7 +97,18 @@ public final class ConfigScreens {
     /** 설정 값을 입력칸에 보여 줄 글자로 바꾼다. 목록은 쉼표로 잇는다. */
     static String toText(Object value) {
         if (value instanceof List<?> list) {
-            return list.stream().map(String::valueOf).collect(Collectors.joining(", "));
+            return list.stream().map(ConfigScreens::plain).collect(Collectors.joining(", "));
+        }
+        return plain(value);
+    }
+
+    /** 소수를 지수 표기(5.0E-4) 없이 보여 준다: 0.0005, 1.0 → 1 */
+    private static String plain(Object value) {
+        if (value instanceof Double || value instanceof Float) {
+            double d = ((Number) value).doubleValue();
+            if (Double.isFinite(d)) {
+                return java.math.BigDecimal.valueOf(d).stripTrailingZeros().toPlainString();
+            }
         }
         return String.valueOf(value);
     }

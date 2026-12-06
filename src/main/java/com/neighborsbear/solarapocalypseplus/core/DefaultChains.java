@@ -49,7 +49,27 @@ public final class DefaultChains {
             List.of("minecraft:red_sandstone", "minecraft:red_sand"),
             ChainMode.SURFACE, SANDSTONE_FLOOR, SANDSTONE_STEP, SANDSTONE_JUMP, SANDSTONE_ADVANCE, SURFACE_COLUMNS);
 
-    public static final List<ChainDef> ALL = List.of(WEATHERING, SANDSTONE, RED_SANDSTONE);
+    /** 잎·식물 공통: [단계][시들기, 소멸] */
+    private static final double[][] PLANT_STEP = {
+            {0, 0}, {0.05, 0}, {0.2, 0}, {1.0, 0.05}, {1.0, 0.3}, {1.0, 1.0}, {1.0, 1.0}
+    };
+    private static final int[] PLANT_FLOOR = {-1, -1, -1, 1, 1, 2, 2};
+    private static final double[] PLANT_JUMP = {0, 0, 0, 0, 0, 0, 0};
+    private static final int[] PLANT_ADVANCE = {0, 0, 0, 1, 1, 2, 2};
+
+    /** 잎(0) → 시든 잎(1) → 소멸(2). 맨 위 블록부터 시든다. */
+    public static final ChainDef LEAVES = new ChainDef(
+            "leaves",
+            List.of("minecraft:oak_leaves", "solarapocalypseplus:withered_leaves", "minecraft:air"),
+            ChainMode.TOP, PLANT_FLOOR, PLANT_STEP, PLANT_JUMP, PLANT_ADVANCE, SURFACE_COLUMNS);
+
+    /** 풀·꽃·묘목·농작물(0) → 죽은 덤불(1) → 소멸(2). */
+    public static final ChainDef PLANTS = new ChainDef(
+            "plants",
+            List.of("minecraft:grass", "minecraft:dead_bush", "minecraft:air"),
+            ChainMode.TOP, PLANT_FLOOR, PLANT_STEP, PLANT_JUMP, PLANT_ADVANCE, SURFACE_COLUMNS);
+
+    public static final List<ChainDef> ALL = List.of(WEATHERING, SANDSTONE, RED_SANDSTONE, LEAVES, PLANTS);
 
     private DefaultChains() {
     }

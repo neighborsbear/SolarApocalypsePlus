@@ -8,7 +8,10 @@ import com.neighborsbear.solarapocalypseplus.world.blocks.BlockSampler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -87,6 +90,22 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                                 Math.max(current + chain.chunkAdvance()[si], chain.floor()[si]));
                         if (target > current) {
                             pos.set(minX + x, worldY, minZ + z);
+                            if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
+                                // 두 칸짜리 식물: 아래 칸에 결과, 위 칸은 비운다 (아래에서 위로 돌므로 아래 칸을 먼저 만난다)
+                                if (state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) {
+                                    chunk.setBlockState(pos, Blocks.AIR.defaultBlockState(), false);
+                                    BlockPos lower = pos.below();
+                                    if (chunk.getBlockState(lower).is(state.getBlock())) {
+                                        chunk.setBlockState(lower, chain.results()[target], false);
+                                    }
+                                    changed = true;
+                                    continue;
+                                }
+                                BlockPos upper = pos.above();
+                                if (chunk.getBlockState(upper).is(state.getBlock())) {
+                                    chunk.setBlockState(upper, Blocks.AIR.defaultBlockState(), false);
+                                }
+                            }
                             chunk.setBlockState(pos, chain.results()[target], false);
                             changed = true;
                         }

@@ -4,6 +4,8 @@ package com.neighborsbear.solarapocalypseplus.core;
 public enum ChainMode {
     /** 각 열의 맨 위 블록 (나뭇잎 무시, 물 아래 제외). 지표 풍화. */
     SURFACE,
+    /** 각 열의 맨 위 블록 (나뭇잎·풀·꽃 포함). 잎과 식물. */
+    TOP,
     /** 공기 또는 용암에 닿은 블록. 암석 용융용 (다음 단계에서 구현). */
     EXPOSED
 }
