@@ -1,49 +1,46 @@
 package com.neighborsbear.solarapocalypseplus.platform;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
-import com.neighborsbear.solarapocalypseplus.core.DefaultRules;
-import com.neighborsbear.solarapocalypseplus.core.RuleCondition;
-import com.neighborsbear.solarapocalypseplus.core.RuleDef;
-import com.neighborsbear.solarapocalypseplus.core.RuleTiming;
+import com.neighborsbear.solarapocalypseplus.core.ChainDef;
+import com.neighborsbear.solarapocalypseplus.core.ChainMode;
+import com.neighborsbear.solarapocalypseplus.core.DefaultChains;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
-import com.neighborsbear.solarapocalypseplus.world.blocks.BlockRule;
-import com.neighborsbear.solarapocalypseplus.world.blocks.BlockRules;
+import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChain;
+import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChains;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockSampler;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** server config 의 [blocks] 묶음. 블록 규칙이 늘어나도 이 파일만 바뀐다. */
+/** server config 의 [blocks] 묶음. 사슬이 늘어나도 이 파일만 바뀐다. */
 public final class BlockConfig {
-    private static final String NEVER = "never";
+    private static final int STAGES = Stage.values().length;
 
     public final ForgeConfigSpec.BooleanValue enabled;
     public final ForgeConfigSpec.IntValue radius;
-    public final ForgeConfigSpec.IntValue samplesPerSection;
-    public final ForgeConfigSpec.IntValue instantSamplesPerSection;
+    public final ForgeConfigSpec.IntValue floorSamplesPerSection;
     public final ForgeConfigSpec.DoubleValue speedMultiplier;
-    public final ForgeConfigSpec.IntValue[] minY = new ForgeConfigSpec.IntValue[Stage.values().length];
-    private final List<RuleValues> rules = new ArrayList<>();
+    public final ForgeConfigSpec.IntValue[] minY = new ForgeConfigSpec.IntValue[STAGES];
+    private final List<ChainValues> chains = new ArrayList<>();
 
     BlockConfig(ForgeConfigSpec.Builder builder) {
-        builder.comment("Block transformation (overworld only).",
-                "Every tick, random positions are checked in loaded chunks around each player.");
+        builder.comment("Block transformation (overworld only), in loaded chunks around each player.");
         builder.push("blocks");
         enabled = builder.define("enabled", true);
         radius = builder.comment("Chunks around each player that are processed. 0 = the server view distance.")
                 .defineInRange("radius", 0, 0, 64);
-        samplesPerSection = builder.comment("Random positions checked per 16x16x16 section per tick.")
-                .defineInRange("samplesPerSection", 1, 1, 64);
-        instantSamplesPerSection = builder
-                .comment("Extra positions checked per section per tick for rules in their instant phase.")
-                .defineInRange("instantSamplesPerSection", 5, 0, 64);
-        speedMultiplier = builder.comment("Multiplies every chance below (except instant). Use a high value for testing.")
+        floorSamplesPerSection = builder
+                .comment("Positions checked per 16x16x16 section per tick to raise blocks to the stage's floor.")
+                .defineInRange("floorSamplesPerSection", 5, 0, 64);
+        speedMultiplier = builder
+                .comment("Multiplies step, jump and finalStep chances (not floors). Use a high value for testing.")
                 .defineInRange("speedMultiplier", 1.0, 0.0, 1000.0);
 
         builder.comment("Blocks only change at or above this Y in each stage. " + BlockSampler.OFF + " = no change.");
@@ -54,20 +51,19 @@ public final class BlockConfig {
         }
         builder.pop();
 
-        builder.comment("Rules. Target blocks of each rule are the block tag #solarapocalypseplus:rules/<rule id>.",
-                "Each rule goes through three phases:",
-                "  startStage:   (1) only blocks matching 'condition' change, with 'chance'.",
-                "  freeStage:    (2) any block changes; chance rises from freeChance to freeMaxChance",
-                "                    until instantStage begins.",
-                "  instantStage: (3) blocks change as soon as they are found, and new chunks are",
-                "                    generated without them.",
-                "Stages: grace, stage_1, stage_2, stage_3, stage_4, last, doom. 'never' disables a phase.",
-                "condition: SKY = sky visible above, EXPOSED = touching air or lava.",
-                "result: block id, e.g. minecraft:dirt. Use minecraft:air to remove.");
-        builder.push("rules");
-        for (RuleDef def : DefaultRules.ALL) {
+        builder.comment("Block chains. Blocks at position i are the block tag #solarapocalypseplus:chains/<chain id>/<i>.",
+                "results: block for each position. The last one is usually minecraft:air (removed).",
+                "mode: SURFACE = the top block of random columns (leaves ignored, not under water).",
+                "Per stage:",
+                "  floor:        blocks before this position are raised to it immediately. -1 = none.",
+                "  step / jump:  chance to move 1 / 2 positions each time a block is checked.",
+                "  finalStep:    chance to move from the second-to-last position to the last. -1 = same as step.",
+                "  chunkAdvance: positions advanced when a new chunk is generated.",
+                "  columns:      columns checked per chunk per tick (SURFACE chains).");
+        builder.push("chains");
+        for (ChainDef def : DefaultChains.ALL) {
             builder.push(def.id());
-            rules.add(new RuleValues(builder, def));
+            chains.add(new ChainValues(builder, def));
             builder.pop();
         }
         builder.pop();
@@ -75,73 +71,90 @@ public final class BlockConfig {
     }
 
     void apply() {
-        int[] stageMinY = new int[minY.length];
-        for (int i = 0; i < minY.length; i++) {
+        int[] stageMinY = new int[STAGES];
+        for (int i = 0; i < STAGES; i++) {
             stageMinY[i] = minY[i].get();
         }
-        BlockSampler.configure(enabled.get(), radius.get(), samplesPerSection.get(),
-                instantSamplesPerSection.get(), speedMultiplier.get(), stageMinY);
+        BlockSampler.configure(enabled.get(), radius.get(), floorSamplesPerSection.get(), speedMultiplier.get(), stageMinY);
 
-        List<BlockRule> built = new ArrayList<>();
-        for (RuleValues values : rules) {
-            BlockRule rule = values.build(built.size());
-            if (rule != null) {
-                built.add(rule);
+        List<BlockChain> built = new ArrayList<>();
+        for (ChainValues values : chains) {
+            BlockChain chain = values.build(built.size());
+            if (chain != null) {
+                built.add(chain);
             }
         }
-        BlockRules.configure(built);
+        BlockChains.configure(built);
     }
 
-    private static boolean isStage(Object value, boolean allowNever) {
-        return value instanceof String s && (Stage.byId(s).isPresent() || (allowNever && s.equals(NEVER)));
-    }
-
-    private static Stage stageOrNull(String value) {
-        return value.equals(NEVER) ? null : Stage.byId(value).orElseThrow(
-                () -> new IllegalArgumentException("unknown stage '" + value + "'"));
-    }
-
-    private static final class RuleValues {
+    private static final class ChainValues {
         private final String id;
-        private final ForgeConfigSpec.ConfigValue<String> result;
-        private final ForgeConfigSpec.EnumValue<RuleCondition> condition;
-        private final ForgeConfigSpec.ConfigValue<String> startStage;
-        private final ForgeConfigSpec.ConfigValue<String> freeStage;
-        private final ForgeConfigSpec.ConfigValue<String> instantStage;
-        private final ForgeConfigSpec.DoubleValue chance;
-        private final ForgeConfigSpec.DoubleValue freeChance;
-        private final ForgeConfigSpec.DoubleValue freeMaxChance;
+        private final ForgeConfigSpec.ConfigValue<List<? extends String>> results;
+        private final ForgeConfigSpec.EnumValue<ChainMode> mode;
+        private final ForgeConfigSpec.IntValue[] floor = new ForgeConfigSpec.IntValue[STAGES];
+        private final ForgeConfigSpec.DoubleValue[] step = new ForgeConfigSpec.DoubleValue[STAGES];
+        private final ForgeConfigSpec.DoubleValue[] jump = new ForgeConfigSpec.DoubleValue[STAGES];
+        private final ForgeConfigSpec.DoubleValue[] finalStep = new ForgeConfigSpec.DoubleValue[STAGES];
+        private final ForgeConfigSpec.IntValue[] chunkAdvance = new ForgeConfigSpec.IntValue[STAGES];
+        private final ForgeConfigSpec.IntValue[] columns = new ForgeConfigSpec.IntValue[STAGES];
 
-        RuleValues(ForgeConfigSpec.Builder builder, RuleDef def) {
+        ChainValues(ForgeConfigSpec.Builder builder, ChainDef def) {
             id = def.id();
-            result = builder.define("result", def.result(),
+            results = builder.defineList("results", def.results(),
                     value -> value instanceof String s && ResourceLocation.tryParse(s) != null);
-            condition = builder.defineEnum("condition", def.condition());
-            startStage = builder.define("startStage", def.start().id(), value -> isStage(value, false));
-            freeStage = builder.define("freeStage", def.free() == null ? NEVER : def.free().id(),
-                    value -> isStage(value, true));
-            instantStage = builder.define("instantStage", def.instant() == null ? NEVER : def.instant().id(),
-                    value -> isStage(value, true));
-            chance = builder.defineInRange("chance", def.chance(), 0.0, 1.0);
-            freeChance = builder.defineInRange("freeChance", def.freeChance(), 0.0, 1.0);
-            freeMaxChance = builder.defineInRange("freeMaxChance", def.freeMaxChance(), 0.0, 1.0);
+            mode = builder.defineEnum("mode", def.mode());
+            for (Stage stage : Stage.values()) {
+                int i = stage.ordinal();
+                builder.push(stage.id());
+                floor[i] = builder.defineInRange("floor", def.floor()[i], -1, 32);
+                step[i] = builder.defineInRange("step", def.step()[i], 0.0, 1.0);
+                jump[i] = builder.defineInRange("jump", def.jump()[i], 0.0, 1.0);
+                finalStep[i] = builder.defineInRange("finalStep", def.finalStep()[i], -1.0, 1.0);
+                chunkAdvance[i] = builder.defineInRange("chunkAdvance", def.chunkAdvance()[i], 0, 32);
+                columns[i] = builder.defineInRange("columns", def.columns()[i], 0, 256);
+                builder.pop();
+            }
         }
 
-        BlockRule build(int index) {
+        @SuppressWarnings("unchecked")
+        BlockChain build(int index) {
             try {
-                ResourceLocation location = ResourceLocation.tryParse(result.get());
-                Block block = location == null ? null : BuiltInRegistries.BLOCK.getOptional(location).orElse(null);
-                if (block == null) {
-                    throw new IllegalArgumentException("unknown result block '" + result.get() + "'");
+                List<? extends String> ids = results.get();
+                if (ids.size() < 2) {
+                    throw new IllegalArgumentException("results needs at least 2 blocks");
                 }
-                Stage start = Stage.byId(startStage.get()).orElseThrow(
-                        () -> new IllegalArgumentException("unknown startStage '" + startStage.get() + "'"));
-                RuleTiming timing = new RuleTiming(start, stageOrNull(freeStage.get()), stageOrNull(instantStage.get()),
-                        chance.get(), freeChance.get(), freeMaxChance.get());
-                TagKey<Block> tag = TagKey.create(Registries.BLOCK, SolarApocalypsePlus.id("rules/" + id));
-                return new BlockRule(index, id, tag, block.defaultBlockState(), condition.get(), timing);
+                BlockState[] states = new BlockState[ids.size()];
+                for (int i = 0; i < ids.size(); i++) {
+                    ResourceLocation location = ResourceLocation.tryParse(ids.get(i));
+                    Block block = location == null ? null : BuiltInRegistries.BLOCK.getOptional(location).orElse(null);
+                    if (block == null) {
+                        throw new IllegalArgumentException("unknown block '" + ids.get(i) + "'");
+                    }
+                    states[i] = block.defaultBlockState();
+                }
+                int last = states.length - 1;
+                TagKey<Block>[] tags = new TagKey[last];
+                for (int i = 0; i < last; i++) {
+                    tags[i] = TagKey.create(Registries.BLOCK, SolarApocalypsePlus.id("chains/" + id + "/" + i));
+                }
+
+                int[] floors = new int[STAGES];
+                double[] steps = new double[STAGES];
+                double[] jumps = new double[STAGES];
+                double[] finals = new double[STAGES];
+                int[] advances = new int[STAGES];
+                int[] cols = new int[STAGES];
+                for (int i = 0; i < STAGES; i++) {
+                    floors[i] = Math.min(floor[i].get(), last);
+                    steps[i] = step[i].get();
+                    jumps[i] = jump[i].get();
+                    finals[i] = finalStep[i].get() < 0 ? steps[i] : finalStep[i].get();
+                    advances[i] = chunkAdvance[i].get();
+                    cols[i] = columns[i].get();
+                }
+                return new BlockChain(index, id, mode.get(), tags, states, floors, steps, jumps, finals, advances, cols);
             } catch (IllegalArgumentException e) {
-                SolarApocalypsePlus.LOGGER.warn("Block rule '{}' disabled: {}", id, e.getMessage());
+                SolarApocalypsePlus.LOGGER.warn("Block chain '{}' disabled: {}", id, e.getMessage());
                 return null;
             }
         }

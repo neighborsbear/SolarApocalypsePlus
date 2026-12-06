@@ -1,7 +1,7 @@
 package com.neighborsbear.solarapocalypseplus.platform;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
-import com.neighborsbear.solarapocalypseplus.world.blocks.BlockRules;
+import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChains;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockSampler;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraftforge.event.TagsUpdatedEvent;
@@ -22,9 +22,9 @@ public final class BlockEvents {
         }
     }
 
-    /** /reload 등으로 태그가 바뀌면 블록별 규칙 캐시를 비운다. */
+    /** /reload 등으로 태그가 바뀌면 블록별 사슬 캐시를 비운다. */
     @SubscribeEvent
     public static void onTagsUpdated(TagsUpdatedEvent event) {
-        BlockRules.clearCache();
+        BlockChains.clearCache();
     }
 }

@@ -1,0 +1,9 @@
+package com.neighborsbear.solarapocalypseplus.core;
+
+/** 사슬을 어디서 검사하는가. */
+public enum ChainMode {
+    /** 각 열의 맨 위 블록 (나뭇잎 무시, 물 아래 제외). 지표 풍화. */
+    SURFACE,
+    /** 공기 또는 용암에 닿은 블록. 암석 용융용 (다음 단계에서 구현). */
+    EXPOSED
+}
