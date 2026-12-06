@@ -40,7 +40,7 @@ public final class BlockConfig {
                 .comment("Positions checked per 16x16x16 section per tick to raise blocks to the stage's floor.")
                 .defineInRange("floorSamplesPerSection", 5, 0, 64);
         speedMultiplier = builder
-                .comment("Multiplies step, jump and finalStep chances (not floors). Use a high value for testing.")
+                .comment("Multiplies step and jump chances (not floors). Use a high value for testing.")
                 .defineInRange("speedMultiplier", 1.0, 0.0, 1000.0);
 
         builder.comment("Blocks only change at or above this Y in each stage. " + BlockSampler.OFF + " = no change.");
@@ -56,8 +56,8 @@ public final class BlockConfig {
                 "mode: SURFACE = the top block of random columns (leaves ignored, not under water).",
                 "Per stage:",
                 "  floor:        blocks before this position are raised to it immediately. -1 = none.",
-                "  step / jump:  chance to move 1 / 2 positions each time a block is checked.",
-                "  finalStep:    chance to move from the second-to-last position to the last. -1 = same as step.",
+                "  step:         list; step[i] = chance to move from position i to i+1 each time a block is checked.",
+                "  jump:         chance to move 2 positions at once.",
                 "  chunkAdvance: positions advanced when a new chunk is generated.",
                 "  columns:      columns checked per chunk per tick (SURFACE chains).");
         builder.push("chains");
@@ -87,14 +87,26 @@ public final class BlockConfig {
         BlockChains.configure(built);
     }
 
+    private static boolean isChance(Object value) {
+        return value instanceof Number n && n.doubleValue() >= 0.0 && n.doubleValue() <= 1.0;
+    }
+
+    private static List<Double> toList(double[] values) {
+        List<Double> list = new ArrayList<>();
+        for (double v : values) {
+            list.add(v);
+        }
+        return list;
+    }
+
     private static final class ChainValues {
         private final String id;
         private final ForgeConfigSpec.ConfigValue<List<? extends String>> results;
         private final ForgeConfigSpec.EnumValue<ChainMode> mode;
         private final ForgeConfigSpec.IntValue[] floor = new ForgeConfigSpec.IntValue[STAGES];
-        private final ForgeConfigSpec.DoubleValue[] step = new ForgeConfigSpec.DoubleValue[STAGES];
+        @SuppressWarnings("unchecked")
+        private final ForgeConfigSpec.ConfigValue<List<? extends Number>>[] step = new ForgeConfigSpec.ConfigValue[STAGES];
         private final ForgeConfigSpec.DoubleValue[] jump = new ForgeConfigSpec.DoubleValue[STAGES];
-        private final ForgeConfigSpec.DoubleValue[] finalStep = new ForgeConfigSpec.DoubleValue[STAGES];
         private final ForgeConfigSpec.IntValue[] chunkAdvance = new ForgeConfigSpec.IntValue[STAGES];
         private final ForgeConfigSpec.IntValue[] columns = new ForgeConfigSpec.IntValue[STAGES];
 
@@ -107,9 +119,8 @@ public final class BlockConfig {
                 int i = stage.ordinal();
                 builder.push(stage.id());
                 floor[i] = builder.defineInRange("floor", def.floor()[i], -1, 32);
-                step[i] = builder.defineInRange("step", def.step()[i], 0.0, 1.0);
+                step[i] = builder.defineList("step", toList(def.step()[i]), BlockConfig::isChance);
                 jump[i] = builder.defineInRange("jump", def.jump()[i], 0.0, 1.0);
-                finalStep[i] = builder.defineInRange("finalStep", def.finalStep()[i], -1.0, 1.0);
                 chunkAdvance[i] = builder.defineInRange("chunkAdvance", def.chunkAdvance()[i], 0, 32);
                 columns[i] = builder.defineInRange("columns", def.columns()[i], 0, 256);
                 builder.pop();
@@ -139,20 +150,21 @@ public final class BlockConfig {
                 }
 
                 int[] floors = new int[STAGES];
-                double[] steps = new double[STAGES];
+                double[][] steps = new double[STAGES][last];
                 double[] jumps = new double[STAGES];
-                double[] finals = new double[STAGES];
                 int[] advances = new int[STAGES];
                 int[] cols = new int[STAGES];
-                for (int i = 0; i < STAGES; i++) {
-                    floors[i] = Math.min(floor[i].get(), last);
-                    steps[i] = step[i].get();
-                    jumps[i] = jump[i].get();
-                    finals[i] = finalStep[i].get() < 0 ? steps[i] : finalStep[i].get();
-                    advances[i] = chunkAdvance[i].get();
-                    cols[i] = columns[i].get();
+                for (int s = 0; s < STAGES; s++) {
+                    floors[s] = Math.min(floor[s].get(), last);
+                    List<? extends Number> list = step[s].get();
+                    for (int p = 0; p < last; p++) {
+                        steps[s][p] = p < list.size() ? list.get(p).doubleValue() : 0.0;
+                    }
+                    jumps[s] = jump[s].get();
+                    advances[s] = chunkAdvance[s].get();
+                    cols[s] = columns[s].get();
                 }
-                return new BlockChain(index, id, mode.get(), tags, states, floors, steps, jumps, finals, advances, cols);
+                return new BlockChain(index, id, mode.get(), tags, states, floors, steps, jumps, advances, cols);
             } catch (IllegalArgumentException e) {
                 SolarApocalypsePlus.LOGGER.warn("Block chain '{}' disabled: {}", id, e.getMessage());
                 return null;

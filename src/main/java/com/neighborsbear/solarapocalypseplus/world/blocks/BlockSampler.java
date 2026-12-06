@@ -134,13 +134,10 @@ public final class BlockSampler {
             if (chain.mode() != ChainMode.SURFACE || k >= chain.columns()[stage]) {
                 continue;
             }
-            int pos0 = code & 0xFF;
-            int next = ChainProgress.next(pos0, chain.last(),
-                    Math.min(1.0, chain.step()[stage] * speed),
-                    Math.min(1.0, chain.jump()[stage] * speed),
-                    Math.min(1.0, chain.finalStep()[stage] * speed),
-                    chain.floor()[stage], random.nextDouble());
-            if (next != pos0) {
+            int current = code & 0xFF;
+            int next = ChainProgress.next(current, chain.last(), chain.step()[stage], chain.jump()[stage],
+                    chain.floor()[stage], speed, random.nextDouble());
+            if (next != current) {
                 level.setBlock(pos, chain.results()[next], Block.UPDATE_ALL);
             }
         }
