@@ -27,6 +27,10 @@ public final class ModBusEvents {
     public static void onBuildCreativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(ModItems.CHARRED_SPAWN_EGG);
+        } else if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
+            event.accept(ModItems.CRUSHED_DIRT);
+            event.accept(ModItems.ASH);
+            event.accept(ModItems.WITHERED_LEAVES);
         }
     }
 }

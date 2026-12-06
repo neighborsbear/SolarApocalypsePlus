@@ -3,6 +3,7 @@ package com.neighborsbear.solarapocalypseplus;
 import com.mojang.logging.LogUtils;
 import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
 import com.neighborsbear.solarapocalypseplus.platform.network.SapNetwork;
+import com.neighborsbear.solarapocalypseplus.platform.registry.ModBlocks;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModEffects;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModEntities;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
@@ -26,9 +27,10 @@ public class SolarApocalypsePlus {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         modEventBus.addListener(this::commonSetup);
 
+        ModBlocks.BLOCKS.register(modEventBus);
+        ModItems.ITEMS.register(modEventBus);
         ModEffects.EFFECTS.register(modEventBus);
         ModEntities.ENTITIES.register(modEventBus);
-        ModItems.ITEMS.register(modEventBus);
         HeatSystem.setHeatEffect(ModEffects.HEAT);
 
         // common, client 는 config/solarapocalypseplus/ 폴더 안에 둔다

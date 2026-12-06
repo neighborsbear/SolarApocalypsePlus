@@ -3,6 +3,7 @@ package com.neighborsbear.solarapocalypseplus.world.blocks;
 import com.neighborsbear.solarapocalypseplus.core.ProgressState;
 import com.neighborsbear.solarapocalypseplus.core.RuleCondition;
 import com.neighborsbear.solarapocalypseplus.core.RulePhase;
+import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.core.StageSchedule;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.ApocalypseData;
@@ -26,22 +27,36 @@ import java.util.List;
 
 /**
  * 플레이어 주변의 로드된 청크에서 무작위 블록을 골라 규칙을 적용한다.
- * 바닐라 랜덤 틱과 같은 원리지만 게임룰과 무관하고, 공기뿐인 구간은 건너뛴다.
+ * 바닐라 랜덤 틱과 같은 원리지만 게임룰과 무관하고, 공기뿐인 구간과 기준 Y 아래 구간은 건너뛴다.
  */
 public final class BlockSampler {
+    public static final int OFF = 2048;
+    /** 단계별 블록 변형 시작 Y 기본값: 유예, 1, 2, 3, 4, 라스트, 종말 */
+    public static final int[] DEFAULT_MIN_Y = {OFF, 63, 63, 8, -16, -16, -56};
+
     private static volatile boolean enabled = true;
-    private static volatile int radius = 6;
+    private static volatile int radius = 0;
     private static volatile int samplesPerSection = 1;
+    private static volatile int instantSamplesPerSection = 5;
     private static volatile double speedMultiplier = 1.0;
+    private static volatile int[] minY = DEFAULT_MIN_Y.clone();
 
     private BlockSampler() {
     }
 
-    public static void configure(boolean isEnabled, int chunkRadius, int samples, double speed) {
+    public static void configure(boolean isEnabled, int chunkRadius, int samples, int instantSamples,
+                                 double speed, int[] stageMinY) {
         enabled = isEnabled;
         radius = chunkRadius;
         samplesPerSection = samples;
+        instantSamplesPerSection = instantSamples;
         speedMultiplier = speed;
+        minY = stageMinY.clone();
+    }
+
+    /** 이 단계에서 블록이 변하기 시작하는 Y. 청크 생성 처리에서도 쓴다. */
+    public static int minY(Stage stage) {
+        return minY[stage.ordinal()];
     }
 
     /** 서버 레벨 틱마다 호출. */
@@ -58,12 +73,20 @@ public final class BlockSampler {
             return;
         }
 
-        // 이번 틱의 규칙별 확률과 '조건 없음' 여부를 미리 계산
         ProgressState state = Apocalypse.current(server);
+        int stageMinY = minY(state.stage());
+        if (stageMinY >= OFF) {
+            return;
+        }
+
+        // 이번 틱의 규칙별 확률, '조건 없음' 여부, '즉시' 여부를 미리 계산
         StageSchedule schedule = Apocalypse.schedule();
-        double[] chance = new double[rules.size()];
-        boolean[] unconditional = new boolean[rules.size()];
+        int size = rules.size();
+        double[] chance = new double[size];
+        boolean[] unconditional = new boolean[size];
+        boolean[] instant = new boolean[size];
         boolean any = false;
+        boolean anyInstant = false;
         for (BlockRule rule : rules) {
             int i = rule.index();
             RulePhase phase = rule.timing().phase(state.stage());
@@ -71,17 +94,22 @@ public final class BlockSampler {
                 continue;
             }
             double c = rule.timing().chanceAt(state, schedule);
-            chance[i] = phase == RulePhase.INSTANT ? 1.0 : Math.min(1.0, c * speedMultiplier);
-            unconditional[i] = phase == RulePhase.FREE || phase == RulePhase.INSTANT;
+            instant[i] = phase == RulePhase.INSTANT;
+            chance[i] = instant[i] ? 1.0 : Math.min(1.0, c * speedMultiplier);
+            unconditional[i] = phase == RulePhase.FREE || instant[i];
             any |= chance[i] > 0;
+            anyInstant |= instant[i];
         }
         if (!any) {
             return;
         }
 
+        int baseSamples = samplesPerSection;
+        int totalSamples = baseSamples + (anyInstant ? instantSamplesPerSection : 0);
+        int r = radius > 0 ? radius : server.getPlayerList().getViewDistance();
+
         RandomSource random = level.getRandom();
         LongOpenHashSet visited = new LongOpenHashSet();
-        int r = radius;
         for (ServerPlayer player : level.players()) {
             ChunkPos center = player.chunkPosition();
             for (int dx = -r; dx <= r; dx++) {
@@ -93,7 +121,8 @@ public final class BlockSampler {
                     }
                     LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
                     if (chunk != null) {
-                        sampleChunk(level, chunk, random, rules, chance, unconditional);
+                        sampleChunk(level, chunk, random, rules, chance, unconditional, instant,
+                                stageMinY, baseSamples, totalSamples);
                     }
                 }
             }
@@ -101,29 +130,34 @@ public final class BlockSampler {
     }
 
     private static void sampleChunk(ServerLevel level, LevelChunk chunk, RandomSource random,
-                                    List<BlockRule> rules, double[] chance, boolean[] unconditional) {
+                                    List<BlockRule> rules, double[] chance, boolean[] unconditional,
+                                    boolean[] instant, int stageMinY, int baseSamples, int totalSamples) {
         LevelChunkSection[] sections = chunk.getSections();
         int minX = chunk.getPos().getMinBlockX();
         int minZ = chunk.getPos().getMinBlockZ();
-        int samples = samplesPerSection;
 
         for (int s = 0; s < sections.length; s++) {
             LevelChunkSection section = sections[s];
-            if (section.hasOnlyAir()) {
+            int baseY = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(s));
+            // 공기뿐인 구간, 구간 전체가 기준 Y 아래인 구간은 건너뛴다
+            if (section.hasOnlyAir() || baseY + 15 < stageMinY) {
                 continue;
             }
-            int baseY = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(s));
-            for (int k = 0; k < samples; k++) {
+            for (int k = 0; k < totalSamples; k++) {
+                boolean instantOnly = k >= baseSamples; // 추가 검사는 '즉시' 규칙만
                 int x = random.nextInt(16);
                 int y = random.nextInt(16);
                 int z = random.nextInt(16);
+                if (baseY + y < stageMinY) {
+                    continue;
+                }
                 int[] matches = BlockRules.rulesFor(section.getBlockState(x, y, z));
                 if (matches.length == 0) {
                     continue;
                 }
                 BlockPos pos = new BlockPos(minX + x, baseY + y, minZ + z);
                 for (int index : matches) {
-                    if (index >= chance.length || chance[index] <= 0) {
+                    if (index >= chance.length || chance[index] <= 0 || (instantOnly && !instant[index])) {
                         continue;
                     }
                     BlockRule rule = rules.get(index);

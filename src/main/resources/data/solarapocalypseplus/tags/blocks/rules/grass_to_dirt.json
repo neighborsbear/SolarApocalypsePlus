@@ -1,8 +1,1 @@
-{
-  "replace": false,
-  "values": [
-    "minecraft:grass_block",
-    "minecraft:podzol",
-    "minecraft:mycelium"
-  ]
-}
+{ "replace": false, "values": [ "minecraft:grass_block", "minecraft:podzol", "minecraft:mycelium" ] }

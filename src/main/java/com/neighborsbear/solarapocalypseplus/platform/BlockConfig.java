@@ -26,7 +26,9 @@ public final class BlockConfig {
     public final ForgeConfigSpec.BooleanValue enabled;
     public final ForgeConfigSpec.IntValue radius;
     public final ForgeConfigSpec.IntValue samplesPerSection;
+    public final ForgeConfigSpec.IntValue instantSamplesPerSection;
     public final ForgeConfigSpec.DoubleValue speedMultiplier;
+    public final ForgeConfigSpec.IntValue[] minY = new ForgeConfigSpec.IntValue[Stage.values().length];
     private final List<RuleValues> rules = new ArrayList<>();
 
     BlockConfig(ForgeConfigSpec.Builder builder) {
@@ -34,12 +36,23 @@ public final class BlockConfig {
                 "Every tick, random positions are checked in loaded chunks around each player.");
         builder.push("blocks");
         enabled = builder.define("enabled", true);
-        radius = builder.comment("Chunks around each player that are processed.")
-                .defineInRange("radius", 6, 1, 32);
+        radius = builder.comment("Chunks around each player that are processed. 0 = the server view distance.")
+                .defineInRange("radius", 0, 0, 64);
         samplesPerSection = builder.comment("Random positions checked per 16x16x16 section per tick.")
                 .defineInRange("samplesPerSection", 1, 1, 64);
+        instantSamplesPerSection = builder
+                .comment("Extra positions checked per section per tick for rules in their instant phase.")
+                .defineInRange("instantSamplesPerSection", 5, 0, 64);
         speedMultiplier = builder.comment("Multiplies every chance below (except instant). Use a high value for testing.")
                 .defineInRange("speedMultiplier", 1.0, 0.0, 1000.0);
+
+        builder.comment("Blocks only change at or above this Y in each stage. " + BlockSampler.OFF + " = no change.");
+        builder.push("minY");
+        for (Stage stage : Stage.values()) {
+            int i = stage.ordinal();
+            minY[i] = builder.defineInRange(stage.id(), BlockSampler.DEFAULT_MIN_Y[i], -2048, BlockSampler.OFF);
+        }
+        builder.pop();
 
         builder.comment("Rules. Target blocks of each rule are the block tag #solarapocalypseplus:rules/<rule id>.",
                 "Each rule goes through three phases:",
@@ -62,7 +75,13 @@ public final class BlockConfig {
     }
 
     void apply() {
-        BlockSampler.configure(enabled.get(), radius.get(), samplesPerSection.get(), speedMultiplier.get());
+        int[] stageMinY = new int[minY.length];
+        for (int i = 0; i < minY.length; i++) {
+            stageMinY[i] = minY[i].get();
+        }
+        BlockSampler.configure(enabled.get(), radius.get(), samplesPerSection.get(),
+                instantSamplesPerSection.get(), speedMultiplier.get(), stageMinY);
+
         List<BlockRule> built = new ArrayList<>();
         for (RuleValues values : rules) {
             BlockRule rule = values.build(built.size());
