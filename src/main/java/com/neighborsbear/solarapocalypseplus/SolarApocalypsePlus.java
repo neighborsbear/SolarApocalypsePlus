@@ -2,6 +2,7 @@ package com.neighborsbear.solarapocalypseplus;
 
 import com.mojang.logging.LogUtils;
 import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
+import com.neighborsbear.solarapocalypseplus.platform.client.config.ConfigScreens;
 import com.neighborsbear.solarapocalypseplus.platform.network.SapNetwork;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModBlocks;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModEffects;
@@ -10,12 +11,14 @@ import com.neighborsbear.solarapocalypseplus.platform.registry.ModFeatures;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import org.slf4j.Logger;
 
 @Mod(SolarApocalypsePlus.MODID)
@@ -41,6 +44,11 @@ public class SolarApocalypsePlus {
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, SapConfig.SERVER_SPEC);
         modEventBus.addListener(SapConfig::onLoading);
         modEventBus.addListener(SapConfig::onReloading);
+
+        // 설정 화면은 클라이언트에만 있다. 전용 서버에서는 화면 클래스를 로드하지 않는다.
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            ConfigScreens.register();
+        }
     }
 
     /** 이 모드 네임스페이스의 ResourceLocation. 1.21 포팅 시 이 메서드만 고친다. */

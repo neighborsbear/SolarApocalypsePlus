@@ -269,6 +269,13 @@ public final class SapConfig {
         }
     }
 
+    /** 설정 화면에서 서버 설정을 저장한 뒤, 통합 서버 스레드에서 부른다. */
+    public static void reapplyServer() {
+        if (SERVER_SPEC.isLoaded()) {
+            applyServer("edited");
+        }
+    }
+
     private static void applyServer(String reason) {
         long[] days = SERVER.startDays();
         boolean doom = SERVER.doomEnabled.get();
