@@ -34,6 +34,11 @@ public final class StageSchedule {
         return (day - 1) * TICKS_PER_DAY;
     }
 
+    /** 이 단계가 시작되는 월드 시간. */
+    public long stageStartTick(Stage stage) {
+        return startTickOf(startDays[stage.ordinal()]);
+    }
+
     /** 1단계 시작 전날 밤. 기본 일정에서는 1일 차 14000틱. */
     public long flashTick() {
         long dayBeforeStage1 = startDays[Stage.STAGE_1.ordinal()] - 1;

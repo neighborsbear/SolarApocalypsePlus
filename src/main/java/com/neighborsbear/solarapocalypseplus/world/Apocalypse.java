@@ -18,6 +18,10 @@ public final class Apocalypse {
         rememberHighestDay = remember;
     }
 
+    public static StageSchedule schedule() {
+        return schedule;
+    }
+
     /** 진행 계산에 쓰는 시간. rememberHighestDay 가 켜져 있으면 저장된 최고 시간 이상. */
     public static long effectiveTick(MinecraftServer server) {
         long tick = server.overworld().getDayTime();

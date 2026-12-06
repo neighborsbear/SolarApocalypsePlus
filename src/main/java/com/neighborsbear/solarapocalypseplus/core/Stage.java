@@ -1,5 +1,7 @@
 package com.neighborsbear.solarapocalypseplus.core;
 
+import java.util.Optional;
+
 /** 재앙 단계. 순서가 곧 진행 순서다. */
 public enum Stage {
     GRACE("grace"),
@@ -18,5 +20,14 @@ public enum Stage {
 
     public String id() {
         return id;
+    }
+
+    public static Optional<Stage> byId(String id) {
+        for (Stage stage : values()) {
+            if (stage.id.equals(id)) {
+                return Optional.of(stage);
+            }
+        }
+        return Optional.empty();
     }
 }

@@ -113,6 +113,8 @@ public final class SapConfig {
         public final ForgeConfigSpec.BooleanValue charredConversion;
         public final ForgeConfigSpec.DoubleValue[] charredSpawnChance = new ForgeConfigSpec.DoubleValue[Stage.values().length];
 
+        public final BlockConfig blocks;
+
         Server(ForgeConfigSpec.Builder builder) {
             builder.push("general");
             rememberHighestDay = builder
@@ -168,7 +170,8 @@ public final class SapConfig {
 
             HeatModel d = HeatModel.DEFAULT;
             builder.comment("Built-in heat system. Players are updated every second, mobs every 2 seconds.",
-                    "Entity types in the tag #solarapocalypseplus:heat_immune never gain heat.");
+                    "Entity types in the tag #solarapocalypseplus:heat_immune never gain heat.",
+                    "Undead and entity types in #solarapocalypseplus:no_heat_stroke take no heat stroke damage.");
             builder.push("heat");
             interpolateWithinStage = builder
                     .comment("true: heat rates rise smoothly from this stage's value to the next stage's value.",
@@ -199,7 +202,8 @@ public final class SapConfig {
             builder.comment("Charred: a zombie variant immune to fire and heat.");
             builder.push("charred");
             charredConversion = builder
-                    .comment("A zombie that dies while burning and at Heat IV (heat stroke) rises again as a Charred.")
+                    .comment("A zombie at Heat IV that burns to death (not killed by a player or mob)",
+                            "rises again as a Charred.")
                     .define("conversionEnabled", true);
             builder.comment("Chance (0.0 ~ 1.0) that a naturally spawning zombie in the overworld",
                     "is replaced by a Charred, per stage.");
@@ -211,6 +215,8 @@ public final class SapConfig {
             }
             builder.pop();
             builder.pop();
+
+            blocks = new BlockConfig(builder);
         }
 
         long[] startDays() {
@@ -287,6 +293,8 @@ public final class SapConfig {
         HeatSystem.configure(heatModel, SERVER.dangerTable());
 
         CharredRules.configure(SERVER.charredConversion.get(), SERVER.charredSpawnChances());
+
+        SERVER.blocks.apply();
 
         SolarApocalypsePlus.LOGGER.info("Server config {}: startDays={}, doomEnabled={}, rememberHighestDay={}, heat={}",
                 reason, Arrays.toString(days), doom, remember, heatModel);
