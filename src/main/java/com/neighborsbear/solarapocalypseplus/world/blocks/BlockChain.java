@@ -6,13 +6,23 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * config 와 태그로 완성된 블록 사슬. 단계별 배열은 Stage.ordinal() 로 꺼낸다.
- * tags[i] = 위치 i 의 대상 블록 (i = 0 ~ last-1), results[i] = 위치 i 로 바뀔 때의 블록.
- * step[단계][i] = 위치 i 에서 i+1 로 갈 확률.
+ * 설정에서 만들어진, 실제 적용 중인 사슬 하나.
+ * tags[i] = i번 위치에 해당하는 블록 태그, results[i] = i번 위치로 바뀔 때 놓을 블록.
+ * 단계별 배열(floor, step, jump, chunkAdvance, columns)은 Stage.ordinal() 로 꺼낸다.
  */
-public record BlockChain(int index, String id, ChainMode mode, TagKey<Block>[] tags, BlockState[] results,
-                         int[] floor, double[][] step, double[] jump, int[] chunkAdvance, int[] columns) {
-
+public record BlockChain(
+        int index,
+        String id,
+        ChainMode mode,
+        TagKey<Block>[] tags,
+        BlockState[] results,
+        int[] floor,
+        double[][] step,
+        double[] jump,
+        int[] chunkAdvance,
+        int[] columns
+) {
+    /** 마지막 위치 번호 */
     public int last() {
         return results.length - 1;
     }

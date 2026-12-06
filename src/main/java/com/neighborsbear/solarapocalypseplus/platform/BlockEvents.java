@@ -22,9 +22,9 @@ public final class BlockEvents {
         }
     }
 
-    /** /reload 등으로 태그가 바뀌면 블록별 사슬 캐시를 비운다. */
+    /** /reload 등으로 태그가 바뀌면 블록별 사슬 표를 다시 계산한다. */
     @SubscribeEvent
     public static void onTagsUpdated(TagsUpdatedEvent event) {
-        BlockChains.clearCache();
+        BlockChains.rebuild();
     }
 }

@@ -6,9 +6,13 @@ import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.ApocalypseData;
 import com.neighborsbear.solarapocalypseplus.world.WeatherControl;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.server.ServerLifecycleHooks;
@@ -36,6 +40,7 @@ public final class ServerEvents {
             return;
         }
         Apocalypse.trackHighest(server);
+        Apocalypse.updateGenerationStage(server);
         WeatherControl.apply(server);
 
         if (Apocalypse.shouldFlash(server)) {
@@ -44,6 +49,19 @@ public final class ServerEvents {
                 SapNetwork.sendFlash(player);
             }
         }
+    }
+
+    /** 오버월드가 로드되면(스폰 지역 생성 전) 생성용 단계를 미리 정해 둔다. */
+    @SubscribeEvent
+    public static void onLevelLoad(LevelEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
+            Apocalypse.updateGenerationStage(level.getServer());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        Apocalypse.clearGenerationStage();
     }
 
     /** 섬광 이후 처음 접속한 플레이어에게 한 번 보여 준다. */

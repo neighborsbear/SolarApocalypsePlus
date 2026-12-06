@@ -1,6 +1,7 @@
 package com.neighborsbear.solarapocalypseplus.world;
 
 import com.neighborsbear.solarapocalypseplus.core.ProgressState;
+import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.core.StageSchedule;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -9,6 +10,8 @@ import net.minecraft.server.level.ServerLevel;
 public final class Apocalypse {
     private static volatile StageSchedule schedule = StageSchedule.DEFAULT;
     private static volatile boolean rememberHighestDay = false;
+    /** 월드 생성 작업 스레드가 읽는 현재 단계. null = 지형을 바꾸지 않음 (복원됨, 월드 없음) */
+    private static volatile Stage generationStage = null;
 
     private Apocalypse() {
     }
@@ -33,6 +36,19 @@ public final class Apocalypse {
 
     public static ProgressState current(MinecraftServer server) {
         return schedule.compute(effectiveTick(server));
+    }
+
+    public static Stage generationStage() {
+        return generationStage;
+    }
+
+    /** 메인 스레드에서 호출: 생성용 현재 단계를 갱신한다. */
+    public static void updateGenerationStage(MinecraftServer server) {
+        generationStage = ApocalypseData.get(server).isRestored() ? null : current(server).stage();
+    }
+
+    public static void clearGenerationStage() {
+        generationStage = null;
     }
 
     /** 아직 섬광이 나오지 않았고, 섬광 시각을 지났으면 true. */
@@ -67,5 +83,6 @@ public final class Apocalypse {
         if (tick < schedule.flashTick()) {
             data.setFlashShown(false);
         }
+        updateGenerationStage(server);
     }
 }
