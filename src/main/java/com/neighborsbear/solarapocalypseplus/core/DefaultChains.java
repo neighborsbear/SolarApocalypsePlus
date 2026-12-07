@@ -27,7 +27,7 @@ public final class DefaultChains {
             },
             new double[] {0, 0, 0.001, 0.01, 0.03, 0.1, 0.5},       // jump
             new int[] {0, 0, 0, 1, 3, 4, 6},                         // chunkAdvance
-            SURFACE_COLUMNS, false);
+            SURFACE_COLUMNS, false, 0);
 
     /** 마른 흙 → 모래 칸과 같은 속도. 라스트에서 즉시 모래 */
     private static final double[][] SANDSTONE_STEP = {
@@ -41,13 +41,13 @@ public final class DefaultChains {
     public static final ChainDef SANDSTONE = new ChainDef(
             "sandstone",
             List.of("minecraft:sandstone", "minecraft:sand"),
-            ChainMode.SURFACE, SANDSTONE_FLOOR, SANDSTONE_STEP, SANDSTONE_JUMP, SANDSTONE_ADVANCE, SURFACE_COLUMNS, false);
+            ChainMode.SURFACE, SANDSTONE_FLOOR, SANDSTONE_STEP, SANDSTONE_JUMP, SANDSTONE_ADVANCE, SURFACE_COLUMNS, false, 0);
 
     /** 붉은 사암 계열(0) → 붉은 모래(1). 붉은 모래부터는 풍화 사슬을 따라간다. */
     public static final ChainDef RED_SANDSTONE = new ChainDef(
             "red_sandstone",
             List.of("minecraft:red_sandstone", "minecraft:red_sand"),
-            ChainMode.SURFACE, SANDSTONE_FLOOR, SANDSTONE_STEP, SANDSTONE_JUMP, SANDSTONE_ADVANCE, SURFACE_COLUMNS, false);
+            ChainMode.SURFACE, SANDSTONE_FLOOR, SANDSTONE_STEP, SANDSTONE_JUMP, SANDSTONE_ADVANCE, SURFACE_COLUMNS, false, 0);
 
     /** 잎·식물 공통: [단계][시들기, 소멸] */
     private static final double[][] PLANT_STEP = {
@@ -61,13 +61,13 @@ public final class DefaultChains {
     public static final ChainDef LEAVES = new ChainDef(
             "leaves",
             List.of("minecraft:oak_leaves", "solarapocalypseplus:withered_leaves", "minecraft:air"),
-            ChainMode.TOP, PLANT_FLOOR, PLANT_STEP, PLANT_JUMP, PLANT_ADVANCE, SURFACE_COLUMNS, false);
+            ChainMode.TOP, PLANT_FLOOR, PLANT_STEP, PLANT_JUMP, PLANT_ADVANCE, SURFACE_COLUMNS, false, 0);
 
     /** 풀·꽃·묘목(0) → 죽은 덤불(1) → 소멸(2). */
     public static final ChainDef PLANTS = new ChainDef(
             "plants",
             List.of("minecraft:grass", "minecraft:dead_bush", "minecraft:air"),
-            ChainMode.TOP, PLANT_FLOOR, PLANT_STEP, PLANT_JUMP, PLANT_ADVANCE, SURFACE_COLUMNS, false);
+            ChainMode.TOP, PLANT_FLOOR, PLANT_STEP, PLANT_JUMP, PLANT_ADVANCE, SURFACE_COLUMNS, false, 0);
 
     /** 농작물(0) → 부서짐(1). 플레이어가 부순 것처럼 아이템이 떨어진다. */
     public static final ChainDef CROPS = new ChainDef(
@@ -78,9 +78,41 @@ public final class DefaultChains {
             new double[][] {{0}, {0.05}, {0.2}, {1.0}, {1.0}, {1.0}, {1.0}},
             new double[] {0, 0, 0, 0, 0, 0, 0},                      // jump
             new int[] {0, 0, 0, 1, 1, 1, 1},                         // chunkAdvance
-            SURFACE_COLUMNS, true);
+            SURFACE_COLUMNS, true, 0);
 
-    public static final List<ChainDef> ALL = List.of(WEATHERING, SANDSTONE, RED_SANDSTONE, LEAVES, PLANTS, CROPS);
+    /** 눈 층·눈 블록·가루눈(0, 같은 칸) → 소멸(1). */
+    public static final ChainDef SNOW = new ChainDef(
+            "snow",
+            List.of("minecraft:snow", "minecraft:air"),
+            ChainMode.TOP,
+            new int[] {-1, -1, -1, 1, 1, 1, 1},                      // floor
+            new double[][] {{0}, {0.05}, {0.3}, {1.0}, {1.0}, {1.0}, {1.0}},
+            new double[] {0, 0, 0, 0, 0, 0, 0},                      // jump
+            new int[] {0, 0, 1, 1, 1, 1, 1},                         // chunkAdvance
+            SURFACE_COLUMNS, false, 0);
+
+    /** 청빙(0) → 얼음 덩어리(1) → 얼음·살얼음(2) → 물(3). 물은 증발 처리가 맡는다. 물에 잠긴 얼음도 녹는다. */
+    public static final ChainDef ICE = new ChainDef(
+            "ice",
+            List.of("minecraft:blue_ice", "minecraft:packed_ice", "minecraft:ice", "minecraft:water"),
+            ChainMode.TOP,
+            new int[] {-1, -1, -1, -1, 3, 3, 3},                     // floor
+            new double[][] {
+                    // 청빙→덩어리  덩어리→얼음  얼음→물
+                    {0,      0,      0},      // 유예
+                    {0.002,  0.005,  0.02},   // 1단계
+                    {0.01,   0.03,   0.1},    // 2단계
+                    {0.1,    0.3,    1.0},    // 3단계
+                    {1.0,    1.0,    1.0},    // 4단계
+                    {1.0,    1.0,    1.0},    // 라스트
+                    {1.0,    1.0,    1.0}     // 종말
+            },
+            new double[] {0, 0, 0, 0, 0, 0, 0},                      // jump
+            new int[] {0, 0, 0, 1, 3, 3, 3},                         // chunkAdvance
+            SURFACE_COLUMNS, false, 1.5);                            // 물속에서 1.5배 빨리 녹음
+
+    public static final List<ChainDef> ALL = List.of(WEATHERING, SANDSTONE, RED_SANDSTONE, LEAVES, PLANTS, CROPS,
+            SNOW, ICE);
 
     private DefaultChains() {
     }

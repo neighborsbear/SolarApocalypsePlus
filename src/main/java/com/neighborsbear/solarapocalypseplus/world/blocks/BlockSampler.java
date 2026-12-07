@@ -18,6 +18,7 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
@@ -173,13 +174,20 @@ public final class BlockSampler {
             if (k < surfaceColumns) {
                 surfaceY = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                 sampleAt(level, chunk, random, chains, stage, stageMinY, speed, k, ChainMode.SURFACE,
-                        new BlockPos(minX + x, surfaceY, minZ + z));
+                        new BlockPos(minX + x, surfaceY, minZ + z), false);
             }
             if (k < topColumns || ignition > 0) {
                 int topY = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
                 BlockPos top = new BlockPos(minX + x, topY, minZ + z);
-                if (k < topColumns && topY != surfaceY) {
-                    sampleAt(level, chunk, random, chains, stage, stageMinY, speed, k, ChainMode.TOP, top);
+                // 높이가 같아도 검사한다: 눈 블록·얼음처럼 단단한 TOP 블록은 SURFACE 높이와 같다.
+                // 사슬마다 검사 방식이 하나라 같은 블록이 두 번 진행되지는 않는다.
+                if (k < topColumns) {
+                    sampleAt(level, chunk, random, chains, stage, stageMinY, speed, k, ChainMode.TOP, top, false);
+                    BlockPos underWater = belowSunlitWater(level, chunk, top);
+                    if (underWater != null) {
+                        sampleAt(level, chunk, random, chains, stage, stageMinY, speed, k, ChainMode.TOP, underWater,
+                                true);
+                    }
                 }
                 if (ignition > 0) {
                     ignite(level, chunk, random, stageMinY, ignition * speed, top);
@@ -222,21 +230,26 @@ public final class BlockSampler {
                     continue;
                 }
                 BlockPos pos = new BlockPos(minX + x, baseY + y, minZ + z);
-                boolean exposed = false;
+                // 하늘빛 드는 공기에 닿으면 1배, (waterMultiplier > 0 인 사슬이) 하늘빛 드는 물에 닿으면 그 배율. 둘 다면 큰 쪽.
+                double water = chain.waterMultiplier();
+                double factor = 0;
                 for (Direction dir : DIRECTIONS) {
                     neighbor.setWithOffset(pos, dir);
-                    if (level.hasChunkAt(neighbor) && level.getBlockState(neighbor).isAir()
-                            && level.getBrightness(LightLayer.SKY, neighbor) >= minSky) {
-                        exposed = true;
-                        break;
+                    if (!level.hasChunkAt(neighbor)) {
+                        continue;
+                    }
+                    BlockState near = level.getBlockState(neighbor);
+                    double f = near.isAir() ? 1 : water > 0 && near.getFluidState().is(FluidTags.WATER) ? water : 0;
+                    if (f > factor && level.getBrightness(LightLayer.SKY, neighbor) >= minSky) {
+                        factor = f;
                     }
                 }
-                if (!exposed) {
+                if (factor <= 0) {
                     continue;
                 }
                 int current = code & 0xFF;
                 int next = ChainProgress.next(current, chain.last(), chain.step()[stage], chain.jump()[stage],
-                        chain.floor()[stage], speed, random.nextDouble());
+                        chain.floor()[stage], speed * factor, random.nextDouble());
                 if (next != current) {
                     advance(level, pos, state, chain, next);
                 }
@@ -273,10 +286,36 @@ public final class BlockSampler {
         }
     }
 
-    /** pos 의 블록이 mode 사슬에 속하면 확률로 진행. */
+    /**
+     * 맨 위 블록이 물이면 물을 따라 내려가, 물 아래 첫 블록의 위치를 돌려준다.
+     * 그 바로 위 물의 하늘빛이 기준 이상일 때만 (물속은 한 칸마다 하늘빛이 줄어 얕은 곳만 해당). 아니면 null.
+     */
+    private static BlockPos belowSunlitWater(ServerLevel level, LevelChunk chunk, BlockPos top) {
+        if (!chunk.getBlockState(top).getFluidState().is(FluidTags.WATER)) {
+            return null;
+        }
+        int minSky = exposedMinSkyLight;
+        BlockPos.MutableBlockPos pos = top.mutable();
+        // 하늘빛 15 에서 기준까지 줄어드는 칸 수만큼만 내려가면 충분하다
+        for (int i = 0; i <= 15 - minSky && pos.getY() > level.getMinBuildHeight(); i++) {
+            if (level.getBrightness(LightLayer.SKY, pos) < minSky) {
+                return null;
+            }
+            pos.move(Direction.DOWN);
+            if (!chunk.getBlockState(pos).getFluidState().is(FluidTags.WATER)) {
+                return pos.immutable();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * pos 의 블록이 mode 사슬에 속하면 확률로 진행.
+     * inWater 면 waterMultiplier > 0 인 사슬만, 확률에 그 배율을 곱해 진행한다.
+     */
     private static void sampleAt(ServerLevel level, LevelChunk chunk, RandomSource random,
                                  List<BlockChain> chains, int stage, int stageMinY, double speed,
-                                 int k, ChainMode mode, BlockPos pos) {
+                                 int k, ChainMode mode, BlockPos pos, boolean inWater) {
         if (pos.getY() < stageMinY || pos.getY() < level.getMinBuildHeight()) {
             return;
         }
@@ -288,6 +327,12 @@ public final class BlockSampler {
         BlockChain chain = chains.get(code >> 8);
         if (chain.mode() != mode || k >= chain.columns()[stage]) {
             return;
+        }
+        if (inWater) {
+            if (chain.waterMultiplier() <= 0) {
+                return;
+            }
+            speed *= chain.waterMultiplier();
         }
         int current = code & 0xFF;
         int next = ChainProgress.next(current, chain.last(), chain.step()[stage], chain.jump()[stage],

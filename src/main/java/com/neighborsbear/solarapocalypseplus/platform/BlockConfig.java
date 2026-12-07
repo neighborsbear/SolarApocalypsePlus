@@ -102,7 +102,9 @@ public final class BlockConfig {
                 "  jump:         chance to move 2 positions at once.",
                 "  chunkAdvance: positions advanced when a new chunk is generated.",
                 "  columns:      columns checked per chunk per tick (SURFACE and TOP chains).",
-                "dropItems: when a block reaches the last position, it breaks and drops its items (not in new chunks).");
+                "dropItems: when a block reaches the last position, it breaks and drops its items (not in new chunks).",
+                "waterMultiplier: TOP chains only. Above 0, blocks under or touching sky-lit water also advance,",
+                "                 with their chance multiplied by this value. 0 = off.");
         builder.push("chains");
         for (ChainDef def : DefaultChains.ALL) {
             builder.push(def.id());
@@ -155,6 +157,7 @@ public final class BlockConfig {
         private final ForgeConfigSpec.ConfigValue<List<? extends String>> results;
         private final ForgeConfigSpec.EnumValue<ChainMode> mode;
         private final ForgeConfigSpec.BooleanValue dropItems;
+        private final ForgeConfigSpec.DoubleValue waterMultiplier;
         private final ForgeConfigSpec.IntValue[] floor = new ForgeConfigSpec.IntValue[STAGES];
         @SuppressWarnings("unchecked")
         private final ForgeConfigSpec.ConfigValue<List<? extends Number>>[] step = new ForgeConfigSpec.ConfigValue[STAGES];
@@ -168,6 +171,7 @@ public final class BlockConfig {
                     value -> value instanceof String s && ResourceLocation.tryParse(s) != null);
             mode = builder.defineEnum("mode", def.mode());
             dropItems = builder.define("dropItems", def.dropItems());
+            waterMultiplier = builder.defineInRange("waterMultiplier", def.waterMultiplier(), 0.0, 100.0);
             for (Stage stage : Stage.values()) {
                 int i = stage.ordinal();
                 builder.push(stage.id());
@@ -218,7 +222,7 @@ public final class BlockConfig {
                     cols[s] = columns[s].get();
                 }
                 return new BlockChain(index, id, mode.get(), tags, states, floors, steps, jumps, advances, cols,
-                        dropItems.get());
+                        dropItems.get(), waterMultiplier.get());
             } catch (IllegalArgumentException e) {
                 SolarApocalypsePlus.LOGGER.warn("Block chain '{}' disabled: {}", id, e.getMessage());
                 return null;

@@ -14,8 +14,10 @@ import java.util.List;
  * @param chunkAdvance 단계별, 새 청크 생성 시 전진하는 칸 수
  * @param columns      단계별, 청크당 틱마다 검사하는 열 수 (SURFACE·TOP 사슬)
  * @param dropItems    마지막 위치(소멸)로 갈 때 아이템을 떨어뜨리며 부순다 (새 청크 생성 때는 제외)
+ * @param waterMultiplier 0 보다 크면 TOP 사슬이 하늘빛 드는 물에 닿아도 진행하고, 그때 확률에 이 배율을 곱한다 (0 = 끔)
  */
 public record ChainDef(String id, List<String> results, ChainMode mode,
                        int[] floor, double[][] step, double[] jump,
-                       int[] chunkAdvance, int[] columns, boolean dropItems) {
+                       int[] chunkAdvance, int[] columns, boolean dropItems,
+                       double waterMultiplier) {
 }
