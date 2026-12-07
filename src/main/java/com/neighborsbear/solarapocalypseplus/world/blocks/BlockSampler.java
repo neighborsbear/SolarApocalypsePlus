@@ -32,6 +32,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 
+import java.lang.ref.WeakReference;
 import java.util.List;
 
 /**
@@ -41,6 +42,10 @@ import java.util.List;
  *    같은 열의 진짜 맨 위 블록이 #heat/ignites 이면 낮·비 아님일 때 단계별 확률로 옆 빈칸에 불을 놓는다
  * 2) 노출 검사: 구간 곳곳을 검사해, 하늘빛이 드는 공기에 닿은 TOP 사슬 블록(잎·식물 옆면 등)을 확률로 진행
  * 3) 최소 위치 정리: 구간 곳곳을 검사해 최소 위치보다 뒤에 있는 블록을 즉시 올림
+ * 단계가 바뀐 직후(와 월드를 처음 불러온 직후) transitionSeconds 동안은 검사 수와 물 증발 한도를
+ * 시작 비율에서 1 까지 서서히 늘린다. 한꺼번에 많은 블록이 바뀌어 렉이 튀는 것을 막는다.
+ * 틱마다 이 작업 전체가 maxMillisPerTick 을 넘으면 그 틱은 거기서 멈춘다 (남은 일은 다음 틱).
+ * 4) 물 증발 (WaterEvaporation): 자체 무작위 열의 맨 위 물, 즉시 단계면 3) 에서 모든 물. 틱당 한도 공유
  */
 public final class BlockSampler {
     public static final int OFF = 2048;
@@ -61,6 +66,17 @@ public final class BlockSampler {
     private static volatile double[] skyIgnition = DEFAULT_SKY_IGNITION.clone();
     private static volatile int exposedSamplesPerSection = 2;
     private static volatile int exposedMinSkyLight = 10;
+    private static volatile int transitionTicks = 600;
+    private static volatile double transitionStartRatio = 0.1;
+    private static volatile long maxNanosPerTick = 15_000_000L;
+
+    /** 이번 틱 작업을 멈출 시각 (System.nanoTime). 서버 스레드 전용. */
+    private static long deadline = Long.MAX_VALUE;
+
+    /** 단계 전환 감지용 (서버 스레드 전용). 월드가 바뀌면 새로 시작한다. */
+    private static WeakReference<ServerLevel> lastLevel = new WeakReference<>(null);
+    private static int lastStage = -1;
+    private static long transitionStart;
 
     private BlockSampler() {
     }
@@ -75,6 +91,32 @@ public final class BlockSampler {
         floorSamplesPerSection = floorSamples;
         speedMultiplier = speed;
         minY = stageMinY.clone();
+    }
+
+    /** 단계 전환 완충 구간 설정. seconds 0 = 끔. */
+    public static void configureTransition(int seconds, double startRatio) {
+        transitionTicks = seconds * 20;
+        transitionStartRatio = startRatio;
+    }
+
+    /** 틱당 시간 예산(밀리초). 0 = 끔. */
+    public static void configureTimeBudget(int millis) {
+        maxNanosPerTick = millis * 1_000_000L;
+    }
+
+    /** 이번 틱의 시간 예산을 다 썼는가. */
+    static boolean outOfTime() {
+        return System.nanoTime() > deadline;
+    }
+
+    /** n 에 ratio 를 곱한 값을 확률로 반올림한다 (예: 2 × 0.1 = 0.2 → 20% 확률로 1). 평균이 맞는다. */
+    private static int scaled(int n, double ratio, RandomSource random) {
+        if (ratio >= 1 || n == 0) {
+            return n;
+        }
+        double value = n * ratio;
+        int whole = (int) value;
+        return whole + (random.nextDouble() < value - whole ? 1 : 0);
     }
 
     /** 이 단계에서 블록이 변하기 시작하는 Y. 청크 생성 처리에서도 쓴다. */
@@ -97,9 +139,12 @@ public final class BlockSampler {
         }
         int stage = Apocalypse.current(server).stage().ordinal();
         int stageMinY = minY[stage];
-        if (stageMinY >= OFF) {
+        int waterMinY = WaterEvaporation.minY(stage);
+        if (stageMinY >= OFF && waterMinY >= OFF) {
             return;
         }
+        long budgetNanos = maxNanosPerTick;
+        deadline = budgetNanos > 0 ? System.nanoTime() + budgetNanos : Long.MAX_VALUE;
 
         int surfaceColumns = 0;
         int topColumns = 0;
@@ -119,9 +164,32 @@ public final class BlockSampler {
         int columns = Math.max(surfaceColumns, topColumns);
         double ignition = skyIgnition[stage] > 0 && level.isDay()
                 && level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK) ? skyIgnition[stage] : 0;
-        int floorSamples = anyFloor ? floorSamplesPerSection : 0;
+        // 물 증발: 자체 열 수로 검사하고, 즉시 단계면 최소 위치 정리에서도 물을 지운다. 둘 다 틱당 한도를 함께 쓴다.
+        int waterFloorY = WaterEvaporation.floorLowestY(stage);
+        boolean waterAny = (WaterEvaporation.anyChance(stage) && speedMultiplier > 0) || waterFloorY < OFF;
+        int waterColumns = waterAny ? WaterEvaporation.columns(stage) : 0;
+
+        // 단계 전환 완충 구간: 단계가 바뀌었거나 월드를 처음 불러왔으면 지금부터 시작
+        long now = level.getGameTime();
+        if (lastLevel.get() != level || lastStage != stage) {
+            lastLevel = new WeakReference<>(level);
+            lastStage = stage;
+            transitionStart = now;
+        }
+        double ratio = 1;
+        int waterLimit = -1;
+        long elapsed = now - transitionStart;
+        if (transitionTicks > 0 && elapsed >= 0 && elapsed < transitionTicks) {
+            double start = transitionStartRatio;
+            ratio = start + (1 - start) * elapsed / transitionTicks;
+            waterLimit = (int) Math.ceil(WaterEvaporation.transitionMaxPerTick() * ratio);
+        }
+        WaterEvaporation.startTick(waterLimit);
+        // 이벤트로 모아 둔, 새로 흘러 놓인 물을 먼저 처리한다 (흐르는 물 즉시 증발)
+        WaterEvaporation.processPending(level, stage);
+        int floorSamples = anyFloor || waterFloorY < OFF ? floorSamplesPerSection : 0;
         int exposedSamples = anyExposed ? exposedSamplesPerSection : 0;
-        if (columns == 0 && floorSamples == 0 && exposedSamples == 0) {
+        if (columns == 0 && floorSamples == 0 && exposedSamples == 0 && waterColumns == 0) {
             return;
         }
 
@@ -129,12 +197,20 @@ public final class BlockSampler {
         double speed = speedMultiplier;
         RandomSource random = level.getRandom();
         LongOpenHashSet visited = new LongOpenHashSet();
+        // 물 증발 한도에 걸려도 한쪽 청크만 처리되지 않게, 도는 시작 위치를 틱마다 무작위로 바꾼다
+        int size = 2 * r + 1;
+        int offsetX = random.nextInt(size);
+        int offsetZ = random.nextInt(size);
         for (ServerPlayer player : level.players()) {
             ChunkPos center = player.chunkPosition();
-            for (int dx = -r; dx <= r; dx++) {
-                for (int dz = -r; dz <= r; dz++) {
-                    int cx = center.x + dx;
-                    int cz = center.z + dz;
+            for (int i = 0; i < size; i++) {
+                for (int j = 0; j < size; j++) {
+                    // 시간 예산을 다 쓰면 이번 틱은 여기까지 (시작 위치가 무작위라 한쪽만 밀리지 않는다)
+                    if (outOfTime()) {
+                        return;
+                    }
+                    int cx = center.x - r + (i + offsetX) % size;
+                    int cz = center.z - r + (j + offsetZ) % size;
                     if (!visited.add(ChunkPos.asLong(cx, cz))) {
                         continue;
                     }
@@ -142,15 +218,24 @@ public final class BlockSampler {
                     if (chunk == null) {
                         continue;
                     }
-                    if (columns > 0) {
-                        sampleSurface(level, chunk, random, chains, stage, stageMinY, surfaceColumns, topColumns,
+                    // 완충 구간에는 검사 수에 비율을 곱한다 (청크마다 확률 반올림)
+                    int surfaceNow = scaled(surfaceColumns, ratio, random);
+                    int topNow = scaled(topColumns, ratio, random);
+                    if (surfaceNow > 0 || topNow > 0) {
+                        sampleSurface(level, chunk, random, chains, stage, stageMinY, surfaceNow, topNow,
                                 speed, ignition);
                     }
-                    if (exposedSamples > 0) {
-                        sampleExposed(level, chunk, random, chains, stage, stageMinY, exposedSamples, speed);
+                    int waterNow = scaled(waterColumns, ratio, random);
+                    if (waterNow > 0 && WaterEvaporation.hasBudget()) {
+                        WaterEvaporation.sampleChunk(level, chunk, random, stage, speedMultiplier, waterNow);
                     }
-                    if (floorSamples > 0) {
-                        enforceFloor(level, chunk, random, chains, stage, stageMinY, floorSamples);
+                    int exposedNow = scaled(exposedSamples, ratio, random);
+                    if (exposedNow > 0) {
+                        sampleExposed(level, chunk, random, chains, stage, stageMinY, exposedNow, speed);
+                    }
+                    int floorNow = scaled(floorSamples, ratio, random);
+                    if (floorNow > 0) {
+                        enforceFloor(level, chunk, random, chains, stage, stageMinY, floorNow, waterFloorY);
                     }
                 }
             }
@@ -377,28 +462,40 @@ public final class BlockSampler {
         level.setBlock(pos, result, Block.UPDATE_ALL);
     }
 
-    /** 구간 곳곳을 검사해, 최소 위치보다 뒤에 있는 블록을 즉시 최소 위치로 올린다. */
+    /**
+     * 구간 곳곳을 검사해, 최소 위치보다 뒤에 있는 블록을 즉시 최소 위치로 올린다.
+     * waterMinY 가 OFF 가 아니면 그 높이 이상의 물이 든 블록도 검사해,
+     * 즉시 증발 높이 이상이거나 햇빛 드는 흐르는 물이면 증발시킨다 (WaterEvaporation.floorCheck).
+     */
     private static void enforceFloor(ServerLevel level, LevelChunk chunk, RandomSource random,
-                                     List<BlockChain> chains, int stage, int stageMinY, int samples) {
+                                     List<BlockChain> chains, int stage, int stageMinY, int samples, int waterMinY) {
+        int lowest = Math.min(stageMinY, waterMinY);
         LevelChunkSection[] sections = chunk.getSections();
         int minX = chunk.getPos().getMinBlockX();
         int minZ = chunk.getPos().getMinBlockZ();
         for (int s = 0; s < sections.length; s++) {
             LevelChunkSection section = sections[s];
             int baseY = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(s));
-            if (section.hasOnlyAir() || baseY + 15 < stageMinY) {
+            if (section.hasOnlyAir() || baseY + 15 < lowest) {
                 continue;
             }
             for (int k = 0; k < samples; k++) {
                 int x = random.nextInt(16);
                 int y = random.nextInt(16);
                 int z = random.nextInt(16);
-                if (baseY + y < stageMinY) {
+                if (baseY + y < lowest) {
                     continue;
                 }
                 BlockState state = section.getBlockState(x, y, z);
                 int code = BlockChains.lookup(state);
                 if (code == BlockChains.NONE) {
+                    if (baseY + y >= waterMinY) {
+                        WaterEvaporation.floorCheck(level, chunk, new BlockPos(minX + x, baseY + y, minZ + z), state,
+                                stage);
+                    }
+                    continue;
+                }
+                if (baseY + y < stageMinY) {
                     continue;
                 }
                 BlockChain chain = chains.get(code >> 8);

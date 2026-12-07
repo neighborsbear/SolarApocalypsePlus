@@ -1,0 +1,481 @@
+package com.neighborsbear.solarapocalypseplus.world.blocks;
+
+import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
+import com.neighborsbear.solarapocalypseplus.core.Clump;
+import com.neighborsbear.solarapocalypseplus.core.Stage;
+import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
+import com.neighborsbear.solarapocalypseplus.world.block.SteamBlock;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 물 증발. 바닐라 무한 물 규칙과 흐름 때문에 사슬과 따로 처리한다.
+ * - 물에 잠김 속성이 있는 블록(계단, 담장, 산호 부채 등): 물만 뺀다
+ * - 물 블록(수원·흐르는 물), #water/evaporates (켈프, 해초, 거품 기둥): 옆이나 위에 물이 남아 있으면 증기, 아니면 공기
+ * - 그 밖에 물이 든 블록(다른 모드)은 모르는 블록을 지우지 않도록 그대로 둔다
+ * 증기는 물이 흘러들 수 없는 보이지 않는 블록이라, 남은 물이 빈자리로 흐르며 연쇄로 퍼지는 것(렉)을 막는다.
+ * 지울 때는 이웃 갱신과 모양 갱신을 모두 끈다. 모양 갱신이 가면 옆 물 블록이 흐름 계산을 예약한다.
+ * 증발한 자리 위의 #water/floats (수련잎 등)는 함께 지우고,
+ * 증발한 자리와 이웃의 #water/dries_out (살아 있는 산호)는 죽음 검사를 예약한다.
+ * 햇빛이 드는 곳에서는 무한 물 수원 생성도 막는다 (blocksSource).
+ * 바이옴 태그 #water/late_evaporation (바다, 해변) 의 물은 lateEvaporation 이 켜진 단계(기본 3단계)부터 증발한다.
+ * 시작 높이는 사슬과 따로 둔다 (2단계 사슬은 Y 63 부터지만, 해수면 Y 62 의 호수·강도 증발해야 하므로).
+ * 즉시 증발 높이(instantMinY, 3단계 해수면 Y 63 부터 단계마다 내려감) 이상의 물은 지하 포함 모두 바로 사라진다.
+ * floatingInstant 단계(기본 4단계부터)에는 증발할 수 있는 물 중 바로 아래가 비어 있는(공기·증기) 떠 있는 물이 바로 증발한다.
+ * flowingInstant 단계(기본 4단계부터)에는 햇빛이 드는 흐르는 물이 바로 증발한다:
+ * 새로 흘러 놓인 물은 이웃 알림 이벤트에서 위치를 모았다가(queueFlowing) 틱 끝에 처리하고(processPending),
+ * 이미 있던 흐르는 물은 무작위 검사에서 만나면 바로 처리한다.
+ * 확률 증발은 크기별(1×1×1, 3×3×3, 5×5×5)로 따로 굴려, 큰 것부터 처음 당첨된 크기 하나로 뭉텅이째 증발한다.
+ * 높은 곳의 물일수록 확률이 커진다 (heightBonus).
+ * 설정 값은 volatile 스냅샷이라 월드 생성 스레드에서도 읽을 수 있다. 틱당 한도(budget)는 서버 스레드 전용.
+ */
+public final class WaterEvaporation {
+    public static final TagKey<Block> EVAPORATES = tag("water/evaporates");
+    public static final TagKey<Block> FLOATS = tag("water/floats");
+    public static final TagKey<Block> DRIES_OUT = tag("water/dries_out");
+    /** 늦게(lateEvaporation 단계부터) 증발하는 물의 바이옴 */
+    public static final TagKey<Biome> LATE_BIOMES =
+            TagKey.create(Registries.BIOME, SolarApocalypsePlus.id("water/late_evaporation"));
+
+    /** 단계별 기본값: 유예, 1, 2, 3, 4, 라스트, 종말 */
+    /** 뭉텅이 크기: 1×1×1, 3×3×3, 5×5×5. 확률 배열의 첫 번째 인덱스와 같은 순서 */
+    public static final Clump[] CLUMPS = {Clump.ONE, Clump.THREE, Clump.FIVE};
+    /** [크기][단계] 증발 확률 */
+    public static final double[][] DEFAULT_CHANCE = {
+            {0, 0, 0.05, 0.02, 0.01, 0.01, 0.01},   // 1×1×1
+            {0, 0, 0, 0.03, 0.02, 0.02, 0.02},      // 3×3×3 (3단계부터, 한 칸보다 자주)
+            {0, 0, 0, 0, 0.03, 0.04, 0.04}          // 5×5×5 (4단계부터, 가장 자주)
+    };
+    public static final double DEFAULT_HEIGHT_BONUS = 0.01;
+    public static final int[] DEFAULT_COLUMNS = {0, 0, 1, 1, 2, 2, 2};
+    /** 즉시 증발 높이: 3단계 해수면부터 단계마다 내려간다 */
+    public static final int[] DEFAULT_INSTANT_MIN_Y = {BlockSampler.OFF, BlockSampler.OFF, BlockSampler.OFF, 63, 32, -16, -56};
+    public static final boolean[] DEFAULT_FLOWING_INSTANT = {false, false, false, false, true, true, true};
+    public static final boolean[] DEFAULT_FLOATING_INSTANT = {false, false, false, false, true, true, true};
+    public static final boolean[] DEFAULT_LATE = {false, false, false, true, true, true, true};
+    public static final int[] DEFAULT_MIN_Y = {BlockSampler.OFF, 63, 0, 8, -16, -16, -56};
+    public static final int DEFAULT_MAX_PER_TICK = 4096;
+    public static final int DEFAULT_MAX_PENDING = 65536;
+    public static final int DEFAULT_TRANSITION_MAX_PER_TICK = 2048;
+    public static final int DEFAULT_SUNLIGHT_MIN_SKY_LIGHT = 1;
+
+    /** 바꿀 때 블록 갱신 방식: 클라이언트에만 알리고, 이웃 갱신·모양 갱신은 하지 않는다. */
+    private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+    private static final Direction[] DIRECTIONS = Direction.values();
+
+    private static volatile double[][] chance = copy(DEFAULT_CHANCE);
+    private static volatile double heightBonus = DEFAULT_HEIGHT_BONUS;
+    private static volatile boolean limitPerTick = false;
+    private static volatile int maxPending = DEFAULT_MAX_PENDING;
+    private static volatile int transitionMaxPerTick = DEFAULT_TRANSITION_MAX_PER_TICK;
+    private static volatile int[] columns = DEFAULT_COLUMNS.clone();
+    private static volatile int[] instantMinY = DEFAULT_INSTANT_MIN_Y.clone();
+    private static volatile boolean[] flowingInstant = DEFAULT_FLOWING_INSTANT.clone();
+    private static volatile boolean[] floatingInstant = DEFAULT_FLOATING_INSTANT.clone();
+    private static volatile boolean[] late = DEFAULT_LATE.clone();
+    private static volatile int[] minY = DEFAULT_MIN_Y.clone();
+    private static volatile int maxPerTick = DEFAULT_MAX_PER_TICK;
+    private static volatile boolean stopInfiniteWater = true;
+    private static volatile int sunlightMinSkyLight = DEFAULT_SUNLIGHT_MIN_SKY_LIGHT;
+    private static volatile BlockState steam = Blocks.AIR.defaultBlockState();
+
+    /** 이번 틱에 남은 증발 칸 수 (서버 스레드 전용) */
+    private static int budget;
+    /** 새로 흘러 놓인, 햇빛에 증발할 수 있는 흐르는 물 위치 (서버 스레드 전용) */
+    private static final LongOpenHashSet pending = new LongOpenHashSet();
+
+    private WaterEvaporation() {
+    }
+
+    public static void configure(double[][] sizeChance, double bonus, int[] stageColumns, int[] stageInstantMinY,
+                                 boolean[] stageFlowingInstant, boolean[] stageFloatingInstant,
+                                 boolean[] stageLate, int[] stageMinY,
+                                 boolean limit, int perTick, int pendingMax, int transitionPerTick,
+                                 boolean stopInfinite, int sunlightSkyLight, BlockState steamState) {
+        heightBonus = bonus;
+        limitPerTick = limit;
+        maxPending = pendingMax;
+        transitionMaxPerTick = transitionPerTick;
+        instantMinY = stageInstantMinY.clone();
+        flowingInstant = stageFlowingInstant.clone();
+        floatingInstant = stageFloatingInstant.clone();
+        late = stageLate.clone();
+        minY = stageMinY.clone();
+        chance = copy(sizeChance);
+        columns = stageColumns.clone();
+        maxPerTick = perTick;
+        stopInfiniteWater = stopInfinite;
+        sunlightMinSkyLight = sunlightSkyLight;
+        steam = steamState;
+    }
+
+    /** 이 단계에서 어느 크기든 확률 증발이 있는가. */
+    public static boolean anyChance(int stage) {
+        for (double[] sizes : chance) {
+            if (sizes[stage] > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static double[][] copy(double[][] values) {
+        double[][] result = new double[values.length][];
+        for (int i = 0; i < values.length; i++) {
+            result[i] = values[i].clone();
+        }
+        return result;
+    }
+
+    public static int columns(int stage) {
+        return columns[stage];
+    }
+
+    /** 이 단계에서 물이 변하기 시작하는 Y (사슬의 minY 와 별개). */
+    public static int minY(int stage) {
+        return minY[stage];
+    }
+
+    /** 이 단계에서 pos 의 물이 바이옴 때문에 아직 증발하지 않는가 (바다·해변은 lateEvaporation 단계부터). */
+    private static boolean protectedByBiome(Level level, BlockPos pos, int stage) {
+        return !late[stage] && level.getBiome(pos).is(LATE_BIOMES);
+    }
+
+    /** 이 단계에서 이 Y 이상의 물이 모두 즉시 사라진다 (최소 위치 정리, 새 청크). OFF = 없음. */
+    public static int instantMinY(int stage) {
+        return instantMinY[stage];
+    }
+
+    /** 이 단계에서 햇빛이 드는 흐르는 물이 바로 증발하는가. */
+    public static boolean flowingInstant(int stage) {
+        return flowingInstant[stage];
+    }
+
+    /** 떠 있는 물인가: 바로 아래가 비어 있다 (공기·증기). 위는 보지 않는다. */
+    private static boolean isFloating(Level level, BlockPos pos) {
+        BlockPos below = pos.below();
+        return below.getY() >= level.getMinBuildHeight() && level.getBlockState(below).isAir();
+    }
+
+    /** 흐르는 물(수원이 아닌 물)인가. */
+    private static boolean isFlowing(BlockState state) {
+        return state.getFluidState().is(FluidTags.WATER) && !state.getFluidState().isSource();
+    }
+
+    /** pos 에 햇빛(하늘빛)이 기준 이상 드는가. */
+    private static boolean sunlit(Level level, BlockPos pos) {
+        return level.getBrightness(LightLayer.SKY, pos) >= sunlightMinSkyLight;
+    }
+
+    /**
+     * 이웃 알림 이벤트(블록이 놓여 이웃에 알릴 때)에서 호출. 흐르는 물이 새로 놓였으면 위치를 모아 둔다.
+     * 이벤트 안에서 바로 바꾸지 않고 틱 끝에 처리한다 (블록을 놓는 처리 도중에 다시 바꾸지 않도록).
+     */
+    public static void queueFlowing(LevelAccessor level, BlockPos pos, BlockState state) {
+        if (!(level instanceof ServerLevel server) || server.dimension() != Level.OVERWORLD || !isFlowing(state)) {
+            return;
+        }
+        Stage stage = Apocalypse.generationStage();
+        if (stage != null && flowingInstant[stage.ordinal()] && pending.size() < maxPending) {
+            pending.add(pos.asLong());
+        }
+    }
+
+    /** 모아 둔 흐르는 물 중 아직 흐르는 물이고 햇빛이 들면 증발시킨다. 틱당 한도와 별개 (모아 둘 수 있는 수로 제한). */
+    static void processPending(ServerLevel level, int stage) {
+        if (pending.isEmpty()) {
+            return;
+        }
+        if (flowingInstant[stage]) {
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            int done = 0;
+            for (LongIterator it = pending.iterator(); it.hasNext() && budget > 0; ) {
+                // 시간 예산을 다 쓰면 남은 것은 다음 틱에 (64 개마다 확인)
+                if ((++done & 63) == 0 && BlockSampler.outOfTime()) {
+                    return;
+                }
+                pos.set(it.nextLong());
+                it.remove();
+                LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+                if (chunk == null) {
+                    continue;
+                }
+                BlockState state = chunk.getBlockState(pos);
+                if (isFlowing(state) && pos.getY() >= minY[stage] && sunlit(level, pos)
+                        && !protectedByBiome(level, pos, stage)) {
+                    BlockState dried = dried(state);
+                    if (dried != null) {
+                        evaporate(level, chunk, pos.immutable(), dried);
+                    }
+                }
+            }
+        }
+        pending.clear();
+    }
+
+    /**
+     * 최소 위치 정리의 무작위 위치에서 호출. 즉시 증발 높이 이상의 물, 또는 햇빛이 드는 물 중
+     * (flowingInstant 단계) 흐르는 물이나 (floatingInstant 단계) 떠 있는 물이면 바로 증발시킨다.
+     */
+    static void floorCheck(ServerLevel level, LevelChunk chunk, BlockPos pos, BlockState state, int stage) {
+        if (budget <= 0) {
+            return;
+        }
+        BlockState dried = dried(state);
+        if (dried == null) {
+            return;
+        }
+        boolean sunlitWater = (flowingInstant[stage] || floatingInstant[stage]) && pos.getY() >= minY[stage]
+                && sunlit(level, pos) && !protectedByBiome(level, pos, stage);
+        if (pos.getY() >= instantMinY[stage]
+                || (sunlitWater && ((flowingInstant[stage] && isFlowing(state))
+                || (floatingInstant[stage] && isFloating(level, pos))))) {
+            evaporate(level, chunk, pos, dried);
+        }
+    }
+
+    /** 최소 위치 정리에서 물을 볼 가장 낮은 Y. OFF 면 물은 보지 않는다. */
+    static int floorLowestY(int stage) {
+        return flowingInstant[stage] || floatingInstant[stage]
+                ? Math.min(minY[stage], instantMinY[stage]) : instantMinY[stage];
+    }
+
+    /** 단계 전환 완충 구간이 끝날 때의 틱당 한도. 구간 동안 비율을 곱해 쓴다. */
+    static int transitionMaxPerTick() {
+        return transitionMaxPerTick;
+    }
+
+    /**
+     * 틱 시작 때 한도를 채운다. 제한을 끄면 사실상 무제한.
+     * transitionLimit 이 0 이상이면(단계 전환 완충 구간) 제한 설정과 상관없이 그 값 이하로 둔다.
+     */
+    static void startTick(int transitionLimit) {
+        budget = limitPerTick ? maxPerTick : Integer.MAX_VALUE;
+        if (transitionLimit >= 0) {
+            budget = Math.min(budget, transitionLimit);
+        }
+    }
+
+    /** 이번 틱에 더 증발시킬 수 있는가. */
+    static boolean hasBudget() {
+        return budget > 0;
+    }
+
+    /** 물이 든 블록이면 증발한 뒤의 상태(증기 여부는 evaporate 에서 정함), 아니면(또는 모르는 블록이면) null. 어느 스레드에서도 호출 가능. */
+    @Nullable
+    public static BlockState dried(BlockState state) {
+        if (!state.getFluidState().is(FluidTags.WATER)) {
+            return null;
+        }
+        if (state.hasProperty(BlockStateProperties.WATERLOGGED)) {
+            return state.getValue(BlockStateProperties.WATERLOGGED)
+                    ? state.setValue(BlockStateProperties.WATERLOGGED, false) : null;
+        }
+        if (state.getBlock() instanceof LiquidBlock || state.is(EVAPORATES)) {
+            return Blocks.AIR.defaultBlockState();
+        }
+        return null;
+    }
+
+    /**
+     * 청크에서 무작위 열 count 개를 골라, 맨 위(수련잎이면 그 아래)가 물이 든 블록이면 확률로 증발.
+     * 수심과 상관없이 하늘에 드러난 수면이면 증발한다.
+     * 고르게 내려가도록, 옆 열의 물이 이 열보다 높으면(옆 열의 한 칸 위가 물) 이 열은 건너뛴다.
+     * 크기별 확률을 5 → 3 → 1 순서로 굴려 처음 당첨된 크기로 뭉텅이째 증발한다.
+     * 확률 = 크기별 확률 × speed × (1 + (Y - 물 시작 높이) × heightBonus): 높은 곳일수록 빨리 마른다.
+     */
+    static void sampleChunk(ServerLevel level, LevelChunk chunk, RandomSource random, int stage,
+                            double speed, int count) {
+        double[][] sizeChance = chance;
+        double bonus = heightBonus;
+        int stageMinY = minY[stage];
+        int stageInstantY = instantMinY[stage];
+        boolean flowing = flowingInstant[stage];
+        boolean floating = floatingInstant[stage];
+        int minX = chunk.getPos().getMinBlockX();
+        int minZ = chunk.getPos().getMinBlockZ();
+        BlockPos.MutableBlockPos near = new BlockPos.MutableBlockPos();
+        for (int k = 0; k < count && budget > 0; k++) {
+            int x = random.nextInt(16);
+            int z = random.nextInt(16);
+            BlockPos pos = new BlockPos(minX + x, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), minZ + z);
+            BlockState state = chunk.getBlockState(pos);
+            if (state.is(FLOATS)) {
+                pos = pos.below();
+                state = chunk.getBlockState(pos);
+            }
+            if (pos.getY() < stageMinY || pos.getY() < level.getMinBuildHeight()) {
+                continue;
+            }
+            BlockState dried = dried(state);
+            if (dried == null || protectedByBiome(level, pos, stage)) {
+                continue;
+            }
+            // 즉시 증발 높이 이상, 햇빛 드는 흐르는 물, 떠 있는 물은 확률·비·고르게 내려가기와 상관없이 바로
+            if (pos.getY() >= stageInstantY || (flowing && isFlowing(state) && sunlit(level, pos))
+                    || (floating && isFloating(level, pos))) {
+                evaporate(level, chunk, pos, dried);
+                continue;
+            }
+            if (level.isRainingAt(pos.above())) {
+                continue;
+            }
+            double factor = speed * (1 + Math.max(0, pos.getY() - stageMinY) * bonus);
+            int size = -1;
+            for (int s = sizeChance.length - 1; s >= 0; s--) {
+                double p = sizeChance[s][stage] * factor;
+                if (p > 0 && random.nextDouble() < p) {
+                    size = s;
+                    break;
+                }
+            }
+            if (size < 0) {
+                continue;
+            }
+            boolean neighborHigher = false;
+            for (Direction dir : Direction.Plane.HORIZONTAL) {
+                near.setWithOffset(pos, dir).move(Direction.UP);
+                if (level.hasChunkAt(near) && level.getFluidState(near).is(FluidTags.WATER)) {
+                    neighborHigher = true;
+                    break;
+                }
+            }
+            if (neighborHigher) {
+                continue;
+            }
+            if (size == 0) {
+                evaporate(level, chunk, pos, dried);
+            } else {
+                evaporateClump(level, pos, CLUMPS[size], stage);
+            }
+        }
+    }
+
+    /**
+     * pos 를 맨 위 가운데로 하는 뭉텅이 안의 물이 든 블록을 증발시킨다 (물 시작 높이 이상, 로드된 청크만).
+     * 먼저 모두 지운 뒤 증기를 놓을지 정한다. 한 칸씩 하면 아직 안 지운 뭉텅이 안쪽 물 때문에 안쪽에도 증기가 생긴다.
+     * 바이옴 보호는 호출 전에 기준점에서 확인했다.
+     */
+    static void evaporateClump(ServerLevel level, BlockPos center, Clump clump, int stage) {
+        int stageMinY = Math.max(minY[stage], level.getMinBuildHeight());
+        List<BlockPos> removed = new ArrayList<>();
+        for (int i = 0; i < clump.count() && budget > 0; i++) {
+            BlockPos pos = center.offset(clump.dx(i), clump.dy(i), clump.dz(i));
+            if (pos.getY() < stageMinY || !level.hasChunkAt(pos)) {
+                continue;
+            }
+            BlockState dried = dried(level.getBlockState(pos));
+            if (dried == null) {
+                continue;
+            }
+            budget--;
+            BlockPos above = pos.above();
+            if (level.getBlockState(above).is(FLOATS)) {
+                level.setBlock(above, Blocks.AIR.defaultBlockState(), FLAGS);
+            }
+            level.setBlock(pos, dried, FLAGS);
+            if (dried.isAir()) {
+                removed.add(pos);
+            }
+            scheduleDryOut(level, level.getChunkAt(pos), pos);
+        }
+        BlockState steamState = steam;
+        for (BlockPos pos : removed) {
+            if (SteamBlock.touchesWater(level, pos)) {
+                level.setBlock(pos, steamState, FLAGS);
+            }
+        }
+    }
+
+    /**
+     * 무한 물 수원 생성을 막아야 하는가. pos/state 는 수원으로 세어지려는 이웃 물 (Forge 이벤트의 값).
+     * 오버월드, 복원 상태 아님에서:
+     * 즉시 증발 높이 이상이면 어디서나, 물 시작 높이 이상이고 증발 확률이 0 보다 큰 단계면
+     * 햇빛(하늘빛)이 기준 이상 드는 물을 막는다 (지하여도). 하늘빛이 들지 않는 지하 무한 물 장치는 그대로 동작한다.
+     */
+    public static boolean blocksSource(Level level, BlockPos pos, BlockState state) {
+        if (!stopInfiniteWater || level.dimension() != Level.OVERWORLD
+                || !state.getFluidState().is(FluidTags.WATER)) {
+            return false;
+        }
+        Stage stage = Apocalypse.generationStage();
+        if (stage == null) {
+            return false;
+        }
+        int si = stage.ordinal();
+        if (pos.getY() >= instantMinY[si]) {
+            return true;
+        }
+        if (pos.getY() < minY[si]) {
+            return false;
+        }
+        // 물 블록 자체는 하늘빛이 줄어 있으므로 바로 위 칸으로 본다
+        return anyChance(si) && sunlit(level, pos.above())
+                && !protectedByBiome(level, pos, si);
+    }
+
+    /**
+     * 서버 월드에서 한 칸 증발. 이웃 갱신·모양 갱신 없이 바꾼다.
+     * 공기가 될 자리의 옆이나 위에 물이 남아 있으면 증기를 놓아, 그 물이 흘러들지 못하게 한다.
+     */
+    static void evaporate(ServerLevel level, LevelChunk chunk, BlockPos pos, BlockState dried) {
+        budget--;
+        BlockPos above = pos.above();
+        if (level.getBlockState(above).is(FLOATS)) {
+            level.setBlock(above, Blocks.AIR.defaultBlockState(), FLAGS);
+        }
+        BlockState result = dried.isAir() && SteamBlock.touchesWater(level, pos) ? steam : dried;
+        level.setBlock(pos, result, FLAGS);
+        scheduleDryOut(level, chunk, pos);
+    }
+
+    /**
+     * pos 와 그 6방향의 #water/dries_out 블록(산호)에 죽음 검사를 예약한다.
+     * 산호 식물·부채는 물이 빠질 때 스스로 예약하지만, 산호 블록은 이웃 갱신 때만 예약하므로 직접 한다.
+     * 다른 청크를 불러오지 않도록 같은 청크 안의 블록만 본다.
+     */
+    public static void scheduleDryOut(LevelAccessor level, ChunkAccess chunk, BlockPos pos) {
+        scheduleIfDries(level, chunk, pos);
+        for (Direction dir : DIRECTIONS) {
+            scheduleIfDries(level, chunk, pos.relative(dir));
+        }
+    }
+
+    private static void scheduleIfDries(LevelAccessor level, ChunkAccess chunk, BlockPos pos) {
+        if (pos.getX() >> 4 != chunk.getPos().x || pos.getZ() >> 4 != chunk.getPos().z
+                || pos.getY() < chunk.getMinBuildHeight() || pos.getY() >= chunk.getMaxBuildHeight()) {
+            return;
+        }
+        BlockState state = chunk.getBlockState(pos);
+        if (state.is(DRIES_OUT)) {
+            level.scheduleTick(pos, state.getBlock(), 60 + level.getRandom().nextInt(40));
+        }
+    }
+
+    private static TagKey<Block> tag(String path) {
+        return TagKey.create(Registries.BLOCK, SolarApocalypsePlus.id(path));
+    }
+}

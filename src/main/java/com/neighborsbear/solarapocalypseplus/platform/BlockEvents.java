@@ -5,15 +5,18 @@ import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
 import com.neighborsbear.solarapocalypseplus.world.block.WitheredLeavesBlock;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChains;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockSampler;
+import com.neighborsbear.solarapocalypseplus.world.blocks.WaterEvaporation;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.gen.ApocalypseTerrainFeature;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.ChunkEvent;
 import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.furnace.FurnaceFuelBurnTimeEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -42,8 +45,22 @@ public final class BlockEvents {
         }
         Stage stage = Apocalypse.generationStage();
         if (stage != null) {
-            ApocalypseTerrainFeature.advance(event.getChunk(), stage, false);
+            ApocalypseTerrainFeature.advance(level, event.getChunk(), stage, false);
         }
+    }
+
+    /** 물이 증발하는 곳에서는 무한 물 수원이 생기지 않게 한다 (증발한 자리가 다시 채워지는 것과 렉 방지). */
+    @SubscribeEvent
+    public static void onCreateFluidSource(BlockEvent.CreateFluidSourceEvent event) {
+        if (WaterEvaporation.blocksSource(event.getLevel(), event.getPos(), event.getState())) {
+            event.setResult(Event.Result.DENY);
+        }
+    }
+
+    /** 블록이 놓여 이웃에 알릴 때: 새로 흘러 놓인 물이면 틱 끝에 햇빛 증발을 검사하도록 모아 둔다. */
+    @SubscribeEvent
+    public static void onNeighborNotify(BlockEvent.NeighborNotifyEvent event) {
+        WaterEvaporation.queueFlowing(event.getLevel(), event.getPos(), event.getState());
     }
 
     /** 시든 잎을 화로 연료로 쓴다 (시간은 설정). */

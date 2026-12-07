@@ -5,9 +5,11 @@ import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChain;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChains;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockSampler;
+import com.neighborsbear.solarapocalypseplus.world.blocks.WaterEvaporation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -36,23 +38,28 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
         if (stage == null) {
             return false;
         }
-        return advance(context.level().getChunk(context.origin()), stage, true);
+        return advance(context.level(), context.level().getChunk(context.origin()), stage, true);
     }
 
     /**
      * 청크 하나의 사슬 블록을 현재 단계에 맞게 올린다. 이웃 갱신 없이 청크에 직접 쓴다.
      * 생성 중(작업 스레드)과, 새 청크가 처음 로드될 때(서버 스레드, 옆 청크 나무가 놓은 잎 처리)에 쓴다.
+     * 즉시 증발 높이 위의 물이 든 블록도 증발시킨다 (산호 죽음 검사는 tickLevel 에 예약).
      *
+     * @param tickLevel        산호 죽음 검사를 예약할 월드 (생성 중이면 생성 월드)
      * @param withChunkAdvance true 면 chunkAdvance 만큼 앞당기고, false 면 최소 위치까지만 올린다
      */
-    public static boolean advance(ChunkAccess chunk, Stage stage, boolean withChunkAdvance) {
+    public static boolean advance(LevelAccessor tickLevel, ChunkAccess chunk, Stage stage, boolean withChunkAdvance) {
         int si = stage.ordinal();
         int minY = BlockSampler.minY(stage);
-        if (minY >= BlockSampler.OFF) {
+        int waterMinY = WaterEvaporation.instantMinY(si);
+        boolean water = waterMinY < BlockSampler.OFF;
+        int lowest = Math.min(minY, waterMinY);
+        if (lowest >= BlockSampler.OFF) {
             return false;
         }
         List<BlockChain> chains = BlockChains.chains();
-        boolean anyChange = false;
+        boolean anyChange = water;
         for (BlockChain chain : chains) {
             anyChange |= (withChunkAdvance && chain.chunkAdvance()[si] > 0) || chain.floor()[si] > 0;
         }
@@ -70,16 +77,17 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
         for (int s = 0; s < sections.length; s++) {
             LevelChunkSection section = sections[s];
             int baseY = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(s));
-            if (section.hasOnlyAir() || baseY + 15 < minY) {
+            if (section.hasOnlyAir() || baseY + 15 < lowest) {
                 continue;
             }
             // 사슬 블록이 하나도 없는 구간은 통째로 건너뛴다
-            if (!section.maybeHas(state -> BlockChains.lookup(state) != BlockChains.NONE)) {
+            if (!section.maybeHas(state -> BlockChains.lookup(state) != BlockChains.NONE
+                    || (water && WaterEvaporation.dried(state) != null))) {
                 continue;
             }
             for (int y = 0; y < 16; y++) {
                 int worldY = baseY + y;
-                if (worldY < minY) {
+                if (worldY < lowest) {
                     continue;
                 }
                 for (int x = 0; x < 16; x++) {
@@ -87,10 +95,21 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                         BlockState state = section.getBlockState(x, y, z);
                         int code = BlockChains.lookup(state);
                         if (code == BlockChains.NONE) {
+                            BlockState dried = worldY >= waterMinY ? WaterEvaporation.dried(state) : null;
+                            if (dried != null) {
+                                pos.set(minX + x, worldY, minZ + z);
+                                chunk.setBlockState(pos, dried, false);
+                                BlockPos above = pos.above();
+                                if (chunk.getBlockState(above).is(WaterEvaporation.FLOATS)) {
+                                    chunk.setBlockState(above, Blocks.AIR.defaultBlockState(), false);
+                                }
+                                WaterEvaporation.scheduleDryOut(tickLevel, chunk, pos.immutable());
+                                changed = true;
+                            }
                             continue;
                         }
                         int index = code >> 8;
-                        if (index >= chains.size()) {
+                        if (worldY < minY || index >= chains.size()) {
                             continue;
                         }
                         BlockChain chain = chains.get(index);

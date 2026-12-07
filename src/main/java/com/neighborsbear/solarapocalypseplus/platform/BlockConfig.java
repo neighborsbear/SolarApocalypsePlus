@@ -5,10 +5,12 @@ import com.neighborsbear.solarapocalypseplus.core.ChainDef;
 import com.neighborsbear.solarapocalypseplus.core.ChainMode;
 import com.neighborsbear.solarapocalypseplus.core.DefaultChains;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
+import com.neighborsbear.solarapocalypseplus.platform.registry.ModBlocks;
 import com.neighborsbear.solarapocalypseplus.world.block.WitheredLeavesBlock;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChain;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChains;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockSampler;
+import com.neighborsbear.solarapocalypseplus.world.blocks.WaterEvaporation;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -34,6 +36,25 @@ public final class BlockConfig {
     public final ForgeConfigSpec.DoubleValue[] skyIgnition = new ForgeConfigSpec.DoubleValue[STAGES];
     public final ForgeConfigSpec.DoubleValue[] witheredLeavesIgnition = new ForgeConfigSpec.DoubleValue[STAGES];
     public final ForgeConfigSpec.IntValue witheredLeavesBurnTime;
+    /** [크기 1, 3, 5][단계] 증발 확률 */
+    public final ForgeConfigSpec.DoubleValue[][] waterEvaporation =
+            new ForgeConfigSpec.DoubleValue[WaterEvaporation.CLUMPS.length][STAGES];
+    public final ForgeConfigSpec.DoubleValue waterHeightBonus;
+    public final ForgeConfigSpec.BooleanValue waterLimitPerTick;
+    public final ForgeConfigSpec.IntValue waterMaxPending;
+    public final ForgeConfigSpec.IntValue waterTransitionMaxPerTick;
+    public final ForgeConfigSpec.IntValue transitionSeconds;
+    public final ForgeConfigSpec.IntValue maxMillisPerTick;
+    public final ForgeConfigSpec.DoubleValue transitionStartRatio;
+    public final ForgeConfigSpec.IntValue[] waterColumns = new ForgeConfigSpec.IntValue[STAGES];
+    public final ForgeConfigSpec.IntValue[] waterMinY = new ForgeConfigSpec.IntValue[STAGES];
+    public final ForgeConfigSpec.BooleanValue[] waterLate = new ForgeConfigSpec.BooleanValue[STAGES];
+    public final ForgeConfigSpec.IntValue waterMaxPerTick;
+    public final ForgeConfigSpec.IntValue sunlightMinSkyLight;
+    public final ForgeConfigSpec.IntValue[] waterInstantMinY = new ForgeConfigSpec.IntValue[STAGES];
+    public final ForgeConfigSpec.BooleanValue[] waterFlowingInstant = new ForgeConfigSpec.BooleanValue[STAGES];
+    public final ForgeConfigSpec.BooleanValue[] waterFloatingInstant = new ForgeConfigSpec.BooleanValue[STAGES];
+    public final ForgeConfigSpec.BooleanValue stopInfiniteWater;
     private final List<ChainValues> chains = new ArrayList<>();
 
     BlockConfig(ForgeConfigSpec.Builder builder) {
@@ -48,6 +69,18 @@ public final class BlockConfig {
         speedMultiplier = builder
                 .comment("Multiplies step, jump and sky ignition chances (not floors). Use a high value for testing.")
                 .defineInRange("speedMultiplier", 1.0, 0.0, 1000.0);
+
+        maxMillisPerTick = builder
+                .comment("Block work (chains, water evaporation) stops for the tick once it has taken this many milliseconds;",
+                        "the rest is done in later ticks. A tick is 50 ms. 0 = off.")
+                .defineInRange("maxMillisPerTick", 15, 0, 1000);
+        transitionSeconds = builder
+                .comment("After a stage change (and right after the world loads), block work ramps up over this many seconds",
+                        "so that many blocks do not change at once (lag spikes). 0 = off.")
+                .defineInRange("transitionSeconds", 30, 0, 3600);
+        transitionStartRatio = builder
+                .comment("Share of the usual checks (0-1) at the start of the ramp. It rises linearly to 1.")
+                .defineInRange("transitionStartRatio", 0.1, 0.0, 1.0);
 
         exposedSamplesPerSection = builder
                 .comment("Positions checked per 16x16x16 section per tick for TOP chain blocks (leaves, plants)",
@@ -91,6 +124,105 @@ public final class BlockConfig {
                 .defineInRange("burnTime", WitheredLeavesBlock.DEFAULT_BURN_TIME, 0, 32000);
         builder.pop();
 
+        builder.comment("Water evaporation. Water is removed without block updates so nearby water does not flow back in.",
+                "Waterlogged blocks (stairs, walls, coral fans, ...) only lose their water.",
+                "Water, and #solarapocalypseplus:water/evaporates (kelp, seagrass, bubble columns), become air,",
+                "or invisible steam if water is still next to or above them (water cannot flow into steam).",
+                "Other blocks holding water (from other mods) are left alone unless added to that tag.",
+                "#water/floats (lily pads) above evaporated water are removed; #water/dries_out (live coral) next to it dies.");
+        builder.push("water");
+        stopInfiniteWater = builder
+                .comment("Stops infinite water sources from forming while water evaporates: where sunlight reaches",
+                        "(see sunlightMinSkyLight) in stages with an evaporation chance above 0, and everywhere at or above instantMinY.",
+                        "Underground infinite water without sky light still works above instantMinY.")
+                .define("stopInfiniteWater", true);
+        sunlightMinSkyLight = builder
+                .comment("Sky light (0-15) that counts as sunlight: for stopping infinite water (block above the water)",
+                        "and for flowing water evaporating at once (the flowing water itself). Also underground. 1 = any sunlight.")
+                .defineInRange("sunlightMinSkyLight", WaterEvaporation.DEFAULT_SUNLIGHT_MIN_SKY_LIGHT, 0, 15);
+        waterLimitPerTick = builder
+                .comment("When on, at most maxPerTick water blocks evaporate per tick in total. Off = no limit.")
+                .define("limitPerTick", false);
+        waterMaxPerTick = builder
+                .comment("Water blocks evaporated per tick at most, when limitPerTick is on (also instant evaporation).")
+                .defineInRange("maxPerTick", WaterEvaporation.DEFAULT_MAX_PER_TICK, 0, 1_000_000);
+        waterMaxPending = builder
+                .comment("Newly flowed water positions kept per tick for flowing water evaporating at once. Caps memory.")
+                .defineInRange("maxPending", WaterEvaporation.DEFAULT_MAX_PENDING, 0, 1_000_000);
+        waterTransitionMaxPerTick = builder
+                .comment("During the stage change ramp (see blocks.transitionSeconds), water blocks evaporated per tick at most,",
+                        "multiplied by the ramp share, even when limitPerTick is off.")
+                .defineInRange("transitionMaxPerTick", WaterEvaporation.DEFAULT_TRANSITION_MAX_PER_TICK, 0, 1_000_000);
+        waterHeightBonus = builder
+                .comment("Higher water evaporates faster: chances are multiplied by 1 + (Y - minY of the stage) * this.")
+                .defineInRange("heightBonus", WaterEvaporation.DEFAULT_HEIGHT_BONUS, 0.0, 10.0);
+        builder.comment("Chance per checked column that the topmost water evaporates, per stage, at any depth, per clump size.",
+                "size1 = one block, size3 = 3x3x3, size5 = 5x5x5 (the checked block is the top centre, the clump goes down).",
+                "Sizes are rolled from the largest; the first hit is used. Skipped while a neighbouring column's water",
+                "is higher, so the surface goes down evenly. Not in rain, at or above minY. Multiplied by speedMultiplier.");
+        builder.push("evaporation");
+        for (int c = 0; c < WaterEvaporation.CLUMPS.length; c++) {
+            builder.push("size" + WaterEvaporation.CLUMPS[c].size());
+            for (Stage stage : Stage.values()) {
+                int i = stage.ordinal();
+                waterEvaporation[c][i] = builder.defineInRange(stage.id(), WaterEvaporation.DEFAULT_CHANCE[c][i],
+                        0.0, 1.0);
+            }
+            builder.pop();
+        }
+        builder.pop();
+        builder.comment("Water only evaporates at or above this Y in each stage (separate from the chains' minY,",
+                "so lakes and rivers at sea level can dry early). Below instantMinY only water open to the sky evaporates.",
+                BlockSampler.OFF + " = no evaporation.");
+        builder.push("minY");
+        for (Stage stage : Stage.values()) {
+            int i = stage.ordinal();
+            waterMinY[i] = builder.defineInRange(stage.id(), WaterEvaporation.DEFAULT_MIN_Y[i], -2048, BlockSampler.OFF);
+        }
+        builder.pop();
+        builder.comment("When off, water in biomes of #solarapocalypseplus:water/late_evaporation (oceans, beaches)",
+                "does not evaporate in that stage, and infinite water still works there. Lakes and rivers dry first.");
+        builder.push("lateEvaporation");
+        for (Stage stage : Stage.values()) {
+            int i = stage.ordinal();
+            waterLate[i] = builder.define(stage.id(), WaterEvaporation.DEFAULT_LATE[i]);
+        }
+        builder.pop();
+        builder.comment("Random columns checked for evaporation per chunk per tick, per stage.");
+        builder.push("columns");
+        for (Stage stage : Stage.values()) {
+            int i = stage.ordinal();
+            waterColumns[i] = builder.defineInRange(stage.id(), WaterEvaporation.DEFAULT_COLUMNS[i], 0, 256);
+        }
+        builder.pop();
+        builder.comment("All water at or above this Y disappears at once in each stage, also underground,",
+                "and new chunks are generated without it. Starts at sea level and goes down. " + BlockSampler.OFF + " = none.");
+        builder.push("instantMinY");
+        for (Stage stage : Stage.values()) {
+            int i = stage.ordinal();
+            waterInstantMinY[i] = builder.defineInRange(stage.id(), WaterEvaporation.DEFAULT_INSTANT_MIN_Y[i],
+                    -2048, BlockSampler.OFF);
+        }
+        builder.pop();
+        builder.comment("When on, flowing water (not source blocks) that gets sunlight evaporates at once in that stage,",
+                "as soon as it flows (and when found by the random checks). At or above minY.");
+        builder.push("flowingInstant");
+        for (Stage stage : Stage.values()) {
+            int i = stage.ordinal();
+            waterFlowingInstant[i] = builder.define(stage.id(), WaterEvaporation.DEFAULT_FLOWING_INSTANT[i]);
+        }
+        builder.pop();
+        builder.comment("When on, water that can evaporate (the top of a checked column, or sunlit water found by the",
+                "random checks) evaporates at once if the block right below it is empty (air or steam): no floating water.",
+                "Only the block below matters. Water on the ground still evaporates by chance.");
+        builder.push("floatingInstant");
+        for (Stage stage : Stage.values()) {
+            int i = stage.ordinal();
+            waterFloatingInstant[i] = builder.define(stage.id(), WaterEvaporation.DEFAULT_FLOATING_INSTANT[i]);
+        }
+        builder.pop();
+        builder.pop();
+
         builder.comment("Block chains. Blocks at position i are the block tag #solarapocalypseplus:chains/<chain id>/<i>.",
                 "results: block for each position. The last one is usually minecraft:air (removed).",
                 "mode: SURFACE = the top block of random columns (leaves ignored, not under water).",
@@ -129,6 +261,31 @@ public final class BlockConfig {
         BlockSampler.configure(enabled.get(), radius.get(), floorSamplesPerSection.get(), speedMultiplier.get(),
                 stageMinY, sky, exposedSamplesPerSection.get(), exposedMinSkyLight.get());
         WitheredLeavesBlock.configure(leaves, witheredLeavesBurnTime.get());
+        BlockSampler.configureTransition(transitionSeconds.get(), transitionStartRatio.get());
+        BlockSampler.configureTimeBudget(maxMillisPerTick.get());
+
+        double[][] evaporation = new double[WaterEvaporation.CLUMPS.length][STAGES];
+        int[] waterCols = new int[STAGES];
+        int[] waterY = new int[STAGES];
+        boolean[] late = new boolean[STAGES];
+        int[] instantY = new int[STAGES];
+        boolean[] flowing = new boolean[STAGES];
+        boolean[] floating = new boolean[STAGES];
+        for (int i = 0; i < STAGES; i++) {
+            for (int c = 0; c < evaporation.length; c++) {
+                evaporation[c][i] = waterEvaporation[c][i].get();
+            }
+            waterCols[i] = waterColumns[i].get();
+            waterY[i] = waterMinY[i].get();
+            late[i] = waterLate[i].get();
+            instantY[i] = waterInstantMinY[i].get();
+            flowing[i] = waterFlowingInstant[i].get();
+            floating[i] = waterFloatingInstant[i].get();
+        }
+        WaterEvaporation.configure(evaporation, waterHeightBonus.get(), waterCols, instantY, flowing, floating, late,
+                waterY,
+                waterLimitPerTick.get(), waterMaxPerTick.get(), waterMaxPending.get(), waterTransitionMaxPerTick.get(),
+                stopInfiniteWater.get(), sunlightMinSkyLight.get(), ModBlocks.STEAM.get().defaultBlockState());
 
         List<BlockChain> built = new ArrayList<>();
         for (ChainValues values : chains) {
