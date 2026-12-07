@@ -26,7 +26,7 @@ public final class DefaultChains {
                     {1.0,    1.0,    1.0,      1.0,      1.0,     1.0}     // 종말
             },
             new double[] {0, 0, 0.001, 0.01, 0.03, 0.1, 0.5},       // jump
-            new int[] {0, 0, 0, 1, 3, 4, 6},                         // chunkAdvance
+            new int[] {0, 0, 0, 1, 3, 6, 6},                         // chunkAdvance (라스트: 새 청크는 이미 갈려 있음)
             SURFACE_COLUMNS, false, 0);
 
     /** 마른 흙 → 모래 칸과 같은 속도. 라스트에서 즉시 모래 */
@@ -80,6 +80,31 @@ public final class DefaultChains {
             new int[] {0, 0, 0, 1, 1, 1, 1},                         // chunkAdvance
             SURFACE_COLUMNS, true, 0);
 
+    /** 불에 타지 않는 식물(사탕수수·선인장·버섯 등, 0) → 부서짐(1). 농작물처럼 아이템이 떨어진다. */
+    public static final ChainDef PLANTS_DROP = new ChainDef(
+            "plants_drop",
+            List.of("minecraft:sugar_cane", "minecraft:air"),
+            ChainMode.TOP,
+            new int[] {-1, -1, -1, 1, 1, 1, 1},                      // floor
+            new double[][] {{0}, {0.05}, {0.2}, {1.0}, {1.0}, {1.0}, {1.0}},
+            new double[] {0, 0, 0, 0, 0, 0, 0},                      // jump
+            new int[] {0, 0, 0, 1, 1, 1, 1},                         // chunkAdvance
+            SURFACE_COLUMNS, true, 0);
+
+    /**
+     * 불에 타지 않는 고체 식물(버섯 블록·호박·수박, 0) → 불(1). 그 자리에 불이 붙어 타 없어진다.
+     * 식물 발화처럼 3단계부터. 새 청크에서는 불 대신 바로 비운다.
+     */
+    public static final ChainDef PLANTS_BURN = new ChainDef(
+            "plants_burn",
+            List.of("minecraft:mushroom_stem", "minecraft:fire"),
+            ChainMode.TOP,
+            new int[] {-1, -1, -1, -1, 1, 1, 1},                     // floor
+            new double[][] {{0}, {0}, {0}, {0.3}, {1.0}, {1.0}, {1.0}},
+            new double[] {0, 0, 0, 0, 0, 0, 0},                      // jump
+            new int[] {0, 0, 0, 1, 1, 1, 1},                         // chunkAdvance
+            SURFACE_COLUMNS, false, 0);
+
     /** 눈 층·눈 블록·가루눈(0, 같은 칸) → 소멸(1). */
     public static final ChainDef SNOW = new ChainDef(
             "snow",
@@ -111,8 +136,33 @@ public final class DefaultChains {
             new int[] {0, 0, 0, 1, 3, 3, 3},                         // chunkAdvance
             SURFACE_COLUMNS, false, 1.5);                            // 물속에서 1.5배 빨리 녹음
 
+    /**
+     * 암석(0) → 마그마 블록(1, 균열) → 용암(2). 공기나 용암에 닿은 면부터 녹는다 (EXPOSED).
+     * 4단계는 하늘빛 드는 면만 균열, 라스트부터 최소 Y 위의 동굴 벽까지 녹는다 (meltSkyOnly).
+     * columns = 구간(16×16×16)당 틱마다 검사하는 위치 수. floor 는 없음 (전부 녹이면 지하가 통째로 용암).
+     */
+    public static final ChainDef ROCK = new ChainDef(
+            "rock",
+            List.of("minecraft:stone", "minecraft:magma_block", "minecraft:lava"),
+            ChainMode.EXPOSED,
+            new int[] {-1, -1, -1, -1, -1, -1, -1},                  // floor
+            new double[][] {
+                    // 암석→균열  균열→용암
+                    {0,     0},      // 유예
+                    {0,     0},      // 1단계
+                    {0,     0},      // 2단계
+                    {0,     0},      // 3단계
+                    {0.05,  0},      // 4단계: 균열만
+                    {0.3,   0.1},    // 라스트
+                    {1.0,   0.5}     // 종말
+            },
+            new double[] {0, 0, 0, 0, 0, 0.01, 0.05},                // jump
+            new int[] {0, 0, 0, 0, 1, 2, 2},                         // chunkAdvance (노출된 블록만)
+            new int[] {0, 0, 0, 0, 2, 4, 4},                         // 구간당 검사 수
+            false, 0);
+
     public static final List<ChainDef> ALL = List.of(WEATHERING, SANDSTONE, RED_SANDSTONE, LEAVES, PLANTS, CROPS,
-            SNOW, ICE);
+            PLANTS_DROP, PLANTS_BURN, SNOW, ICE, ROCK);
 
     private DefaultChains() {
     }

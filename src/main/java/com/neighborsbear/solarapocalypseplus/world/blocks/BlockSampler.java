@@ -39,8 +39,9 @@ import java.util.List;
  * 플레이어 주변의 로드된 청크(렌더 거리)에서 블록 사슬을 진행시킨다.
  * 1) 지표 검사: 무작위 열의 맨 위 블록을 확률로 한두 칸 전진
  *    (SURFACE 사슬은 나뭇잎을 무시한 맨 위, TOP 사슬은 잎·풀까지 포함한 맨 위)
- *    같은 열의 진짜 맨 위 블록이 #heat/ignites 이면 낮·비 아님일 때 단계별 확률로 옆 빈칸에 불을 놓는다
- * 2) 노출 검사: 구간 곳곳을 검사해, 하늘빛이 드는 공기에 닿은 TOP 사슬 블록(잎·식물 옆면 등)을 확률로 진행
+ *    같은 열의 진짜 맨 위 블록이 불에 탈 수 있으면(canIgnite) 낮·비 아님일 때 단계별 확률로 옆 빈칸에 불을 놓는다
+ * 2) 노출 검사: 구간 곳곳을 검사해, 하늘빛이 드는 공기에 닿은 TOP 사슬 블록(잎·식물 옆면 등)을 확률로 진행.
+ *    불에 탈 수 있는 블록(집 벽·처마 등)이면 1) 과 같은 확률로 그 공기 칸에 불을 놓는다
  * 3) 최소 위치 정리: 구간 곳곳을 검사해 최소 위치보다 뒤에 있는 블록을 즉시 올림
  * 단계가 바뀐 직후(와 월드를 처음 불러온 직후) transitionSeconds 동안은 검사 수와 물 증발 한도를
  * 시작 비율에서 1 까지 서서히 늘린다. 한꺼번에 많은 블록이 바뀌어 렉이 튀는 것을 막는다.
@@ -52,9 +53,12 @@ public final class BlockSampler {
     /** 단계별 블록 변형 시작 Y 기본값: 유예, 1, 2, 3, 4, 라스트, 종말 */
     public static final int[] DEFAULT_MIN_Y = {OFF, 63, 63, 8, -16, -16, -56};
     /** 하늘 아래 발화 확률 기본값: 유예, 1, 2, 3, 4, 라스트, 종말 */
-    public static final double[] DEFAULT_SKY_IGNITION = {0, 0, 0, 0.0005, 0.002, 0.01, 0.01};
+    public static final double[] DEFAULT_SKY_IGNITION = {0, 0, 0, 0.005, 0.02, 0.1, 0.2};
     /** 하늘 아래에서 불이 붙는 블록 */
     public static final TagKey<Block> IGNITES = TagKey.create(Registries.BLOCK, SolarApocalypsePlus.id("heat/ignites"));
+    /** 불에 타더라도 하늘 아래 발화에서 빼는 블록 */
+    public static final TagKey<Block> NO_IGNITION = TagKey.create(Registries.BLOCK,
+            SolarApocalypsePlus.id("heat/no_ignition"));
 
     private static final Direction[] DIRECTIONS = Direction.values();
 
@@ -150,6 +154,7 @@ public final class BlockSampler {
         int topColumns = 0;
         boolean anyFloor = false;
         boolean anyExposed = false;
+        int meltSamples = 0;
         for (BlockChain chain : chains) {
             if (chain.mode() == ChainMode.SURFACE) {
                 surfaceColumns = Math.max(surfaceColumns, chain.columns()[stage]);
@@ -157,6 +162,14 @@ public final class BlockSampler {
                 topColumns = Math.max(topColumns, chain.columns()[stage]);
                 for (double p : chain.step()[stage]) {
                     anyExposed |= p > 0;
+                }
+            } else if (chain.mode() == ChainMode.EXPOSED) {
+                boolean moves = chain.jump()[stage] > 0;
+                for (double p : chain.step()[stage]) {
+                    moves |= p > 0;
+                }
+                if (moves) {
+                    meltSamples = Math.max(meltSamples, chain.columns()[stage]);
                 }
             }
             anyFloor |= chain.floor()[stage] > 0;
@@ -185,11 +198,13 @@ public final class BlockSampler {
             waterLimit = (int) Math.ceil(WaterEvaporation.transitionMaxPerTick() * ratio);
         }
         WaterEvaporation.startTick(waterLimit);
+        // 이웃 갱신 없이 바뀐 곳 위의 받침 잃은 블록(사탕수수 등)을 아이템으로 부순다
+        SupportCheck.process(level);
         // 이벤트로 모아 둔, 새로 흘러 놓인 물을 먼저 처리한다 (흐르는 물 즉시 증발)
         WaterEvaporation.processPending(level, stage);
         int floorSamples = anyFloor || waterFloorY < OFF ? floorSamplesPerSection : 0;
-        int exposedSamples = anyExposed ? exposedSamplesPerSection : 0;
-        if (columns == 0 && floorSamples == 0 && exposedSamples == 0 && waterColumns == 0) {
+        int exposedSamples = anyExposed || ignition > 0 ? exposedSamplesPerSection : 0;
+        if (columns == 0 && floorSamples == 0 && exposedSamples == 0 && waterColumns == 0 && meltSamples == 0) {
             return;
         }
 
@@ -231,7 +246,15 @@ public final class BlockSampler {
                     }
                     int exposedNow = scaled(exposedSamples, ratio, random);
                     if (exposedNow > 0) {
-                        sampleExposed(level, chunk, random, chains, stage, stageMinY, exposedNow, speed);
+                        sampleExposed(level, chunk, random, chains, stage, Math.max(stageMinY, skyMinY(chunk)),
+                                exposedNow, speed, ignition);
+                    }
+                    int meltNow = scaled(meltSamples, ratio, random);
+                    if (meltNow > 0) {
+                        // 하늘빛이 필요한 단계면 땅속 구간은 건너뛴다
+                        int meltMinY = BlockChains.meltSkyOnly(stage)
+                                ? Math.max(stageMinY, skyMinY(chunk)) : stageMinY;
+                        sampleMelt(level, chunk, random, chains, stage, meltMinY, meltNow, speed);
                     }
                     int floorNow = scaled(floorSamples, ratio, random);
                     if (floorNow > 0) {
@@ -286,11 +309,16 @@ public final class BlockSampler {
      * 나무 옆면·아랫면도 시들고, 하늘빛이 안 드는 지하 농장·동굴·실내 안쪽은 그대로다.
      */
     private static void sampleExposed(ServerLevel level, LevelChunk chunk, RandomSource random,
-                                      List<BlockChain> chains, int stage, int stageMinY, int samples, double speed) {
+                                      List<BlockChain> chains, int stage, int stageMinY, int samples, double speed,
+                                      double ignition) {
         LevelChunkSection[] sections = chunk.getSections();
         int minX = chunk.getPos().getMinBlockX();
         int minZ = chunk.getPos().getMinBlockZ();
         int minSky = exposedMinSkyLight;
+        boolean anyTop = false;
+        for (BlockChain chain : chains) {
+            anyTop |= chain.mode() == ChainMode.TOP;
+        }
         BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
         for (int s = 0; s < sections.length; s++) {
             LevelChunkSection section = sections[s];
@@ -306,6 +334,27 @@ public final class BlockSampler {
                     continue;
                 }
                 BlockState state = section.getBlockState(x, y, z);
+                if (state.isAir()) {
+                    continue;
+                }
+                // 불에 탈 수 있는 블록이 하늘빛 드는 공기에 닿아 있으면 확률로 그 칸에 불 (사슬 블록이 아니어도)
+                if (ignition > 0 && random.nextDouble() < ignition * speed) {
+                    BlockPos pos = new BlockPos(minX + x, baseY + y, minZ + z);
+                    if (canIgnite(level, pos, state)) {
+                        int start = random.nextInt(DIRECTIONS.length);
+                        for (int i = 0; i < DIRECTIONS.length; i++) {
+                            neighbor.setWithOffset(pos, DIRECTIONS[(start + i) % DIRECTIONS.length]);
+                            if (level.hasChunkAt(neighbor) && level.isEmptyBlock(neighbor)
+                                    && level.getBrightness(LightLayer.SKY, neighbor) >= minSky) {
+                                placeFire(level, neighbor.immutable());
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (!anyTop) {
+                    continue;
+                }
                 int code = BlockChains.lookup(state);
                 if (code == BlockChains.NONE) {
                     continue;
@@ -333,8 +382,8 @@ public final class BlockSampler {
                     continue;
                 }
                 int current = code & 0xFF;
-                int next = ChainProgress.next(current, chain.last(), chain.step()[stage], chain.jump()[stage],
-                        chain.floor()[stage], speed * factor, random.nextDouble());
+                int next = ChainProgress.next(current, BlockChains.limit(chain), chain.step()[stage],
+                        chain.jump()[stage], chain.floor()[stage], speed * factor, random.nextDouble());
                 if (next != current) {
                     advance(level, pos, state, chain, next);
                 }
@@ -342,14 +391,36 @@ public final class BlockSampler {
         }
     }
 
-    /** 하늘에 드러난 맨 위 블록이 #heat/ignites 이고 불에 타는 블록이면, 확률로 옆(위·옆·아래) 빈칸 하나에 불을 놓는다. */
+    /**
+     * 하늘 아래 발화 대상인가: 불에 탈 수 있는 블록(바닐라 불 번짐 표·Forge isFlammable, 또는 용암에 불붙는 블록)이나
+     * #heat/ignites. #heat/no_ignition 은 제외.
+     */
+    private static boolean canIgnite(ServerLevel level, BlockPos pos, BlockState state) {
+        if (state.isAir() || state.is(NO_IGNITION)) {
+            return false;
+        }
+        return state.is(IGNITES) || state.ignitedByLava() || state.isFlammable(level, pos, Direction.UP);
+    }
+
+    /** 비가 오지 않고 불이 버틸 수 있으면 불을 놓는다. */
+    private static void placeFire(ServerLevel level, BlockPos firePos) {
+        if (level.isRainingAt(firePos)) {
+            return;
+        }
+        BlockState fire = BaseFireBlock.getState(level, firePos);
+        if (fire.canSurvive(level, firePos)) {
+            level.setBlockAndUpdate(firePos, fire);
+        }
+    }
+
+    /** 하늘에 드러난 맨 위 블록이 발화 대상(canIgnite)이면, 확률로 옆(위·옆·아래) 빈칸 하나에 불을 놓는다. */
     private static void ignite(ServerLevel level, LevelChunk chunk, RandomSource random, int stageMinY,
                                double chance, BlockPos pos) {
         if (pos.getY() < stageMinY || pos.getY() < level.getMinBuildHeight() || random.nextDouble() >= chance) {
             return;
         }
         BlockState state = chunk.getBlockState(pos);
-        if (!state.is(IGNITES) || !state.ignitedByLava()) {
+        if (!canIgnite(level, pos, state)) {
             return;
         }
         // 비어 있는 이웃 칸(위·옆·아래) 중 무작위 시작점부터 처음 만나는 칸
@@ -362,12 +433,8 @@ public final class BlockSampler {
                 break;
             }
         }
-        if (firePos == null || level.isRainingAt(firePos)) {
-            return;
-        }
-        BlockState fire = BaseFireBlock.getState(level, firePos);
-        if (fire.canSurvive(level, firePos)) {
-            level.setBlockAndUpdate(firePos, fire);
+        if (firePos != null) {
+            placeFire(level, firePos);
         }
     }
 
@@ -420,11 +487,110 @@ public final class BlockSampler {
             speed *= chain.waterMultiplier();
         }
         int current = code & 0xFF;
-        int next = ChainProgress.next(current, chain.last(), chain.step()[stage], chain.jump()[stage],
+        int next = ChainProgress.next(current, BlockChains.limit(chain), chain.step()[stage], chain.jump()[stage],
                 chain.floor()[stage], speed, random.nextDouble());
         if (next != current) {
             advance(level, pos, state, chain, next);
         }
+    }
+
+    /**
+     * EXPOSED 사슬(암석): 구간마다 무작위 위치를 골라, 공기나 용암에 닿은 사슬 블록을 진행한다.
+     * meltSkyOnly 단계에서는 닿은 칸의 하늘빛이 exposedMinSkyLight 이상이어야 한다.
+     * 사슬마다 구간당 검사 수는 columns. rockMelting 이 꺼져 있으면 용암 바로 앞에서 멈춘다.
+     */
+    private static void sampleMelt(ServerLevel level, LevelChunk chunk, RandomSource random,
+                                   List<BlockChain> chains, int stage, int stageMinY, int samples, double speed) {
+        LevelChunkSection[] sections = chunk.getSections();
+        int minX = chunk.getPos().getMinBlockX();
+        int minZ = chunk.getPos().getMinBlockZ();
+        boolean skyOnly = BlockChains.meltSkyOnly(stage);
+        int minSky = exposedMinSkyLight;
+        BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
+        for (int s = 0; s < sections.length; s++) {
+            LevelChunkSection section = sections[s];
+            int baseY = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(s));
+            if (section.hasOnlyAir() || baseY + 15 < stageMinY) {
+                continue;
+            }
+            for (int k = 0; k < samples; k++) {
+                int x = random.nextInt(16);
+                int y = random.nextInt(16);
+                int z = random.nextInt(16);
+                if (baseY + y < stageMinY) {
+                    continue;
+                }
+                BlockState state = section.getBlockState(x, y, z);
+                int code = BlockChains.lookup(state);
+                if (code == BlockChains.NONE) {
+                    continue;
+                }
+                BlockChain chain = chains.get(code >> 8);
+                if (chain.mode() != ChainMode.EXPOSED || k >= chain.columns()[stage]) {
+                    continue;
+                }
+                int current = code & 0xFF;
+                int limit = BlockChains.limit(chain);
+                if (current >= limit) {
+                    continue;
+                }
+                BlockPos pos = new BlockPos(minX + x, baseY + y, minZ + z);
+                boolean exposed = false;
+                for (Direction dir : DIRECTIONS) {
+                    neighbor.setWithOffset(pos, dir);
+                    if (!level.hasChunkAt(neighbor)) {
+                        continue;
+                    }
+                    BlockState near = level.getBlockState(neighbor);
+                    if (!near.isAir() && !near.getFluidState().is(FluidTags.LAVA)) {
+                        continue;
+                    }
+                    if (skyOnly && level.getBrightness(LightLayer.SKY, neighbor) < minSky) {
+                        continue;
+                    }
+                    exposed = true;
+                    break;
+                }
+                if (!exposed) {
+                    continue;
+                }
+                int next = ChainProgress.next(current, limit, chain.step()[stage], chain.jump()[stage],
+                        chain.floor()[stage], speed, random.nextDouble());
+                if (chain.meltAt() > 0 && next >= chain.meltAt()) {
+                    next = BlockChains.capForFlow(chain, next, lavaCouldFlow(level, pos));
+                }
+                if (next > current) {
+                    advance(level, pos, state, chain, next);
+                }
+            }
+        }
+    }
+
+    /**
+     * 하늘빛이 필요한 검사(노출·발화·하늘 아래 암석)를 시작할 Y: 청크 가운데와 네 모서리 지표 높이 중 가장 낮은 값 - 16.
+     * 그보다 아래 구간은 하늘빛이 거의 없어 건너뛴다 (지표보다 깊은 협곡은 덜 검사된다).
+     */
+    private static int skyMinY(LevelChunk chunk) {
+        int low = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, 8, 8);
+        low = Math.min(low, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, 0, 0));
+        low = Math.min(low, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, 15, 0));
+        low = Math.min(low, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, 0, 15));
+        low = Math.min(low, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, 15, 15));
+        return low - 16;
+    }
+
+    /** 이 칸이 용암이 되면 옆이나 아래로 흘러 나가는가. 로드되지 않은 이웃은 막힌 것으로 본다 (청크를 불러오지 않게). */
+    private static boolean lavaCouldFlow(ServerLevel level, BlockPos pos) {
+        for (Direction dir : DIRECTIONS) {
+            if (dir == Direction.UP) {
+                continue;
+            }
+            BlockPos near = pos.relative(dir);
+            if (level.hasChunkAt(near) && BlockChains.lavaCanEnter(level.getBlockState(near))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** 사슬의 target 위치로 바꾼다. dropItems 사슬이 마지막 위치로 가면 아이템을 떨어뜨리며 부순다. */
@@ -499,9 +665,15 @@ public final class BlockSampler {
                     continue;
                 }
                 BlockChain chain = chains.get(code >> 8);
-                int floor = Math.min(chain.floor()[stage], chain.last());
+                int floor = Math.min(chain.floor()[stage], BlockChains.limit(chain));
                 if ((code & 0xFF) < floor) {
-                    advance(level, new BlockPos(minX + x, baseY + y, minZ + z), state, chain, floor);
+                    BlockPos pos = new BlockPos(minX + x, baseY + y, minZ + z);
+                    if (chain.meltAt() > 0 && floor >= chain.meltAt()) {
+                        floor = BlockChains.capForFlow(chain, floor, lavaCouldFlow(level, pos));
+                    }
+                    if ((code & 0xFF) < floor) {
+                        advance(level, pos, state, chain, floor);
+                    }
                 }
             }
         }

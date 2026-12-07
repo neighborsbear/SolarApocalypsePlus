@@ -397,6 +397,7 @@ public final class WaterEvaporation {
                 level.setBlock(above, Blocks.AIR.defaultBlockState(), FLAGS);
             }
             level.setBlock(pos, dried, FLAGS);
+            SupportCheck.changed(level, pos, true);
             if (dried.isAir()) {
                 removed.add(pos);
             }
@@ -449,6 +450,7 @@ public final class WaterEvaporation {
         }
         BlockState result = dried.isAir() && SteamBlock.touchesWater(level, pos) ? steam : dried;
         level.setBlock(pos, result, FLAGS);
+        SupportCheck.changed(chunk, pos, true);
         scheduleDryOut(level, chunk, pos);
     }
 

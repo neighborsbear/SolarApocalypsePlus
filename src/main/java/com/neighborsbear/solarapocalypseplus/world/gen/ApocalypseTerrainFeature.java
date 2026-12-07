@@ -5,8 +5,13 @@ import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChain;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChains;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockSampler;
+import com.neighborsbear.solarapocalypseplus.world.blocks.SupportCheck;
 import com.neighborsbear.solarapocalypseplus.world.blocks.WaterEvaporation;
+import net.minecraft.world.level.block.BaseFireBlock;
+import com.neighborsbear.solarapocalypseplus.core.ChainMode;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelAccessor;
@@ -15,12 +20,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 새 청크 생성의 마지막 장식 단계에서, 현재 단계에 맞게 사슬 블록을 앞당겨 둔다.
@@ -60,8 +68,12 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
         }
         List<BlockChain> chains = BlockChains.chains();
         boolean anyChange = water;
-        for (BlockChain chain : chains) {
-            anyChange |= (withChunkAdvance && chain.chunkAdvance()[si] > 0) || chain.floor()[si] > 0;
+        // 이번 호출에서 바뀔 수 있는 사슬 (생성: 앞당김·최소 위치, 로드: 최소 위치만)
+        boolean[] active = new boolean[chains.size()];
+        for (int i = 0; i < chains.size(); i++) {
+            BlockChain chain = chains.get(i);
+            active[i] = (withChunkAdvance && chain.chunkAdvance()[si] > 0) || chain.floor()[si] > 0;
+            anyChange |= active[i];
         }
         if (!anyChange) {
             return false;
@@ -71,6 +83,8 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos near = new BlockPos.MutableBlockPos();
+        boolean skyOnly = BlockChains.meltSkyOnly(si);
         LevelChunkSection[] sections = chunk.getSections();
         boolean changed = false;
 
@@ -80,8 +94,9 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
             if (section.hasOnlyAir() || baseY + 15 < lowest) {
                 continue;
             }
-            // 사슬 블록이 하나도 없는 구간은 통째로 건너뛴다
-            if (!section.maybeHas(state -> BlockChains.lookup(state) != BlockChains.NONE
+            // 바뀔 수 있는 사슬 블록(과 증발할 물)이 하나도 없는 구간은 통째로 건너뛴다.
+            // 돌처럼 흔한 사슬 블록이 있어도 이번에 바뀌지 않는 사슬이면 훑지 않는다.
+            if (!section.maybeHas(state -> isActive(BlockChains.lookup(state), active)
                     || (water && WaterEvaporation.dried(state) != null))) {
                 continue;
             }
@@ -98,10 +113,11 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                             BlockState dried = worldY >= waterMinY ? WaterEvaporation.dried(state) : null;
                             if (dried != null) {
                                 pos.set(minX + x, worldY, minZ + z);
-                                chunk.setBlockState(pos, dried, false);
+                                write(chunk, pos, dried);
+                                SupportCheck.changed(chunk, pos, true);
                                 BlockPos above = pos.above();
                                 if (chunk.getBlockState(above).is(WaterEvaporation.FLOATS)) {
-                                    chunk.setBlockState(above, Blocks.AIR.defaultBlockState(), false);
+                                    write(chunk, above, Blocks.AIR.defaultBlockState());
                                 }
                                 WaterEvaporation.scheduleDryOut(tickLevel, chunk, pos.immutable());
                                 changed = true;
@@ -109,32 +125,68 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                             continue;
                         }
                         int index = code >> 8;
-                        if (worldY < minY || index >= chains.size()) {
+                        if (worldY < minY || !isActive(code, active)) {
                             continue;
                         }
                         BlockChain chain = chains.get(index);
                         int current = code & 0xFF;
-                        int target = Math.min(chain.last(),
-                                Math.max(current + (withChunkAdvance ? chain.chunkAdvance()[si] : 0), chain.floor()[si]));
+                        int by = withChunkAdvance ? chain.chunkAdvance()[si] : 0;
+                        // EXPOSED 사슬(암석)은 공기·용암에 닿은 블록만 앞당긴다 (최소 위치는 그대로)
+                        if (by > 0 && chain.mode() == ChainMode.EXPOSED
+                                && !exposedInChunk(chunk, minX, minZ, x, worldY, z, skyOnly, near)) {
+                            by = 0;
+                        }
+                        int target = Math.min(BlockChains.limit(chain), Math.max(current + by, chain.floor()[si]));
+                        // 흐를 수 있는 자리에는 용암을 만들지 않는다 (청크 밖 이웃은 막힌 것으로 본다)
+                        if (chain.meltAt() > 0 && target >= chain.meltAt()) {
+                            target = BlockChains.capForFlow(chain, target,
+                                    lavaCouldFlowInChunk(chunk, minX, minZ, x, worldY, z, near));
+                        }
                         if (target > current) {
                             pos.set(minX + x, worldY, minZ + z);
                             if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
                                 // 두 칸짜리 식물: 아래 칸에 결과, 위 칸은 비운다 (아래에서 위로 돌므로 아래 칸을 먼저 만난다)
                                 if (state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) {
-                                    chunk.setBlockState(pos, Blocks.AIR.defaultBlockState(), false);
+                                    write(chunk, pos, Blocks.AIR.defaultBlockState());
                                     BlockPos lower = pos.below();
                                     if (chunk.getBlockState(lower).is(state.getBlock())) {
-                                        chunk.setBlockState(lower, chain.results()[target], false);
+                                        write(chunk, lower, chain.results()[target]);
                                     }
                                     changed = true;
                                     continue;
                                 }
                                 BlockPos upper = pos.above();
                                 if (chunk.getBlockState(upper).is(state.getBlock())) {
-                                    chunk.setBlockState(upper, Blocks.AIR.defaultBlockState(), false);
+                                    write(chunk, upper, Blocks.AIR.defaultBlockState());
                                 }
                             }
-                            chunk.setBlockState(pos, chain.results()[target], false);
+                            BlockState result = chain.results()[target];
+                            // 결과가 다른 사슬의 블록이면(사암 → 모래 등) 그 사슬로 이어서 앞당긴다
+                            for (int hop = 0; hop < 4; hop++) {
+                                int nextCode = BlockChains.lookup(result);
+                                if (!isActive(nextCode, active) || (nextCode >> 8) == chain.index()) {
+                                    break;
+                                }
+                                BlockChain nextChain = chains.get(nextCode >> 8);
+                                if (nextChain.mode() == ChainMode.EXPOSED) {
+                                    break;
+                                }
+                                int nextPos = nextCode & 0xFF;
+                                int nextTarget = Math.min(BlockChains.limit(nextChain), Math.max(
+                                        nextPos + (withChunkAdvance ? nextChain.chunkAdvance()[si] : 0),
+                                        nextChain.floor()[si]));
+                                if (nextTarget <= nextPos) {
+                                    break;
+                                }
+                                chain = nextChain;
+                                result = nextChain.results()[nextTarget];
+                            }
+                            // 생성·로드 중에는 불을 놓지 않는다 (틱이 없어 꺼지지 않음): 불타는 사슬은 바로 비운다
+                            if (result.getBlock() instanceof BaseFireBlock) {
+                                result = Blocks.AIR.defaultBlockState();
+                            }
+                            write(chunk, pos, result);
+                            SupportCheck.changed(chunk, pos, false);
                             changed = true;
                         }
                     }
@@ -142,5 +194,86 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
             }
         }
         return changed;
+    }
+
+    /**
+     * 블록 하나를 쓴다. 생성 중(ProtoChunk)에는 그대로 setBlockState.
+     * 로드 중(LevelChunk, 청크를 FULL 로 올리는 도중)에는 onPlace 없이 구간에 직접 쓴다: onPlace(물·용암)가 로드되지 않은
+     * 이웃 청크를 읽으면, 그 청크를 기다리느라 서버 스레드가 영원히 멈춘다 (교착 상태, 스레드 덤프로 확인).
+     * 대신 높이 지도를 갱신하고, 빛 재계산을 요청한다 (빛 엔진은 요청을 대기열에 넣는다).
+     */
+    private static void write(ChunkAccess chunk, BlockPos pos, BlockState state) {
+        if (!(chunk instanceof LevelChunk levelChunk)) {
+            chunk.setBlockState(pos, state, false);
+            return;
+        }
+        int y = pos.getY();
+        LevelChunkSection section = levelChunk.getSection(levelChunk.getSectionIndex(y));
+        int x = pos.getX() & 15;
+        int z = pos.getZ() & 15;
+        BlockState old = section.setBlockState(x, y & 15, z, state);
+        if (old == state) {
+            return;
+        }
+        for (Map.Entry<Heightmap.Types, Heightmap> entry : levelChunk.getHeightmaps()) {
+            entry.getValue().update(x, y, z, state);
+        }
+        levelChunk.setUnsaved(true);
+        levelChunk.getLevel().getChunkSource().getLightEngine().checkBlock(pos.immutable());
+    }
+
+    /** 사슬 코드가 이번 호출에서 바뀔 수 있는 사슬인가. */
+    private static boolean isActive(int code, boolean[] active) {
+        if (code == BlockChains.NONE) {
+            return false;
+        }
+        int index = code >> 8;
+        return index < active.length && active[index];
+    }
+
+    /** 청크 안의 옆·아래 이웃 중 용암이 흘러 들어갈 칸이 있는가. */
+    private static boolean lavaCouldFlowInChunk(ChunkAccess chunk, int minX, int minZ, int x, int y, int z,
+                                                BlockPos.MutableBlockPos near) {
+        for (Direction dir : Direction.values()) {
+            if (dir == Direction.UP) {
+                continue;
+            }
+            int nx = x + dir.getStepX();
+            int ny = y + dir.getStepY();
+            int nz = z + dir.getStepZ();
+            if (nx < 0 || nx > 15 || nz < 0 || nz > 15 || ny < chunk.getMinBuildHeight()) {
+                continue;
+            }
+            if (BlockChains.lavaCanEnter(chunk.getBlockState(near.set(minX + nx, ny, minZ + nz)))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 청크 안의 이웃만 보고, 공기나 용암에 닿아 있는가. skyOnly 면 닿은 칸이 그 열의 지표(WORLD_SURFACE) 위여야 한다.
+     * 생성 중에는 빛 정보가 없어서 하늘빛 대신 높이 지도를 쓴다. 청크 경계 밖의 이웃은 보지 않는다.
+     */
+    private static boolean exposedInChunk(ChunkAccess chunk, int minX, int minZ, int x, int y, int z, boolean skyOnly,
+                                          BlockPos.MutableBlockPos near) {
+        for (Direction dir : Direction.values()) {
+            int nx = x + dir.getStepX();
+            int ny = y + dir.getStepY();
+            int nz = z + dir.getStepZ();
+            if (nx < 0 || nx > 15 || nz < 0 || nz > 15 || ny < chunk.getMinBuildHeight()
+                    || ny >= chunk.getMaxBuildHeight()) {
+                continue;
+            }
+            BlockState state = chunk.getBlockState(near.set(minX + nx, ny, minZ + nz));
+            if (!state.isAir() && !state.getFluidState().is(FluidTags.LAVA)) {
+                continue;
+            }
+            if (skyOnly && ny <= chunk.getHeight(Heightmap.Types.WORLD_SURFACE, nx, nz)) {
+                continue;
+            }
+            return true;
+        }
+        return false;
     }
 }

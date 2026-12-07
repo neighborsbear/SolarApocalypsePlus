@@ -29,6 +29,7 @@ public final class BlockEvents {
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level) {
+            FlammableBlocks.applyIfDirty();
             BlockSampler.tick(level);
         }
     }
@@ -75,5 +76,9 @@ public final class BlockEvents {
     @SubscribeEvent
     public static void onTagsUpdated(TagsUpdatedEvent event) {
         BlockChains.rebuild();
+        // 불 번짐 표는 서버 틱에서 읽히므로 서버 쪽 로드에서만 적용한다
+        if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD) {
+            FlammableBlocks.apply();
+        }
     }
 }

@@ -2,6 +2,7 @@ package com.neighborsbear.solarapocalypseplus.world.blocks;
 
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -18,6 +19,8 @@ public final class BlockChains {
 
     private static volatile List<BlockChain> chains = List.of();
     private static volatile Reference2IntOpenHashMap<Block> table = emptyTable();
+    private static volatile boolean rockMelting = true;
+    private static volatile boolean[] meltSkyOnly = {true, true, true, true, true, false, false};
 
     private BlockChains() {
     }
@@ -25,6 +28,35 @@ public final class BlockChains {
     public static void configure(List<BlockChain> newChains) {
         chains = List.copyOf(newChains);
         rebuild();
+    }
+
+    /** 암석 용융 설정. melting 이 꺼지면 용암으로 가는 칸에서 멈춘다. skyOnly[단계] = 하늘빛 드는 면만 진행. */
+    public static void configureMelting(boolean melting, boolean[] skyOnly) {
+        rockMelting = melting;
+        meltSkyOnly = skyOnly.clone();
+    }
+
+    /** 이 단계에서 EXPOSED 사슬이 하늘빛 드는 면만 진행하는가. */
+    public static boolean meltSkyOnly(int stage) {
+        return meltSkyOnly[stage];
+    }
+
+    /** 사슬이 갈 수 있는 마지막 위치. rockMelting 이 꺼져 있으면 용암 바로 앞. 어느 스레드에서도 호출 가능. */
+    public static int limit(BlockChain chain) {
+        return !rockMelting && chain.meltAt() > 0 ? chain.meltAt() - 1 : chain.last();
+    }
+
+    /** 용암이 흘러 들어갈 수 있는 칸인가: 대체 가능한 블록(공기·풀·불·물 등)이고 용암이 아니다. */
+    public static boolean lavaCanEnter(BlockState state) {
+        return state.canBeReplaced() && !state.getFluidState().is(FluidTags.LAVA);
+    }
+
+    /**
+     * 용암이 되면 안 되는 위치면 target 을 용암 바로 앞으로 낮춘다.
+     * open = 옆이나 아래에 용암이 흘러 나갈 칸이 있는가 (흐르는 용암이 생기지 않게, 물 증발의 증기와 같은 목적).
+     */
+    public static int capForFlow(BlockChain chain, int target, boolean open) {
+        return open && chain.meltAt() > 0 && target >= chain.meltAt() ? chain.meltAt() - 1 : target;
     }
 
     public static List<BlockChain> chains() {

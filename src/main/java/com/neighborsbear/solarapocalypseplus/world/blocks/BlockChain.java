@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * 단계별 배열(floor, step, jump, chunkAdvance, columns)은 Stage.ordinal() 로 꺼낸다.
  * dropItems 면 마지막 위치(소멸)로 갈 때 아이템을 떨어뜨리며 부순다.
  * waterMultiplier > 0 이면 하늘빛 드는 물에 닿아도 진행하고, 그때 확률에 이 배율을 곱한다.
+ * meltAt = 결과가 용암인 첫 위치 (-1 = 없음). rockMelting 이 꺼지면 그 앞에서 멈춘다.
  */
 public record BlockChain(
         int index,
@@ -24,7 +25,8 @@ public record BlockChain(
         int[] chunkAdvance,
         int[] columns,
         boolean dropItems,
-        double waterMultiplier
+        double waterMultiplier,
+        int meltAt
 ) {
     /** 마지막 위치 번호 */
     public int last() {

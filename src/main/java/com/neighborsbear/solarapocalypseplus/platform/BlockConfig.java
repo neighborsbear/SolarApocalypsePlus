@@ -14,6 +14,7 @@ import com.neighborsbear.solarapocalypseplus.world.blocks.WaterEvaporation;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -33,6 +34,10 @@ public final class BlockConfig {
     public final ForgeConfigSpec.IntValue[] minY = new ForgeConfigSpec.IntValue[STAGES];
     public final ForgeConfigSpec.IntValue exposedSamplesPerSection;
     public final ForgeConfigSpec.IntValue exposedMinSkyLight;
+    public final ForgeConfigSpec.BooleanValue rockMelting;
+    public final ForgeConfigSpec.IntValue extraIgniteOdds;
+    public final ForgeConfigSpec.IntValue extraBurnOdds;
+    public final ForgeConfigSpec.BooleanValue[] meltSkyOnly = new ForgeConfigSpec.BooleanValue[STAGES];
     public final ForgeConfigSpec.DoubleValue[] skyIgnition = new ForgeConfigSpec.DoubleValue[STAGES];
     public final ForgeConfigSpec.DoubleValue[] witheredLeavesIgnition = new ForgeConfigSpec.DoubleValue[STAGES];
     public final ForgeConfigSpec.IntValue witheredLeavesBurnTime;
@@ -90,6 +95,31 @@ public final class BlockConfig {
                 .comment("Minimum sky light (0-15) of the touching air block. Keeps underground farms, caves and indoors safe.")
                 .defineInRange("exposedMinSkyLight", 10, 0, 15);
 
+        builder.comment("Blocks that look burnable but are missing from vanilla's fire table get added to it:",
+                "blocks that catch fire from lava (crafting tables, chests, doors, signs, banners, ...) plus",
+                "#solarapocalypseplus:heat/flammable, minus #solarapocalypseplus:heat/not_flammable. Same values as planks by default.");
+        builder.push("extraFlammable");
+        extraIgniteOdds = builder
+                .comment("How easily fire next to the block catches on it (vanilla planks: 5). 0 = never.")
+                .defineInRange("igniteOdds", FlammableBlocks.DEFAULT_IGNITE_ODDS, 0, 300);
+        extraBurnOdds = builder
+                .comment("How fast fire burns the block away (vanilla planks: 20). 0 = never.")
+                .defineInRange("burnOdds", FlammableBlocks.DEFAULT_BURN_ODDS, 0, 300);
+        builder.pop();
+
+        rockMelting = builder
+                .comment("When off, rock does not melt into lava: chains stop just before a lava result (cracks stay as magma).",
+                        "New chunks get no lava either. Heat and fire damage are unchanged.")
+                .define("rockMelting", true);
+        builder.comment("EXPOSED chains (rock): when on, only blocks touching sky-lit air or lava advance in that stage",
+                "(see exposedMinSkyLight). When off, cave walls at or above minY melt too.");
+        builder.push("meltSkyOnly");
+        for (Stage stage : Stage.values()) {
+            int i = stage.ordinal();
+            meltSkyOnly[i] = builder.define(stage.id(), i <= Stage.STAGE_4.ordinal());
+        }
+        builder.pop();
+
         builder.comment("Blocks only change at or above this Y in each stage. " + BlockSampler.OFF + " = no change.");
         builder.push("minY");
         for (Stage stage : Stage.values()) {
@@ -98,9 +128,11 @@ public final class BlockConfig {
         }
         builder.pop();
 
-        builder.comment("Chance per checked column that the topmost block, if in #solarapocalypseplus:heat/ignites",
-                "and flammable, sets fire to an empty block next to it (above, side or below). Daytime only, not in rain, at or above minY.",
-                "Uses the same random columns as the chains (max of SURFACE/TOP columns). 0 = off in that stage.",
+        builder.comment("Chance per checked column that the topmost block, if it can burn (vanilla fire table, Forge isFlammable,",
+                "or #solarapocalypseplus:heat/ignites; not #solarapocalypseplus:heat/no_ignition), sets fire to an empty block",
+                "next to it (above, side or below). Daytime only, not in rain, at or above minY.",
+                "Uses the same random columns as the chains (max of SURFACE/TOP columns). The same chance applies to burnable",
+                "blocks touching sky-lit air found by the exposed checks (walls, eaves). 0 = off in that stage.",
                 "No fire when the doFireTick game rule is off (this mod never changes game rules).");
         builder.push("skyIgnition");
         for (Stage stage : Stage.values()) {
@@ -228,12 +260,14 @@ public final class BlockConfig {
                 "mode: SURFACE = the top block of random columns (leaves ignored, not under water).",
                 "      TOP = the top block of random columns, including leaves, grass and flowers,",
                 "            and blocks touching sky-lit air (see exposedSamplesPerSection).",
+                "      EXPOSED = random blocks touching air or lava (rock melting, see meltSkyOnly).",
                 "Per stage:",
                 "  floor:        blocks before this position are raised to it immediately. -1 = none.",
                 "  step:         list; step[i] = chance to move from position i to i+1 each time a block is checked.",
                 "  jump:         chance to move 2 positions at once.",
                 "  chunkAdvance: positions advanced when a new chunk is generated.",
-                "  columns:      columns checked per chunk per tick (SURFACE and TOP chains).",
+                "  columns:      columns checked per chunk per tick (SURFACE and TOP chains),",
+                "                or positions checked per 16x16x16 section per tick (EXPOSED chains).",
                 "dropItems: when a block reaches the last position, it breaks and drops its items (not in new chunks).",
                 "waterMultiplier: TOP chains only. Above 0, blocks under or touching sky-lit water also advance,",
                 "                 with their chance multiplied by this value. 0 = off.");
@@ -263,6 +297,12 @@ public final class BlockConfig {
         WitheredLeavesBlock.configure(leaves, witheredLeavesBurnTime.get());
         BlockSampler.configureTransition(transitionSeconds.get(), transitionStartRatio.get());
         BlockSampler.configureTimeBudget(maxMillisPerTick.get());
+        boolean[] skyOnly = new boolean[STAGES];
+        for (int i = 0; i < STAGES; i++) {
+            skyOnly[i] = meltSkyOnly[i].get();
+        }
+        BlockChains.configureMelting(rockMelting.get(), skyOnly);
+        FlammableBlocks.configure(extraIgniteOdds.get(), extraBurnOdds.get());
 
         double[][] evaporation = new double[WaterEvaporation.CLUMPS.length][STAGES];
         int[] waterCols = new int[STAGES];
@@ -378,8 +418,14 @@ public final class BlockConfig {
                     advances[s] = chunkAdvance[s].get();
                     cols[s] = columns[s].get();
                 }
+                int meltAt = -1;
+                for (int i = 0; i < states.length && meltAt < 0; i++) {
+                    if (states[i].getFluidState().is(FluidTags.LAVA)) {
+                        meltAt = i;
+                    }
+                }
                 return new BlockChain(index, id, mode.get(), tags, states, floors, steps, jumps, advances, cols,
-                        dropItems.get(), waterMultiplier.get());
+                        dropItems.get(), waterMultiplier.get(), meltAt);
             } catch (IllegalArgumentException e) {
                 SolarApocalypsePlus.LOGGER.warn("Block chain '{}' disabled: {}", id, e.getMessage());
                 return null;
