@@ -136,33 +136,83 @@ public final class DefaultChains {
             new int[] {0, 0, 0, 1, 3, 3, 3},                         // chunkAdvance
             SURFACE_COLUMNS, false, 1.5);                            // 물속에서 1.5배 빨리 녹음
 
-    /**
-     * 암석(0) → 마그마 블록(1, 균열) → 용암(2). 공기나 용암에 닿은 면부터 녹는다 (EXPOSED).
-     * 4단계는 하늘빛 드는 면만 균열, 라스트부터 최소 Y 위의 동굴 벽까지 녹는다 (meltSkyOnly).
-     * columns = 구간(16×16×16)당 틱마다 검사하는 위치 수. floor 는 없음 (전부 녹이면 지하가 통째로 용암).
-     */
+    // ── 암석: 단단한 돌(다듬은·벽돌·조각) → 돌 → 조약돌 → 마그마 블록(균열) → 용암 ──
+    // 공기나 용암에 닿은 면부터 녹는다 (EXPOSED). 4단계는 하늘빛 드는 면만, 라스트부터 최소 Y 위의 동굴 벽까지 (meltSkyOnly).
+    // columns = 구간(16×16×16)당 틱마다 검사하는 위치 수. floor 는 없음 (전부 녹이면 지하가 통째로 용암).
+    // 마그마 → 용암은 rock 사슬 하나가 맡는다 (마그마 블록은 rock 사슬 태그에만 있다). 다른 돌 사슬은 마그마에서 끝나고 이어받는다.
+
+    /** [단계][단단한 돌→돌, 돌→조약돌, 조약돌→마그마, 마그마→용암] */
+    private static final double[][] ROCK_STEP = {
+            {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0},
+            {0.05, 0.05, 0, 0},      // 3단계: 햇빛에 노출된 면이 조약돌까지
+            {0.1, 0.1, 0.05, 0},     // 4단계: 균열까지만
+            {0.6, 0.6, 0.6, 0.3},    // 라스트
+            {1.0, 1.0, 1.0, 0.6}     // 종말
+    };
+    /** 조약돌 칸이 없는 돌(단단한 돌 칸 없음): [단계][돌→조약돌, 조약돌→마그마] */
+    private static final double[][] ROCK_STEP_SHORT = {
+            {0, 0}, {0, 0}, {0, 0}, {0.05, 0},
+            {0.1, 0.05}, {0.6, 0.6}, {1.0, 1.0}
+    };
+    private static final int[] ROCK_FLOOR = {-1, -1, -1, -1, -1, -1, -1};
+    private static final double[] ROCK_JUMP = {0, 0, 0, 0, 0.02, 0.1, 0.2};
+    /** 새 청크에서 노출된 블록만 앞당기는 칸 수 */
+    private static final int[] ROCK_ADVANCE = {0, 0, 0, 0, 1, 3, 4};
+    private static final int[] ROCK_SAMPLES = {0, 0, 0, 2, 4, 8, 8};
+
+    /** 돌: 석재 벽돌·다듬은 돌 등(0) → 돌·구리/금 광석(1) → 조약돌(2) → 마그마 블록(3) → 용암(4). */
     public static final ChainDef ROCK = new ChainDef(
             "rock",
-            List.of("minecraft:stone", "minecraft:magma_block", "minecraft:lava"),
-            ChainMode.EXPOSED,
-            new int[] {-1, -1, -1, -1, -1, -1, -1},                  // floor
-            new double[][] {
-                    // 암석→균열  균열→용암
-                    {0,     0},      // 유예
-                    {0,     0},      // 1단계
-                    {0,     0},      // 2단계
-                    {0,     0},      // 3단계
-                    {0.05,  0},      // 4단계: 균열만
-                    {0.3,   0.1},    // 라스트
-                    {1.0,   0.5}     // 종말
-            },
-            new double[] {0, 0, 0, 0, 0, 0.01, 0.05},                // jump
-            new int[] {0, 0, 0, 0, 1, 2, 2},                         // chunkAdvance (노출된 블록만)
-            new int[] {0, 0, 0, 0, 2, 4, 4},                         // 구간당 검사 수
-            false, 0);
+            List.of("minecraft:stone_bricks", "minecraft:stone", "minecraft:cobblestone", "minecraft:magma_block",
+                    "minecraft:lava"),
+            ChainMode.EXPOSED, ROCK_FLOOR, ROCK_STEP, ROCK_JUMP, ROCK_ADVANCE, ROCK_SAMPLES, false, 0);
+
+    private static ChainDef stone(String id, String hard, String base, String cobble) {
+        return new ChainDef(id, List.of(hard, base, cobble, "minecraft:magma_block"),
+                ChainMode.EXPOSED, ROCK_FLOOR, ROCK_STEP, ROCK_JUMP, ROCK_ADVANCE, ROCK_SAMPLES, false, 0);
+    }
+
+    public static final ChainDef GRANITE = stone("granite", "minecraft:polished_granite", "minecraft:granite",
+            "solarapocalypseplus:cobbled_granite");
+    public static final ChainDef DIORITE = stone("diorite", "minecraft:polished_diorite", "minecraft:diorite",
+            "solarapocalypseplus:cobbled_diorite");
+    public static final ChainDef ANDESITE = stone("andesite", "minecraft:polished_andesite", "minecraft:andesite",
+            "solarapocalypseplus:cobbled_andesite");
+    public static final ChainDef DEEPSLATE = stone("deepslate", "minecraft:polished_deepslate", "minecraft:deepslate",
+            "minecraft:cobbled_deepslate");
+    public static final ChainDef BASALT = stone("basalt", "minecraft:polished_basalt", "minecraft:basalt",
+            "solarapocalypseplus:cobbled_basalt");
+    /** 응회암(0) → 응회암 조약돌(1) → 마그마 블록(2). 1.20.1 에는 다듬은 응회암이 없다. */
+    public static final ChainDef TUFF = new ChainDef(
+            "tuff",
+            List.of("minecraft:tuff", "solarapocalypseplus:cobbled_tuff", "minecraft:magma_block"),
+            ChainMode.EXPOSED, ROCK_FLOOR, ROCK_STEP_SHORT, ROCK_JUMP, ROCK_ADVANCE, ROCK_SAMPLES, false, 0);
+
+    // ── 이끼·덩굴: 식물과 같은 시기 (1단계부터 조금씩, 3단계부터 최소 Y 위 전부) ──
+    private static final double[][] MOSS_STEP = {{0}, {0.05}, {0.2}, {1.0}, {1.0}, {1.0}, {1.0}};
+    private static final int[] MOSS_FLOOR = {-1, -1, -1, 1, 1, 1, 1};
+    private static final double[] MOSS_JUMP = {0, 0, 0, 0, 0, 0, 0};
+    private static final int[] MOSS_ADVANCE = {0, 0, 0, 1, 1, 1, 1};
+
+    private static ChainDef moss(String id, String from, String to) {
+        return new ChainDef(id, List.of(from, to), ChainMode.TOP, MOSS_FLOOR, MOSS_STEP, MOSS_JUMP, MOSS_ADVANCE,
+                SURFACE_COLUMNS, false, 0);
+    }
+
+    /** 이끼 낀 조약돌(0) → 조약돌(1). 조약돌부터는 rock 사슬을 따라간다. */
+    public static final ChainDef MOSSY_COBBLESTONE = moss("mossy_cobblestone", "minecraft:mossy_cobblestone",
+            "minecraft:cobblestone");
+    /** 이끼 낀 석재 벽돌(0) → 석재 벽돌(1). */
+    public static final ChainDef MOSSY_STONE_BRICKS = moss("mossy_stone_bricks", "minecraft:mossy_stone_bricks",
+            "minecraft:stone_bricks");
+    /** 이끼 블록(0) → 흙(1). 흙부터는 풍화 사슬을 따라간다. */
+    public static final ChainDef MOSS_BLOCK = moss("moss_block", "minecraft:moss_block", "minecraft:dirt");
+    /** 덩굴·발광 이끼·이끼 카펫(0) → 소멸(1). */
+    public static final ChainDef VINES = moss("vines", "minecraft:vine", "minecraft:air");
 
     public static final List<ChainDef> ALL = List.of(WEATHERING, SANDSTONE, RED_SANDSTONE, LEAVES, PLANTS, CROPS,
-            PLANTS_DROP, PLANTS_BURN, SNOW, ICE, ROCK);
+            PLANTS_DROP, PLANTS_BURN, MOSSY_COBBLESTONE, MOSSY_STONE_BRICKS, MOSS_BLOCK, VINES, SNOW, ICE,
+            ROCK, GRANITE, DIORITE, ANDESITE, DEEPSLATE, BASALT, TUFF);
 
     private DefaultChains() {
     }

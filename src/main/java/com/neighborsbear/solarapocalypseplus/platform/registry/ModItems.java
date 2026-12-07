@@ -23,6 +23,16 @@ public final class ModItems {
     public static final RegistryObject<Item> WITHERED_LEAVES = ITEMS.register("withered_leaves",
             () -> new BlockItem(ModBlocks.WITHERED_LEAVES.get(), new Item.Properties()));
 
+    public static final RegistryObject<Item> COBBLED_GRANITE = block("cobbled_granite", ModBlocks.COBBLED_GRANITE);
+    public static final RegistryObject<Item> COBBLED_DIORITE = block("cobbled_diorite", ModBlocks.COBBLED_DIORITE);
+    public static final RegistryObject<Item> COBBLED_ANDESITE = block("cobbled_andesite", ModBlocks.COBBLED_ANDESITE);
+    public static final RegistryObject<Item> COBBLED_TUFF = block("cobbled_tuff", ModBlocks.COBBLED_TUFF);
+    public static final RegistryObject<Item> COBBLED_BASALT = block("cobbled_basalt", ModBlocks.COBBLED_BASALT);
+
+    private static RegistryObject<Item> block(String name, RegistryObject<net.minecraft.world.level.block.Block> block) {
+        return ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+    }
+
     private ModItems() {
     }
 }

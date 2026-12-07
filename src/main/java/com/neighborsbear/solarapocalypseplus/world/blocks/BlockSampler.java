@@ -536,26 +536,36 @@ public final class BlockSampler {
                 }
                 BlockPos pos = new BlockPos(minX + x, baseY + y, minZ + z);
                 boolean exposed = false;
+                boolean lavaNear = false;
+                boolean magmaNear = false;
                 for (Direction dir : DIRECTIONS) {
                     neighbor.setWithOffset(pos, dir);
                     if (!level.hasChunkAt(neighbor)) {
                         continue;
                     }
                     BlockState near = level.getBlockState(neighbor);
-                    if (!near.isAir() && !near.getFluidState().is(FluidTags.LAVA)) {
+                    boolean lava = near.getFluidState().is(FluidTags.LAVA);
+                    lavaNear |= lava;
+                    magmaNear |= near.is(Blocks.MAGMA_BLOCK);
+                    if (!near.isAir() && !lava) {
                         continue;
                     }
                     if (skyOnly && level.getBrightness(LightLayer.SKY, neighbor) < minSky) {
                         continue;
                     }
                     exposed = true;
-                    break;
                 }
                 if (!exposed) {
                     continue;
                 }
+                // 이웃 영향: 마그마가 되기 전의 돌은 옆에 마그마·용암이, 마그마는 옆에 용암이 있으면 더 빨리
+                double chance = speed;
+                boolean isMagma = state.is(Blocks.MAGMA_BLOCK);
+                if (isMagma ? lavaNear : lavaNear || magmaNear) {
+                    chance *= BlockChains.meltNeighborBonus(stage);
+                }
                 int next = ChainProgress.next(current, limit, chain.step()[stage], chain.jump()[stage],
-                        chain.floor()[stage], speed, random.nextDouble());
+                        chain.floor()[stage], chance, random.nextDouble());
                 if (chain.meltAt() > 0 && next >= chain.meltAt()) {
                     next = BlockChains.capForFlow(chain, next, lavaCouldFlow(level, pos));
                 }

@@ -8,6 +8,9 @@
     "#minecraft:small_flowers",
     "#minecraft:tall_flowers",
     "#minecraft:saplings",
-    "minecraft:sweet_berry_bush"
+    "minecraft:sweet_berry_bush",
+    "minecraft:azalea",
+    "minecraft:flowering_azalea",
+    "minecraft:pink_petals"
   ]
 }

@@ -6,6 +6,8 @@ import com.neighborsbear.solarapocalypseplus.world.block.CrushedDirtBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.SteamBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.WitheredLeavesBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -19,6 +21,17 @@ public final class ModBlocks {
     public static final RegistryObject<Block> WITHERED_LEAVES = BLOCKS.register("withered_leaves", WitheredLeavesBlock::new);
     /** 증기: 물이 증발한 자리의 보이지 않는 블록. 아이템 없음 */
     public static final RegistryObject<Block> STEAM = BLOCKS.register("steam", SteamBlock::new);
+
+    /** 돌 종류별 조약돌: 암석 사슬의 돌 → 조약돌 칸. 성질은 조약돌과 같다. */
+    public static final RegistryObject<Block> COBBLED_GRANITE = cobbled("cobbled_granite");
+    public static final RegistryObject<Block> COBBLED_DIORITE = cobbled("cobbled_diorite");
+    public static final RegistryObject<Block> COBBLED_ANDESITE = cobbled("cobbled_andesite");
+    public static final RegistryObject<Block> COBBLED_TUFF = cobbled("cobbled_tuff");
+    public static final RegistryObject<Block> COBBLED_BASALT = cobbled("cobbled_basalt");
+
+    private static RegistryObject<Block> cobbled(String name) {
+        return BLOCKS.register(name, () -> new Block(BlockBehaviour.Properties.copy(Blocks.COBBLESTONE)));
+    }
 
     private ModBlocks() {
     }

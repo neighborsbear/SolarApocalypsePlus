@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "solarapocalypseplus:cobbled_granite",
+    "solarapocalypseplus:cobbled_diorite",
+    "solarapocalypseplus:cobbled_andesite",
+    "solarapocalypseplus:cobbled_tuff",
+    "solarapocalypseplus:cobbled_basalt"
+  ]
+}

@@ -38,6 +38,7 @@ public final class BlockConfig {
     public final ForgeConfigSpec.IntValue extraIgniteOdds;
     public final ForgeConfigSpec.IntValue extraBurnOdds;
     public final ForgeConfigSpec.BooleanValue[] meltSkyOnly = new ForgeConfigSpec.BooleanValue[STAGES];
+    public final ForgeConfigSpec.DoubleValue[] meltNeighborBonus = new ForgeConfigSpec.DoubleValue[STAGES];
     public final ForgeConfigSpec.DoubleValue[] skyIgnition = new ForgeConfigSpec.DoubleValue[STAGES];
     public final ForgeConfigSpec.DoubleValue[] witheredLeavesIgnition = new ForgeConfigSpec.DoubleValue[STAGES];
     public final ForgeConfigSpec.IntValue witheredLeavesBurnTime;
@@ -117,6 +118,14 @@ public final class BlockConfig {
         for (Stage stage : Stage.values()) {
             int i = stage.ordinal();
             meltSkyOnly[i] = builder.define(stage.id(), i <= Stage.STAGE_4.ordinal());
+        }
+        builder.pop();
+        builder.comment("EXPOSED chains (rock): chance multiplier when a neighbor is already hotter.",
+                "Rock before magma: next to magma or lava. Magma: next to lava. 1 = no effect.");
+        builder.push("meltNeighborBonus");
+        for (Stage stage : Stage.values()) {
+            int i = stage.ordinal();
+            meltNeighborBonus[i] = builder.defineInRange(stage.id(), BlockChains.DEFAULT_MELT_NEIGHBOR_BONUS[i], 0.0, 100.0);
         }
         builder.pop();
 
@@ -302,6 +311,11 @@ public final class BlockConfig {
             skyOnly[i] = meltSkyOnly[i].get();
         }
         BlockChains.configureMelting(rockMelting.get(), skyOnly);
+        double[] bonus = new double[STAGES];
+        for (int i = 0; i < STAGES; i++) {
+            bonus[i] = meltNeighborBonus[i].get();
+        }
+        BlockChains.configureNeighborBonus(bonus);
         FlammableBlocks.configure(extraIgniteOdds.get(), extraBurnOdds.get());
 
         double[][] evaporation = new double[WaterEvaporation.CLUMPS.length][STAGES];

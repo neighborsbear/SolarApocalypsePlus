@@ -21,6 +21,8 @@ public final class BlockChains {
     private static volatile Reference2IntOpenHashMap<Block> table = emptyTable();
     private static volatile boolean rockMelting = true;
     private static volatile boolean[] meltSkyOnly = {true, true, true, true, true, false, false};
+    public static final double[] DEFAULT_MELT_NEIGHBOR_BONUS = {1, 1, 1, 1, 1, 3, 3};
+    private static volatile double[] meltNeighborBonus = DEFAULT_MELT_NEIGHBOR_BONUS.clone();
 
     private BlockChains() {
     }
@@ -34,6 +36,15 @@ public final class BlockChains {
     public static void configureMelting(boolean melting, boolean[] skyOnly) {
         rockMelting = melting;
         meltSkyOnly = skyOnly.clone();
+    }
+
+    /** 단계별 이웃 영향 배율 (마그마·용암 옆의 암석이 더 빨리 녹는다). */
+    public static void configureNeighborBonus(double[] bonus) {
+        meltNeighborBonus = bonus.clone();
+    }
+
+    public static double meltNeighborBonus(int stage) {
+        return meltNeighborBonus[stage];
     }
 
     /** 이 단계에서 EXPOSED 사슬이 하늘빛 드는 면만 진행하는가. */
