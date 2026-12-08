@@ -30,6 +30,8 @@ public final class ModItems {
     public static final RegistryObject<Item> COBBLED_BASALT = block("cobbled_basalt", ModBlocks.COBBLED_BASALT);
     public static final RegistryObject<Item> QUICKLIME = block("quicklime", ModBlocks.QUICKLIME);
     public static final RegistryObject<Item> OBSIDIAN_MAGMA = block("obsidian_magma", ModBlocks.OBSIDIAN_MAGMA);
+    public static final RegistryObject<Item> BROKEN_TERRACOTTA = block("broken_terracotta", ModBlocks.BROKEN_TERRACOTTA);
+    public static final RegistryObject<Item> TERRACOTTA_POWDER = block("terracotta_powder", ModBlocks.TERRACOTTA_POWDER);
 
     private static RegistryObject<Item> block(String name, RegistryObject<net.minecraft.world.level.block.Block> block) {
         return ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));

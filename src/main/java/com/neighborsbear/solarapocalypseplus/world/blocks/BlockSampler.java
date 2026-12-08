@@ -540,6 +540,7 @@ public final class BlockSampler {
                 boolean exposed = false;
                 boolean lavaNear = false;
                 boolean magmaNear = false;
+                boolean waterNear = false;
                 for (Direction dir : DIRECTIONS) {
                     neighbor.setWithOffset(pos, dir);
                     if (!level.hasChunkAt(neighbor)) {
@@ -549,6 +550,7 @@ public final class BlockSampler {
                     boolean lava = near.getFluidState().is(FluidTags.LAVA);
                     lavaNear |= lava;
                     magmaNear |= near.is(MAGMA);
+                    waterNear |= near.getFluidState().is(FluidTags.WATER);
                     if (!near.isAir() && !lava) {
                         continue;
                     }
@@ -557,7 +559,7 @@ public final class BlockSampler {
                     }
                     exposed = true;
                 }
-                if (!exposed) {
+                if (!exposed || (waterNear && state.is(BlockChains.NEEDS_DRY))) {
                     continue;
                 }
                 // 이웃 영향: 마그마가 되기 전의 돌은 옆에 마그마·용암이, 마그마는 옆에 용암이 있으면 더 빨리

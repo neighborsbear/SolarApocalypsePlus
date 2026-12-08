@@ -136,6 +136,11 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                                 && !exposedInChunk(chunk, minX, minZ, x, worldY, z, skyOnly, near)) {
                             by = 0;
                         }
+                        // 물이 닿아 있으면 진행하지 않는 블록 (점토)
+                        if (by > 0 && state.is(BlockChains.NEEDS_DRY)
+                                && waterInChunk(chunk, minX, minZ, x, worldY, z, near)) {
+                            by = 0;
+                        }
                         int target = Math.min(BlockChains.limit(chain), Math.max(current + by, chain.floor()[si]));
                         // 흐를 수 있는 자리에는 용암을 만들지 않는다 (청크 밖 이웃은 막힌 것으로 본다)
                         if (chain.meltAt() > 0 && target >= chain.meltAt()) {
@@ -245,6 +250,24 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                 continue;
             }
             if (BlockChains.lavaCanEnter(chunk.getBlockState(near.set(minX + nx, ny, minZ + nz)))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 청크 안의 6방향 이웃 중 물(물에 잠긴 블록 포함)이 있는가. 청크 경계 밖의 이웃은 보지 않는다. */
+    private static boolean waterInChunk(ChunkAccess chunk, int minX, int minZ, int x, int y, int z,
+                                        BlockPos.MutableBlockPos near) {
+        for (Direction dir : Direction.values()) {
+            int nx = x + dir.getStepX();
+            int ny = y + dir.getStepY();
+            int nz = z + dir.getStepZ();
+            if (nx < 0 || nx > 15 || nz < 0 || nz > 15 || ny < chunk.getMinBuildHeight()
+                    || ny >= chunk.getMaxBuildHeight()) {
+                continue;
+            }
+            if (chunk.getBlockState(near.set(minX + nx, ny, minZ + nz)).getFluidState().is(FluidTags.WATER)) {
                 return true;
             }
         }

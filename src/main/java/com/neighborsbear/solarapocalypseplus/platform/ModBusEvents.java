@@ -33,12 +33,14 @@ public final class ModBusEvents {
             event.accept(ModItems.WITHERED_LEAVES);
             event.accept(ModItems.QUICKLIME);
             event.accept(ModItems.OBSIDIAN_MAGMA);
+            event.accept(ModItems.TERRACOTTA_POWDER);
         } else if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
             event.accept(ModItems.COBBLED_GRANITE);
             event.accept(ModItems.COBBLED_DIORITE);
             event.accept(ModItems.COBBLED_ANDESITE);
             event.accept(ModItems.COBBLED_TUFF);
             event.accept(ModItems.COBBLED_BASALT);
+            event.accept(ModItems.BROKEN_TERRACOTTA);
         }
     }
 }

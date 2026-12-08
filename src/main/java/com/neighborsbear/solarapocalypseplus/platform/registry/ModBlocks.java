@@ -5,6 +5,7 @@ import com.neighborsbear.solarapocalypseplus.world.block.AshBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.CrushedDirtBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.ObsidianMagmaBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.QuicklimeBlock;
+import com.neighborsbear.solarapocalypseplus.world.block.TerracottaPowderBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.SteamBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.WitheredLeavesBlock;
 import net.minecraft.world.level.block.Block;
@@ -35,6 +36,13 @@ public final class ModBlocks {
     public static final RegistryObject<Block> QUICKLIME = BLOCKS.register("quicklime", QuicklimeBlock::new);
     /** 흑요석 마그마 블록: 흑요석 사슬의 균열 칸 */
     public static final RegistryObject<Block> OBSIDIAN_MAGMA = BLOCKS.register("obsidian_magma", ObsidianMagmaBlock::new);
+
+    /** 부서진 테라코타: 점토 사슬의 테라코타 다음 칸. 성질은 테라코타와 같다. */
+    public static final RegistryObject<Block> BROKEN_TERRACOTTA = BLOCKS.register("broken_terracotta",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.TERRACOTTA)));
+    /** 테라코타 가루: 점토 사슬의 마지막 칸 전. 떨어지는 가루 */
+    public static final RegistryObject<Block> TERRACOTTA_POWDER = BLOCKS.register("terracotta_powder",
+            TerracottaPowderBlock::new);
 
     private static RegistryObject<Block> cobbled(String name) {
         return BLOCKS.register(name, () -> new Block(BlockBehaviour.Properties.copy(Blocks.COBBLESTONE)));

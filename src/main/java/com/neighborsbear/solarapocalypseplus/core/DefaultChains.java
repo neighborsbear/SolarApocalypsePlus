@@ -222,6 +222,42 @@ public final class DefaultChains {
                     "minecraft:lava"),
             ChainMode.EXPOSED, ROCK_FLOOR, OBSIDIAN_STEP, ROCK_JUMP, ROCK_ADVANCE, T2_SAMPLES, false, 0);
 
+    // ── 점토·테라코타: 2단계에 테라코타, 3단계에 부서짐, 4단계에 가루, 라스트부터 사라진다 (용암 없음) ──
+    // 점토는 태그 #heat/needs_dry 로 6방향에 물이 없을 때만 진행한다.
+
+    /** [단계][점토→테라코타, 테라코타→부서진 테라코타, 부서진→가루, 가루→소멸] */
+    private static final double[][] CLAY_STEP = {
+            {0, 0, 0, 0}, {0, 0, 0, 0},
+            {0.1, 0, 0, 0},          // 2단계: 점토가 굳음
+            {0.6, 0.1, 0, 0},        // 3단계: 테라코타가 부서짐
+            {1.0, 0.6, 0.1, 0},      // 4단계: 가루가 됨
+            {1.0, 1.0, 0.6, 0.2},    // 라스트
+            {1.0, 1.0, 1.0, 0.6}     // 종말
+    };
+    private static final double[] CLAY_JUMP = {0, 0, 0, 0, 0.05, 0.1, 0.1};
+    private static final int[] CLAY_ADVANCE = {0, 0, 0, 1, 2, 2, 4};
+    /** 구간당 검사 수: 2단계부터 */
+    private static final int[] CLAY_SAMPLES = {0, 0, 4, 8, 8, 8, 8};
+
+    /** 점토(0) → 테라코타(1, 색·유약 포함) → 부서진 테라코타(2) → 테라코타 가루(3) → 소멸(4). */
+    public static final ChainDef CLAY = new ChainDef(
+            "clay",
+            List.of("minecraft:clay", "minecraft:terracotta", "solarapocalypseplus:broken_terracotta",
+                    "solarapocalypseplus:terracotta_powder", "minecraft:air"),
+            ChainMode.EXPOSED, ROCK_FLOOR, CLAY_STEP, CLAY_JUMP, CLAY_ADVANCE, CLAY_SAMPLES, false, 0);
+
+    /** 내화(T4, 약 1700°C): [단계][0→마그마]. 돌(라스트 0.6)보다 늦다. */
+    private static final double[][] REFRACTORY_STEP = {{0}, {0}, {0}, {0}, {0}, {0.2}, {0.6}};
+    private static final int[] REFRACTORY_ADVANCE = {0, 0, 0, 0, 0, 1, 1};
+    private static final int[] REFRACTORY_SAMPLES = {0, 0, 0, 0, 0, 8, 8};
+
+    /** 내화: 철 광석·심층암 철 광석·벽돌·석영 계열(0) → 마그마 블록(1, 이후 돌 사슬이 용암으로). */
+    public static final ChainDef REFRACTORY = new ChainDef(
+            "refractory",
+            List.of("minecraft:iron_ore", "minecraft:magma_block"),
+            ChainMode.EXPOSED, ROCK_FLOOR, REFRACTORY_STEP, ROCK_JUMP, REFRACTORY_ADVANCE, REFRACTORY_SAMPLES,
+            false, 0);
+
     // ── 이끼·덩굴: 식물과 같은 시기 (1단계부터 조금씩, 3단계부터 최소 Y 위 전부) ──
     private static final double[][] MOSS_STEP = {{0}, {0.05}, {0.2}, {1.0}, {1.0}, {1.0}, {1.0}};
     private static final int[] MOSS_FLOOR = {-1, -1, -1, 1, 1, 1, 1};
@@ -246,7 +282,8 @@ public final class DefaultChains {
 
     public static final List<ChainDef> ALL = List.of(WEATHERING, SANDSTONE, RED_SANDSTONE, LEAVES, PLANTS, CROPS,
             PLANTS_DROP, PLANTS_BURN, MOSSY_COBBLESTONE, MOSSY_STONE_BRICKS, MOSS_BLOCK, VINES, SNOW, ICE,
-            ROCK, GRANITE, DIORITE, ANDESITE, DEEPSLATE, BASALT, TUFF, CARBONATE, POINTED_DRIPSTONE, OBSIDIAN);
+            ROCK, GRANITE, DIORITE, ANDESITE, DEEPSLATE, BASALT, TUFF, CARBONATE, POINTED_DRIPSTONE, OBSIDIAN,
+            CLAY, REFRACTORY);
 
     private DefaultChains() {
     }

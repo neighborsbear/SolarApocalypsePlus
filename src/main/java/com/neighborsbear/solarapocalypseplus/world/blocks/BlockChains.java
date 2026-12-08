@@ -1,8 +1,11 @@
 package com.neighborsbear.solarapocalypseplus.world.blocks;
 
+import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -23,6 +26,10 @@ public final class BlockChains {
     private static volatile boolean[] meltSkyOnly = {true, true, true, true, true, false, false};
     public static final double[] DEFAULT_MELT_NEIGHBOR_BONUS = {1, 1, 1, 1, 1, 3, 3};
     private static volatile double[] meltNeighborBonus = DEFAULT_MELT_NEIGHBOR_BONUS.clone();
+
+    /** 이 태그의 블록은 6방향 이웃에 물이 있으면 사슬이 진행하지 않는다 (기본: 점토) */
+    public static final TagKey<Block> NEEDS_DRY = TagKey.create(Registries.BLOCK,
+            SolarApocalypsePlus.id("heat/needs_dry"));
 
     private BlockChains() {
     }
