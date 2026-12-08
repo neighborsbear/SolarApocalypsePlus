@@ -59,6 +59,8 @@ public final class BlockSampler {
     /** 불에 타더라도 하늘 아래 발화에서 빼는 블록 */
     public static final TagKey<Block> NO_IGNITION = TagKey.create(Registries.BLOCK,
             SolarApocalypsePlus.id("heat/no_ignition"));
+    /** 이웃 영향에서 마그마로 보는 블록 (마그마 블록, 흑요석 마그마 블록) */
+    public static final TagKey<Block> MAGMA = TagKey.create(Registries.BLOCK, SolarApocalypsePlus.id("heat/magma"));
 
     private static final Direction[] DIRECTIONS = Direction.values();
 
@@ -546,7 +548,7 @@ public final class BlockSampler {
                     BlockState near = level.getBlockState(neighbor);
                     boolean lava = near.getFluidState().is(FluidTags.LAVA);
                     lavaNear |= lava;
-                    magmaNear |= near.is(Blocks.MAGMA_BLOCK);
+                    magmaNear |= near.is(MAGMA);
                     if (!near.isAir() && !lava) {
                         continue;
                     }
@@ -560,7 +562,7 @@ public final class BlockSampler {
                 }
                 // 이웃 영향: 마그마가 되기 전의 돌은 옆에 마그마·용암이, 마그마는 옆에 용암이 있으면 더 빨리
                 double chance = speed;
-                boolean isMagma = state.is(Blocks.MAGMA_BLOCK);
+                boolean isMagma = state.is(MAGMA);
                 if (isMagma ? lavaNear : lavaNear || magmaNear) {
                     chance *= BlockChains.meltNeighborBonus(stage);
                 }

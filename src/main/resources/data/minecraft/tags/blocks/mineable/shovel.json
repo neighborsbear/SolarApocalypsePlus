@@ -1,1 +1,8 @@
-{ "replace": false, "values": [ "solarapocalypseplus:crushed_dirt", "solarapocalypseplus:ash" ] }
+{
+  "replace": false,
+  "values": [
+    "solarapocalypseplus:crushed_dirt",
+    "solarapocalypseplus:ash",
+    "solarapocalypseplus:quicklime"
+  ]
+}

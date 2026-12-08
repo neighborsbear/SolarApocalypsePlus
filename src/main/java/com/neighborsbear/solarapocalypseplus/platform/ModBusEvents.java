@@ -31,6 +31,8 @@ public final class ModBusEvents {
             event.accept(ModItems.CRUSHED_DIRT);
             event.accept(ModItems.ASH);
             event.accept(ModItems.WITHERED_LEAVES);
+            event.accept(ModItems.QUICKLIME);
+            event.accept(ModItems.OBSIDIAN_MAGMA);
         } else if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
             event.accept(ModItems.COBBLED_GRANITE);
             event.accept(ModItems.COBBLED_DIORITE);

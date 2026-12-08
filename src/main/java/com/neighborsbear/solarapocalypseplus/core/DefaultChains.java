@@ -188,6 +188,40 @@ public final class DefaultChains {
             List.of("minecraft:tuff", "solarapocalypseplus:cobbled_tuff", "minecraft:magma_block"),
             ChainMode.EXPOSED, ROCK_FLOOR, ROCK_STEP_SHORT, ROCK_JUMP, ROCK_ADVANCE, ROCK_SAMPLES, false, 0);
 
+    // ── T2 (약 850°C): 탄산염 분해, 흑요석. 4단계부터, 돌(T3)보다 빨리 ──
+    // 돌 사슬처럼 공기나 용암에 닿은 면부터 (EXPOSED). meltSkyOnly·최소 Y·rockMelting·흐르는 용암 금지는 그대로 적용.
+
+    /** 한 칸짜리 T2 사슬: [단계][0→1] */
+    private static final double[][] T2_STEP = {{0}, {0}, {0}, {0}, {0.1}, {0.6}, {1.0}};
+    private static final int[] T2_SAMPLES = {0, 0, 0, 0, 4, 8, 8};
+
+    /** 탄산염: 방해석·점적석 블록(0) → 생석회(1). 녹지 않고 분해된다. */
+    public static final ChainDef CARBONATE = new ChainDef(
+            "carbonate",
+            List.of("minecraft:calcite", "solarapocalypseplus:quicklime"),
+            ChainMode.EXPOSED, ROCK_FLOOR, T2_STEP, ROCK_JUMP, ROCK_ADVANCE, T2_SAMPLES, false, 0);
+
+    /** 뾰족한 점적석(0) → 사라짐(1). 가루가 천장에서 떨어지지 않게. */
+    public static final ChainDef POINTED_DRIPSTONE = new ChainDef(
+            "pointed_dripstone",
+            List.of("minecraft:pointed_dripstone", "minecraft:air"),
+            ChainMode.EXPOSED, ROCK_FLOOR, T2_STEP, ROCK_JUMP, ROCK_ADVANCE, T2_SAMPLES, false, 0);
+
+    /** [단계][우는 흑요석→흑요석, 흑요석→흑요석 마그마, 흑요석 마그마→용암] */
+    private static final double[][] OBSIDIAN_STEP = {
+            {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0},
+            {0.1, 0.1, 0},           // 4단계: 균열까지만
+            {0.6, 0.6, 0.3},         // 라스트
+            {1.0, 1.0, 0.6}          // 종말
+    };
+
+    /** 흑요석: 우는 흑요석(0) → 흑요석(1) → 흑요석 마그마 블록(2) → 용암(3). 자기 마그마 블록을 쓴다. */
+    public static final ChainDef OBSIDIAN = new ChainDef(
+            "obsidian",
+            List.of("minecraft:crying_obsidian", "minecraft:obsidian", "solarapocalypseplus:obsidian_magma",
+                    "minecraft:lava"),
+            ChainMode.EXPOSED, ROCK_FLOOR, OBSIDIAN_STEP, ROCK_JUMP, ROCK_ADVANCE, T2_SAMPLES, false, 0);
+
     // ── 이끼·덩굴: 식물과 같은 시기 (1단계부터 조금씩, 3단계부터 최소 Y 위 전부) ──
     private static final double[][] MOSS_STEP = {{0}, {0.05}, {0.2}, {1.0}, {1.0}, {1.0}, {1.0}};
     private static final int[] MOSS_FLOOR = {-1, -1, -1, 1, 1, 1, 1};
@@ -212,7 +246,7 @@ public final class DefaultChains {
 
     public static final List<ChainDef> ALL = List.of(WEATHERING, SANDSTONE, RED_SANDSTONE, LEAVES, PLANTS, CROPS,
             PLANTS_DROP, PLANTS_BURN, MOSSY_COBBLESTONE, MOSSY_STONE_BRICKS, MOSS_BLOCK, VINES, SNOW, ICE,
-            ROCK, GRANITE, DIORITE, ANDESITE, DEEPSLATE, BASALT, TUFF);
+            ROCK, GRANITE, DIORITE, ANDESITE, DEEPSLATE, BASALT, TUFF, CARBONATE, POINTED_DRIPSTONE, OBSIDIAN);
 
     private DefaultChains() {
     }

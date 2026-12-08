@@ -3,6 +3,8 @@ package com.neighborsbear.solarapocalypseplus.platform.registry;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.world.block.AshBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.CrushedDirtBlock;
+import com.neighborsbear.solarapocalypseplus.world.block.ObsidianMagmaBlock;
+import com.neighborsbear.solarapocalypseplus.world.block.QuicklimeBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.SteamBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.WitheredLeavesBlock;
 import net.minecraft.world.level.block.Block;
@@ -28,6 +30,11 @@ public final class ModBlocks {
     public static final RegistryObject<Block> COBBLED_ANDESITE = cobbled("cobbled_andesite");
     public static final RegistryObject<Block> COBBLED_TUFF = cobbled("cobbled_tuff");
     public static final RegistryObject<Block> COBBLED_BASALT = cobbled("cobbled_basalt");
+
+    /** 생석회: 탄산염 사슬(방해석·점적석)의 결과. 떨어지는 하얀 가루 */
+    public static final RegistryObject<Block> QUICKLIME = BLOCKS.register("quicklime", QuicklimeBlock::new);
+    /** 흑요석 마그마 블록: 흑요석 사슬의 균열 칸 */
+    public static final RegistryObject<Block> OBSIDIAN_MAGMA = BLOCKS.register("obsidian_magma", ObsidianMagmaBlock::new);
 
     private static RegistryObject<Block> cobbled(String name) {
         return BLOCKS.register(name, () -> new Block(BlockBehaviour.Properties.copy(Blocks.COBBLESTONE)));
