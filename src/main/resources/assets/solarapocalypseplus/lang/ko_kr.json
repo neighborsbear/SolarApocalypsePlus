@@ -266,5 +266,22 @@
   "solarapocalypseplus.config.key.doomStartDay.tooltip": "종말 단계가 시작되는 날.",
   "solarapocalypseplus.config.enum.SURFACE": "지표",
   "solarapocalypseplus.config.enum.TOP": "맨 위",
-  "solarapocalypseplus.config.enum.EXPOSED": "노출"
+  "solarapocalypseplus.config.enum.EXPOSED": "노출",
+  "solarapocalypseplus.config.key.entities": "비생물 엔티티",
+  "solarapocalypseplus.config.key.entities.tooltip": "위험 구역의 떨어진 아이템과 눈덩이. 판정은 생물과 같은 발화 조건(하늘 노출, 발화선)을 쓴다.",
+  "solarapocalypseplus.config.key.entitiesEnabled": "비생물 엔티티 영향",
+  "solarapocalypseplus.config.key.entitiesEnabled.tooltip": "위험 구역에서 떨어진 아이템이 타고 눈덩이가 사라진다.",
+  "solarapocalypseplus.config.key.entitiesStartStage": "시작 단계",
+  "solarapocalypseplus.config.key.entitiesStartStage.tooltip": "이 단계부터 비생물 엔티티가 영향을 받는다.",
+  "solarapocalypseplus.config.key.entityCheckInterval": "아이템 검사 주기 (틱)",
+  "solarapocalypseplus.config.key.entityCheckInterval.tooltip": "떨어진 아이템 하나를 검사하는 간격. 20틱 = 1초.",
+  "solarapocalypseplus.config.enum.GRACE": "유예",
+  "solarapocalypseplus.config.enum.STAGE_1": "1단계",
+  "solarapocalypseplus.config.enum.STAGE_2": "2단계",
+  "solarapocalypseplus.config.enum.STAGE_3": "3단계",
+  "solarapocalypseplus.config.enum.STAGE_4": "4단계",
+  "solarapocalypseplus.config.enum.LAST": "라스트",
+  "solarapocalypseplus.config.enum.DOOM": "종말",
+  "solarapocalypseplus.config.key.itemWarningTime": "아이템 불 표시 시간 (초)",
+  "solarapocalypseplus.config.key.itemWarningTime.tooltip": "떨어진 아이템은 위험 구역에 들어오자마자 불이 붙은 것처럼 보인다(피해 없음). 이 단계에서 이 시간(초)이 지나면 실제로 불이 붙어 탄다. 그 전에 주우면 건질 수 있다.\n0이면 바로 탄다. 네더라이트 같은 내화성 아이템과 #heat/immune_items 태그 아이템은 타지 않는다."
 }

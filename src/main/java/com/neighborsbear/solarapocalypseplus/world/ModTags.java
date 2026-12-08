@@ -16,6 +16,13 @@ public final class ModTags {
     /** 이 태그의 엔티티는 더위는 받지만 열사병 피해는 받지 않는다. 언데드는 태그 없이도 해당. */
     public static final TagKey<EntityType<?>> NO_HEAT_STROKE = entity("no_heat_stroke");
 
+    /** 비생물 엔티티: 위험 구역에서 타는 것 (기본: 떨어진 아이템) */
+    public static final TagKey<EntityType<?>> HEAT_BURNS = entity("heat/burns");
+    /** 비생물 엔티티: 위험 구역에서 바로 사라지는 것 (기본: 눈덩이) */
+    public static final TagKey<EntityType<?>> HEAT_EVAPORATES = entity("heat/evaporates");
+    /** 떨어져도 타지 않는 아이템 (바닐라 내화성 아이템은 태그 없이도 해당) */
+    public static final TagKey<Item> HEAT_IMMUNE_ITEMS = item("heat/immune_items");
+
     private ModTags() {
     }
 

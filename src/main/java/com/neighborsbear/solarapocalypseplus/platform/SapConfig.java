@@ -8,6 +8,7 @@ import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.core.StageSchedule;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.CharredRules;
+import com.neighborsbear.solarapocalypseplus.world.EntityHeat;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
@@ -113,6 +114,11 @@ public final class SapConfig {
         public final ForgeConfigSpec.BooleanValue charredConversion;
         public final ForgeConfigSpec.DoubleValue[] charredSpawnChance = new ForgeConfigSpec.DoubleValue[Stage.values().length];
 
+        public final ForgeConfigSpec.BooleanValue entitiesEnabled;
+        public final ForgeConfigSpec.EnumValue<Stage> entitiesStartStage;
+        public final ForgeConfigSpec.IntValue entityCheckInterval;
+        public final ForgeConfigSpec.IntValue[] itemWarningTime = new ForgeConfigSpec.IntValue[Stage.values().length];
+
         public final BlockConfig blocks;
 
         Server(ForgeConfigSpec.Builder builder) {
@@ -216,6 +222,27 @@ public final class SapConfig {
             builder.pop();
             builder.pop();
 
+            builder.comment("Non-living entities in the danger zone (same fire rules as mobs).");
+            builder.push("entities");
+            entitiesEnabled = builder
+                    .comment("Dropped items burn and snowballs evaporate in the danger zone.")
+                    .define("entitiesEnabled", true);
+            entitiesStartStage = builder
+                    .comment("First stage in which non-living entities are affected.")
+                    .defineEnum("entitiesStartStage", Stage.STAGE_3);
+            entityCheckInterval = builder
+                    .comment("Ticks between checks of each dropped item (20 = 1 second).")
+                    .defineInRange("entityCheckInterval", 20, 1, 1200);
+            builder.comment("A dropped item looks on fire as soon as it enters the danger zone (no damage),",
+                    "and really burns after this many seconds, per stage. 0 = burns at once.");
+            builder.push("itemWarningTime");
+            for (Stage stage : Stage.values()) {
+                int i = stage.ordinal();
+                itemWarningTime[i] = builder.defineInRange(stage.id(), EntityHeat.DEFAULT_WARNING_SECONDS[i], 0, 3600);
+            }
+            builder.pop();
+            builder.pop();
+
             blocks = new BlockConfig(builder);
         }
 
@@ -246,6 +273,14 @@ public final class SapConfig {
                     heatStrokeDamage.get(),
                     drinkSmall.get(), drinkMedium.get(), drinkLarge.get(),
                     interpolateWithinStage.get());
+        }
+
+        int[] itemWarningSeconds() {
+            int[] seconds = new int[Stage.values().length];
+            for (int i = 0; i < seconds.length; i++) {
+                seconds[i] = itemWarningTime[i].get();
+            }
+            return seconds;
         }
 
         double[] charredSpawnChances() {
@@ -300,6 +335,9 @@ public final class SapConfig {
         HeatSystem.configure(heatModel, SERVER.dangerTable());
 
         CharredRules.configure(SERVER.charredConversion.get(), SERVER.charredSpawnChances());
+
+        EntityHeat.configure(SERVER.entitiesEnabled.get(), SERVER.entitiesStartStage.get(),
+                SERVER.entityCheckInterval.get(), SERVER.itemWarningSeconds());
 
         SERVER.blocks.apply();
 
