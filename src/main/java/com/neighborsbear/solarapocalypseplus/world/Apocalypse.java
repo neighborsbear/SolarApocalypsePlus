@@ -85,4 +85,10 @@ public final class Apocalypse {
         }
         updateGenerationStage(server);
     }
+
+    /** 복원 상태를 켜거나 끈다. 켜지면 날짜와 상관없이 재앙 효과와 블록 변형이 멈춘다 (이미 쌓인 열기는 저절로 식는다). */
+    public static void setRestored(MinecraftServer server, boolean restored) {
+        ApocalypseData.get(server).setRestored(restored);
+        updateGenerationStage(server);
+    }
 }

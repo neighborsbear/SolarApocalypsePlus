@@ -2,11 +2,13 @@ package com.neighborsbear.solarapocalypseplus.platform;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.core.HeatModel;
 import com.neighborsbear.solarapocalypseplus.core.ProgressState;
+import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.core.StageSchedule;
 import com.neighborsbear.solarapocalypseplus.platform.network.SapNetwork;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
@@ -45,6 +47,12 @@ public final class ModCommands {
                                         .then(Commands.argument("time", IntegerArgumentType.integer(0, (int) StageSchedule.TICKS_PER_DAY - 1))
                                                 .executes(context -> setDay(context,
                                                         IntegerArgumentType.getInteger(context, "time"))))))
+                        .then(stageCommand())
+                        .then(Commands.literal("restore")
+                                .requires(source -> source.hasPermission(2))
+                                .executes(context -> restore(context, true))
+                                .then(Commands.literal("off")
+                                        .executes(context -> restore(context, false))))
                         .then(Commands.literal("flash")
                                 .requires(source -> source.hasPermission(2))
                                 .executes(ModCommands::flash)));
@@ -84,6 +92,42 @@ public final class ModCommands {
         int day = IntegerArgumentType.getInteger(context, "day");
         Apocalypse.setDay(source.getServer(), day, timeOfDay);
         source.sendSuccess(() -> Component.translatable("commands.solarapocalypseplus.day.success", day), true);
+        return 1;
+    }
+
+    /** /sap stage <단계> [시각]: 단계마다 하위 명령을 둬서 자동 완성되게 한다. */
+    private static LiteralArgumentBuilder<CommandSourceStack> stageCommand() {
+        LiteralArgumentBuilder<CommandSourceStack> node = Commands.literal("stage")
+                .requires(source -> source.hasPermission(2));
+        for (Stage stage : Stage.values()) {
+            node.then(Commands.literal(stage.id())
+                    .executes(context -> setStage(context, stage, 0))
+                    .then(Commands.argument("time", IntegerArgumentType.integer(0, (int) StageSchedule.TICKS_PER_DAY - 1))
+                            .executes(context -> setStage(context, stage,
+                                    IntegerArgumentType.getInteger(context, "time")))));
+        }
+        return node;
+    }
+
+    private static int setStage(CommandContext<CommandSourceStack> context, Stage stage, int timeOfDay) {
+        CommandSourceStack source = context.getSource();
+        StageSchedule schedule = Apocalypse.schedule();
+        if (stage == Stage.DOOM && !schedule.doomEnabled()) {
+            source.sendFailure(Component.translatable("commands.solarapocalypseplus.stage.doom_disabled"));
+            return 0;
+        }
+        long day = schedule.stageStartDay(stage);
+        Apocalypse.setDay(source.getServer(), day, timeOfDay);
+        source.sendSuccess(() -> Component.translatable("commands.solarapocalypseplus.stage.success",
+                Component.translatable("stage.solarapocalypseplus." + stage.id()), day), true);
+        return 1;
+    }
+
+    private static int restore(CommandContext<CommandSourceStack> context, boolean restored) {
+        CommandSourceStack source = context.getSource();
+        Apocalypse.setRestored(source.getServer(), restored);
+        source.sendSuccess(() -> Component.translatable(restored
+                ? "commands.solarapocalypseplus.restore.on" : "commands.solarapocalypseplus.restore.off"), true);
         return 1;
     }
 

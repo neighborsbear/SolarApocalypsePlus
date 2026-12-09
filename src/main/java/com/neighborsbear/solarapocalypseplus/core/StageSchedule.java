@@ -34,6 +34,16 @@ public final class StageSchedule {
         return (day - 1) * TICKS_PER_DAY;
     }
 
+    /** 종말 단계를 쓰는가. 끄면 라스트에서 멈춘다. */
+    public boolean doomEnabled() {
+        return doomEnabled;
+    }
+
+    /** 이 단계가 시작되는 일차. */
+    public long stageStartDay(Stage stage) {
+        return startDays[stage.ordinal()];
+    }
+
     /** 이 단계가 시작되는 월드 시간. */
     public long stageStartTick(Stage stage) {
         return startTickOf(startDays[stage.ordinal()]);
