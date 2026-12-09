@@ -5,12 +5,15 @@ import com.neighborsbear.solarapocalypseplus.core.Clump;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.block.SteamBlock;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
@@ -28,6 +31,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import javax.annotation.Nullable;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -70,7 +74,7 @@ public final class WaterEvaporation {
             {0, 0, 0, 0, 0.03, 0.04, 0.04}          // 5×5×5 (4단계부터, 가장 자주)
     };
     public static final double DEFAULT_HEIGHT_BONUS = 0.01;
-    public static final int[] DEFAULT_COLUMNS = {0, 0, 1, 1, 2, 2, 2};
+    public static final int[] DEFAULT_COLUMNS = {0, 0, 1, 1, 2, 2, 3};
     /** 즉시 증발 높이: 3단계 해수면부터 단계마다 내려간다 */
     public static final int[] DEFAULT_INSTANT_MIN_Y = {BlockSampler.OFF, BlockSampler.OFF, BlockSampler.OFF, 63, 32, -16, -56};
     public static final boolean[] DEFAULT_FLOWING_INSTANT = {false, false, false, false, true, true, true};
@@ -78,6 +82,10 @@ public final class WaterEvaporation {
     public static final boolean[] DEFAULT_LATE = {false, false, false, true, true, true, true};
     public static final int[] DEFAULT_MIN_Y = {BlockSampler.OFF, 63, 0, 8, -16, -16, -56};
     public static final int DEFAULT_MAX_PER_TICK = 4096;
+    /** 햇빛 물 전부 증발(청크 전체 훑기)을 켜는 단계 기본값: 라스트부터 */
+    public static final boolean[] DEFAULT_SUNLIT_SWEEP = {false, false, false, false, false, true, true};
+    /** 훑은 청크를 다시 훑기까지 기다리는 틱 */
+    public static final int DEFAULT_SWEEP_INTERVAL = 200;
     public static final int DEFAULT_MAX_PENDING = 65536;
     public static final int DEFAULT_TRANSITION_MAX_PER_TICK = 2048;
     public static final int DEFAULT_SUNLIGHT_MIN_SKY_LIGHT = 1;
@@ -101,11 +109,17 @@ public final class WaterEvaporation {
     private static volatile boolean stopInfiniteWater = true;
     private static volatile int sunlightMinSkyLight = DEFAULT_SUNLIGHT_MIN_SKY_LIGHT;
     private static volatile BlockState steam = Blocks.AIR.defaultBlockState();
+    private static volatile boolean[] sunlitSweep = DEFAULT_SUNLIT_SWEEP.clone();
+    private static volatile int sweepInterval = DEFAULT_SWEEP_INTERVAL;
 
     /** 이번 틱에 남은 증발 칸 수 (서버 스레드 전용) */
     private static int budget;
     /** 새로 흘러 놓인, 햇빛에 증발할 수 있는 흐르는 물 위치 (서버 스레드 전용) */
     private static final LongOpenHashSet pending = new LongOpenHashSet();
+    /** 다 훑은 청크 → 훑은 게임 시각 (서버 스레드 전용). 월드나 단계가 바뀌면 비운다. */
+    private static final Long2LongOpenHashMap swept = new Long2LongOpenHashMap();
+    private static WeakReference<ServerLevel> sweptLevel = new WeakReference<>(null);
+    private static int sweptStage = -1;
 
     private WaterEvaporation() {
     }
@@ -130,6 +144,17 @@ public final class WaterEvaporation {
         stopInfiniteWater = stopInfinite;
         sunlightMinSkyLight = sunlightSkyLight;
         steam = steamState;
+    }
+
+    /** 단계별: 햇빛 물 전부 증발(청크 전체 훑기)을 켤지, 훑은 청크를 다시 훑기까지의 틱. */
+    public static void configureSweep(boolean[] stageSweep, int interval) {
+        sunlitSweep = stageSweep.clone();
+        sweepInterval = interval;
+    }
+
+    /** 이 단계에서 햇빛 물 전부 증발이 켜져 있는가. */
+    public static boolean sunlitSweep(int stage) {
+        return sunlitSweep[stage];
     }
 
     /** 이 단계에서 어느 크기든 확률 증발이 있는가. */
@@ -250,7 +275,7 @@ public final class WaterEvaporation {
         }
         boolean sunlitWater = (flowingInstant[stage] || floatingInstant[stage]) && pos.getY() >= minY[stage]
                 && sunlit(level, pos) && !protectedByBiome(level, pos, stage);
-        if (pos.getY() >= instantMinY[stage]
+        if (pos.getY() >= instantMinY[stage] || (sunlitSweep[stage] && sunlit(level, pos))
                 || (sunlitWater && ((flowingInstant[stage] && isFlowing(state))
                 || (floatingInstant[stage] && isFloating(level, pos))))) {
             evaporate(level, chunk, pos, dried);
@@ -259,6 +284,9 @@ public final class WaterEvaporation {
 
     /** 최소 위치 정리에서 물을 볼 가장 낮은 Y. OFF 면 물은 보지 않는다. */
     static int floorLowestY(int stage) {
+        if (sunlitSweep[stage]) {
+            return -BlockSampler.OFF;
+        }
         return flowingInstant[stage] || floatingInstant[stage]
                 ? Math.min(minY[stage], instantMinY[stage]) : instantMinY[stage];
     }
@@ -370,6 +398,128 @@ public final class WaterEvaporation {
                 evaporate(level, chunk, pos, dried);
             } else {
                 evaporateClump(level, pos, CLUMPS[size], stage);
+            }
+        }
+    }
+
+    /**
+     * 햇빛 물 전부 증발 (sunlitSweep 단계): 플레이어에게 가까운 청크부터 고리 모양으로 넓혀 가며
+     * 청크의 256 열을 모두 보고, 맨 위(수련잎이면 그 아래)가 물이면 그 아래로 이어진 물을 바닥까지 한 번에 증발시킨다.
+     * 확률·비·높이·바이옴 보호·고르게 내려가기는 보지 않는다. 틱당 한도와 시간 예산은 지킨다 (넘으면 다음 틱에 이어서).
+     * 다 훑은 청크는 sweepInterval 틱 동안 다시 보지 않는다. nanoLimit = 이번 틱에 쓸 수 있는 시간 (0 = 시간 예산까지).
+     */
+    static void sweep(ServerLevel level, int stage, int radius, long nanoLimit) {
+        if (!sunlitSweep[stage] || budget <= 0) {
+            return;
+        }
+        long now = level.getGameTime();
+        if (sweptLevel.get() != level || sweptStage != stage) {
+            swept.clear();
+            sweptLevel = new WeakReference<>(level);
+            sweptStage = stage;
+        }
+        int interval = sweepInterval;
+        if (swept.size() > 65536) {
+            swept.long2LongEntrySet().removeIf(e -> now - e.getLongValue() >= interval);
+        }
+        long deadline = nanoLimit > 0 ? System.nanoTime() + nanoLimit : Long.MAX_VALUE;
+        List<ServerPlayer> players = level.players();
+        for (int d = 0; d <= radius; d++) {
+            for (ServerPlayer player : players) {
+                ChunkPos center = player.chunkPosition();
+                // d 거리의 고리: 위·아래 줄 전체, 왼쪽·오른쪽 줄은 모서리 빼고
+                int edge = d == 0 ? 1 : 8 * d;
+                for (int n = 0; n < edge; n++) {
+                    int dx;
+                    int dz;
+                    if (d == 0) {
+                        dx = 0;
+                        dz = 0;
+                    } else if (n < 2 * d + 1) {
+                        dx = n - d;
+                        dz = -d;
+                    } else if (n < 4 * d + 2) {
+                        dx = n - 3 * d - 1;
+                        dz = d;
+                    } else if (n < 6 * d + 1) {
+                        dx = -d;
+                        dz = n - 5 * d - 1;
+                    } else {
+                        dx = d;
+                        dz = n - 7 * d;
+                    }
+                    int cx = center.x + dx;
+                    int cz = center.z + dz;
+                    long key = ChunkPos.asLong(cx, cz);
+                    if (swept.containsKey(key) && now - swept.get(key) < interval) {
+                        continue;
+                    }
+                    LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                    if (chunk == null) {
+                        continue;
+                    }
+                    if (!sweepChunk(level, chunk, deadline)) {
+                        return;
+                    }
+                    swept.put(key, now);
+                }
+            }
+        }
+    }
+
+    /** 청크의 모든 열을 훑는다. 한도나 시간이 다 되어 중간에 멈추면 false. */
+    private static boolean sweepChunk(ServerLevel level, LevelChunk chunk, long deadline) {
+        int minX = chunk.getPos().getMinBlockX();
+        int minZ = chunk.getPos().getMinBlockZ();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                if (budget <= 0 || BlockSampler.outOfTime() || System.nanoTime() > deadline) {
+                    return false;
+                }
+                pos.set(minX + x, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), minZ + z);
+                BlockState state = chunk.getBlockState(pos);
+                if (state.is(FLOATS)) {
+                    pos.move(Direction.DOWN);
+                    state = chunk.getBlockState(pos);
+                }
+                if (dried(state) != null) {
+                    evaporateColumn(level, chunk, pos, state);
+                }
+            }
+        }
+        return true;
+    }
+
+    /** pos 부터 아래로 이어진 물이 든 블록을 모두 증발시킨다. 다 지운 뒤 물에 닿은 자리에만 증기를 놓는다. */
+    private static void evaporateColumn(ServerLevel level, LevelChunk chunk, BlockPos.MutableBlockPos pos,
+                                        BlockState state) {
+        BlockPos above = pos.above();
+        if (level.getBlockState(above).is(FLOATS)) {
+            level.setBlock(above, Blocks.AIR.defaultBlockState(), FLAGS);
+        }
+        List<BlockPos> removed = new ArrayList<>();
+        int bottom = level.getMinBuildHeight();
+        while (budget > 0 && pos.getY() >= bottom) {
+            BlockState dried = dried(state);
+            if (dried == null) {
+                break;
+            }
+            budget--;
+            BlockPos at = pos.immutable();
+            level.setBlock(at, dried, FLAGS);
+            SupportCheck.changed(chunk, at, true);
+            scheduleDryOut(level, chunk, at);
+            if (dried.isAir()) {
+                removed.add(at);
+            }
+            pos.move(Direction.DOWN);
+            state = chunk.getBlockState(pos);
+        }
+        BlockState steamState = steam;
+        for (BlockPos at : removed) {
+            if (SteamBlock.touchesWater(level, at)) {
+                level.setBlock(at, steamState, FLAGS);
             }
         }
     }

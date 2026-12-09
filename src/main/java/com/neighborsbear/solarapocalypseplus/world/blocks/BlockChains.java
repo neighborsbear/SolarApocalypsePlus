@@ -28,7 +28,7 @@ public final class BlockChains {
     private static volatile Reference2ObjectOpenHashMap<Block, DerivedBlock> derived = new Reference2ObjectOpenHashMap<>();
     private static volatile boolean rockMelting = true;
     private static volatile boolean[] meltSkyOnly = {true, true, true, true, true, false, false};
-    public static final double[] DEFAULT_MELT_NEIGHBOR_BONUS = {1, 1, 1, 1, 1, 3, 3};
+    public static final double[] DEFAULT_MELT_NEIGHBOR_BONUS = {1, 1, 1, 1, 1, 3, 3.5};
     private static volatile double[] meltNeighborBonus = DEFAULT_MELT_NEIGHBOR_BONUS.clone();
 
     /** 이 태그의 블록은 6방향 이웃에 물이 있으면 사슬이 진행하지 않는다 (기본: 점토) */

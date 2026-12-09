@@ -58,7 +58,7 @@ public final class BlockSampler {
     /** 하늘 아래 발화 확률 기본값: 유예, 1, 2, 3, 4, 라스트, 종말 */
     public static final double[] DEFAULT_SKY_IGNITION = {0, 0, 0, 0.005, 0.02, 0.1, 0.2};
     /** 하늘에 드러난 채 검사에 걸리면 바로 타는 블록 기본 확률: 유예, 1, 2, 3, 4, 라스트, 종말 */
-    public static final double[] DEFAULT_BURN_IN_SUN = {0, 0, 0, 1, 1, 1, 1};
+    public static final double[] DEFAULT_BURN_IN_SUN = {0, 0, 0, 0.9, 0.95, 1, 1};
     /** 하늘에 드러나면 바로 타는 블록 (레일, TNT, 횃불, 레버 등) */
     public static final TagKey<Block> BURNS_IN_SUN = TagKey.create(Registries.BLOCK,
             SolarApocalypsePlus.id("heat/burns_in_sun"));
@@ -74,18 +74,22 @@ public final class BlockSampler {
 
     private static volatile boolean enabled = true;
     private static volatile int radius = 0;
-    private static volatile int floorSamplesPerSection = 5;
+    /** 구간(16×16×16)당 틱마다 최소 위치 정리로 검사하는 위치 수 기본값 (소수는 확률로 반올림): 유예, 1, 2, 3, 4, 라스트, 종말 */
+    public static final double[] DEFAULT_FLOOR_SAMPLES = {5, 5, 5.2, 5.4, 5.7, 6, 6.5};
+    /** 구간당 틱마다 노출 검사(TOP 사슬·발화)로 검사하는 위치 수 기본값 */
+    public static final double[] DEFAULT_EXPOSED_SAMPLES = {2, 2, 2.1, 2.2, 2.4, 2.6, 3};
+    private static volatile double[] floorSamplesPerSection = DEFAULT_FLOOR_SAMPLES.clone();
     private static volatile double speedMultiplier = 1.0;
     private static volatile int[] minY = DEFAULT_MIN_Y.clone();
     private static volatile double[] skyIgnition = DEFAULT_SKY_IGNITION.clone();
     private static volatile double[] burnInSun = DEFAULT_BURN_IN_SUN.clone();
-    private static volatile int exposedSamplesPerSection = 2;
+    private static volatile double[] exposedSamplesPerSection = DEFAULT_EXPOSED_SAMPLES.clone();
     private static volatile int exposedMinSkyLight = 10;
     private static volatile int transitionTicks = 600;
     private static volatile double transitionStartRatio = 0.1;
     private static volatile long maxNanosPerTick = 15_000_000L;
     /** 벌레 먹은 블록이 검사에 걸렸을 때 원래 블록으로 돌아갈 확률 기본값: 유예, 1, 2, 3, 4, 라스트, 종말 */
-    public static final double[] DEFAULT_INFESTED_CHANCE = {0, 0, 1, 1, 1, 1, 1};
+    public static final double[] DEFAULT_INFESTED_CHANCE = {0, 0, 0.9, 0.95, 1, 1, 1};
     private static volatile double[] infestedChance = DEFAULT_INFESTED_CHANCE.clone();
 
     /** 이번 틱 작업을 멈출 시각 (System.nanoTime). 서버 스레드 전용. */
@@ -99,16 +103,17 @@ public final class BlockSampler {
     private BlockSampler() {
     }
 
-    public static void configure(boolean isEnabled, int chunkRadius, int floorSamples, double speed, int[] stageMinY,
-                                 double[] stageSkyIgnition, double[] stageBurnInSun, int exposedSamples,
+    public static void configure(boolean isEnabled, int chunkRadius, double[] floorSamples, double speed,
+                                 int[] stageMinY, double[] stageSkyIgnition, double[] stageBurnInSun,
+                                 double[] exposedSamples,
                                  int exposedSkyLight) {
         skyIgnition = stageSkyIgnition.clone();
         burnInSun = stageBurnInSun.clone();
-        exposedSamplesPerSection = exposedSamples;
+        exposedSamplesPerSection = exposedSamples.clone();
         exposedMinSkyLight = exposedSkyLight;
         enabled = isEnabled;
         radius = chunkRadius;
-        floorSamplesPerSection = floorSamples;
+        floorSamplesPerSection = floorSamples.clone();
         speedMultiplier = speed;
         minY = stageMinY.clone();
     }
@@ -153,6 +158,13 @@ public final class BlockSampler {
             return n;
         }
         double value = n * ratio;
+        int whole = (int) value;
+        return whole + (random.nextDouble() < value - whole ? 1 : 0);
+    }
+
+    /** 소수 n 에 ratio(1 이하만 적용)를 곱한 값을 확률로 반올림한다 (예: 5.2 → 80% 확률로 5, 20% 확률로 6). */
+    private static int scaled(double n, double ratio, RandomSource random) {
+        double value = n * Math.min(1, ratio);
         int whole = (int) value;
         return whole + (random.nextDouble() < value - whole ? 1 : 0);
     }
@@ -237,14 +249,16 @@ public final class BlockSampler {
         SupportCheck.process(level);
         // 이벤트로 모아 둔, 새로 흘러 놓인 물을 먼저 처리한다 (흐르는 물 즉시 증발)
         WaterEvaporation.processPending(level, stage);
-        int floorSamples = anyFloor || waterFloorY < OFF || (infestedChance[stage] > 0 && stageMinY < OFF)
-                ? floorSamplesPerSection : 0;
-        int exposedSamples = anyExposed || ignition > 0 || burn > 0 ? exposedSamplesPerSection : 0;
+        int r = radius > 0 ? radius : server.getPlayerList().getViewDistance();
+        // 햇빛 물 전부 증발: 렌더 거리 안 청크를 플레이어에게 가까운 것부터 훑는다. 다른 블록 작업 몫으로 시간 예산의 절반은 남긴다
+        WaterEvaporation.sweep(level, stage, r, maxNanosPerTick / 2);
+        double floorSamples = anyFloor || waterFloorY < OFF || (infestedChance[stage] > 0 && stageMinY < OFF)
+                ? floorSamplesPerSection[stage] : 0;
+        double exposedSamples = anyExposed || ignition > 0 || burn > 0 ? exposedSamplesPerSection[stage] : 0;
         if (columns == 0 && floorSamples == 0 && exposedSamples == 0 && waterColumns == 0 && meltSamples == 0) {
             return;
         }
 
-        int r = radius > 0 ? radius : server.getPlayerList().getViewDistance();
         double speed = speedMultiplier;
         RandomSource random = level.getRandom();
         LongOpenHashSet visited = new LongOpenHashSet();

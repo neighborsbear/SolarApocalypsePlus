@@ -29,10 +29,10 @@ public final class BlockConfig {
 
     public final ForgeConfigSpec.BooleanValue enabled;
     public final ForgeConfigSpec.IntValue radius;
-    public final ForgeConfigSpec.IntValue floorSamplesPerSection;
+    public final ForgeConfigSpec.DoubleValue[] floorSamples = new ForgeConfigSpec.DoubleValue[STAGES];
     public final ForgeConfigSpec.DoubleValue speedMultiplier;
     public final ForgeConfigSpec.IntValue[] minY = new ForgeConfigSpec.IntValue[STAGES];
-    public final ForgeConfigSpec.IntValue exposedSamplesPerSection;
+    public final ForgeConfigSpec.DoubleValue[] exposedSamples = new ForgeConfigSpec.DoubleValue[STAGES];
     public final ForgeConfigSpec.IntValue exposedMinSkyLight;
     public final ForgeConfigSpec.BooleanValue rockMelting;
     public final ForgeConfigSpec.IntValue extraIgniteOdds;
@@ -64,6 +64,8 @@ public final class BlockConfig {
     public final ForgeConfigSpec.IntValue sunlightMinSkyLight;
     public final ForgeConfigSpec.IntValue[] waterInstantMinY = new ForgeConfigSpec.IntValue[STAGES];
     public final ForgeConfigSpec.BooleanValue[] waterFlowingInstant = new ForgeConfigSpec.BooleanValue[STAGES];
+    public final ForgeConfigSpec.BooleanValue[] waterSunlitSweep = new ForgeConfigSpec.BooleanValue[STAGES];
+    public final ForgeConfigSpec.IntValue waterSweepInterval;
     public final ForgeConfigSpec.BooleanValue[] waterFloatingInstant = new ForgeConfigSpec.BooleanValue[STAGES];
     public final ForgeConfigSpec.BooleanValue stopInfiniteWater;
     private final List<ChainValues> chains = new ArrayList<>();
@@ -74,9 +76,14 @@ public final class BlockConfig {
         enabled = builder.define("enabled", true);
         radius = builder.comment("Chunks around each player that are processed. 0 = the server view distance.")
                 .defineInRange("radius", 0, 0, 64);
-        floorSamplesPerSection = builder
-                .comment("Positions checked per 16x16x16 section per tick to raise blocks to the stage's floor.")
-                .defineInRange("floorSamplesPerSection", 5, 0, 64);
+        builder.comment("Positions checked per 16x16x16 section per tick to raise blocks to the stage's floor",
+                "(also infested blocks), per stage. Fractions are rounded by chance per chunk (5.2 = 5, sometimes 6).");
+        builder.push("floorSamples");
+        for (Stage stage : Stage.values()) {
+            int i = stage.ordinal();
+            floorSamples[i] = builder.defineInRange(stage.id(), BlockSampler.DEFAULT_FLOOR_SAMPLES[i], 0.0, 64.0);
+        }
+        builder.pop();
         speedMultiplier = builder
                 .comment("Multiplies step, jump and sky ignition chances (not floors). Use a high value for testing.")
                 .defineInRange("speedMultiplier", 1.0, 0.0, 1000.0);
@@ -93,10 +100,15 @@ public final class BlockConfig {
                 .comment("Share of the usual checks (0-1) at the start of the ramp. It rises linearly to 1.")
                 .defineInRange("transitionStartRatio", 0.1, 0.0, 1.0);
 
-        exposedSamplesPerSection = builder
-                .comment("Positions checked per 16x16x16 section per tick for TOP chain blocks (leaves, plants)",
-                        "that touch sky-lit air (sides and undersides of trees). 0 = off.")
-                .defineInRange("exposedSamplesPerSection", 2, 0, 64);
+        builder.comment("Positions checked per 16x16x16 section per tick for TOP chain blocks (leaves, plants, moss)",
+                "and burnable blocks that touch sky-lit air (sides and undersides of trees, walls), per stage.",
+                "Fractions are rounded by chance per chunk. 0 = off.");
+        builder.push("exposedSamples");
+        for (Stage stage : Stage.values()) {
+            int i = stage.ordinal();
+            exposedSamples[i] = builder.defineInRange(stage.id(), BlockSampler.DEFAULT_EXPOSED_SAMPLES[i], 0.0, 64.0);
+        }
+        builder.pop();
         exposedMinSkyLight = builder
                 .comment("Minimum sky light (0-15) of the touching air block. Keeps underground farms, caves and indoors safe.")
                 .defineInRange("exposedMinSkyLight", 10, 0, 15);
@@ -302,6 +314,19 @@ public final class BlockConfig {
             waterFlowingInstant[i] = builder.define(stage.id(), WaterEvaporation.DEFAULT_FLOWING_INSTANT[i]);
         }
         builder.pop();
+        builder.comment("When on, all sunlit water evaporates in that stage: every column of the chunks within the view",
+                "distance is checked, nearest to players first, and water under open sky is removed down to the bottom at",
+                "once, ignoring chances, rain, heights and biomes. Sunlit water underground (cave mouths) found by the",
+                "floor checks evaporates too. The per-tick limits and the time budget still apply.");
+        builder.push("sunlitSweep");
+        for (Stage stage : Stage.values()) {
+            int i = stage.ordinal();
+            waterSunlitSweep[i] = builder.define(stage.id(), WaterEvaporation.DEFAULT_SUNLIT_SWEEP[i]);
+        }
+        builder.pop();
+        waterSweepInterval = builder
+                .comment("Ticks before a chunk checked by sunlitSweep is checked again (20 ticks = 1 second).")
+                .defineInRange("sweepInterval", WaterEvaporation.DEFAULT_SWEEP_INTERVAL, 1, 72000);
         builder.comment("When on, water that can evaporate (the top of a checked column, or sunlit water found by the",
                 "random checks) evaporates at once if the block right below it is empty (air or steam): no floating water.",
                 "Only the block below matters. Water on the ground still evaporates by chance.");
@@ -317,7 +342,7 @@ public final class BlockConfig {
                 "results: block for each position. The last one is usually minecraft:air (removed).",
                 "mode: SURFACE = the top block of random columns (leaves ignored, not under water).",
                 "      TOP = the top block of random columns, including leaves, grass and flowers,",
-                "            and blocks touching sky-lit air (see exposedSamplesPerSection).",
+                "            and blocks touching sky-lit air (see exposedSamples).",
                 "      EXPOSED = random blocks touching air or lava (rock melting, see meltSkyOnly).",
                 "Per stage:",
                 "  floor:        blocks before this position are raised to it immediately. -1 = none.",
@@ -352,8 +377,14 @@ public final class BlockConfig {
             burnInSun[i] = burnInSunChance[i].get();
             leaves[i] = witheredLeavesIgnition[i].get();
         }
-        BlockSampler.configure(enabled.get(), radius.get(), floorSamplesPerSection.get(), speedMultiplier.get(),
-                stageMinY, sky, burnInSun, exposedSamplesPerSection.get(), exposedMinSkyLight.get());
+        double[] floor = new double[STAGES];
+        double[] exposed = new double[STAGES];
+        for (int i = 0; i < STAGES; i++) {
+            floor[i] = floorSamples[i].get();
+            exposed[i] = exposedSamples[i].get();
+        }
+        BlockSampler.configure(enabled.get(), radius.get(), floor, speedMultiplier.get(),
+                stageMinY, sky, burnInSun, exposed, exposedMinSkyLight.get());
         WitheredLeavesBlock.configure(leaves, witheredLeavesBurnTime.get());
         BlockSampler.configureTransition(transitionSeconds.get(), transitionStartRatio.get());
         BlockSampler.configureTimeBudget(maxMillisPerTick.get());
@@ -397,6 +428,11 @@ public final class BlockConfig {
                 waterY,
                 waterLimitPerTick.get(), waterMaxPerTick.get(), waterMaxPending.get(), waterTransitionMaxPerTick.get(),
                 stopInfiniteWater.get(), sunlightMinSkyLight.get(), ModBlocks.STEAM.get().defaultBlockState());
+        boolean[] sweep = new boolean[STAGES];
+        for (int i = 0; i < STAGES; i++) {
+            sweep[i] = waterSunlitSweep[i].get();
+        }
+        WaterEvaporation.configureSweep(sweep, waterSweepInterval.get());
 
         List<BlockChain> built = new ArrayList<>();
         for (ChainValues values : chains) {

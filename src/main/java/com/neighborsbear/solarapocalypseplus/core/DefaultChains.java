@@ -6,7 +6,7 @@ import java.util.List;
 public final class DefaultChains {
 
     /** SURFACE 사슬들이 공유하는 청크당 열 검사 수 */
-    private static final int[] SURFACE_COLUMNS = {0, 1, 2, 8, 16, 32, 32};
+    private static final int[] SURFACE_COLUMNS = {0, 1, 2, 8, 16, 32, 40};
 
     /** 풍화: 잔디(0) → 흙(1) → 거친 흙(2) → 마른 흙(3) → 모래(4) → 재(5) → 소멸(6) */
     public static final ChainDef WEATHERING = new ChainDef(
@@ -20,9 +20,9 @@ public final class DefaultChains {
                     {0,      0,      0,        0,        0,       0},      // 유예
                     {0.01,   0.002,  0.00002,  0.00001,  0.00001, 0.01},   // 1단계
                     {0.03,   0.03,   0.01,     0.0005,   0.0002,  0.02},   // 2단계
-                    {1.0,    0.1,    0.06,     0.04,     0.02,    0.05},   // 3단계
-                    {1.0,    1.0,    0.15,     0.1,      0.2,     0.2},    // 4단계
-                    {1.0,    1.0,    1.0,      0.5,      0.5,     1.0},    // 라스트
+                    {0.9,    0.1,    0.06,     0.04,     0.02,    0.05},   // 3단계
+                    {0.95,   0.9,    0.15,     0.1,      0.2,     0.2},    // 4단계
+                    {1.0,    0.95,   0.9,      0.5,      0.5,     0.9},    // 라스트
                     {1.0,    1.0,    1.0,      1.0,      1.0,     1.0}     // 종말
             },
             new double[] {0, 0, 0.001, 0.01, 0.03, 0.1, 0.5},       // jump
@@ -51,7 +51,7 @@ public final class DefaultChains {
 
     /** 잎·식물 공통: [단계][시들기, 소멸] */
     private static final double[][] PLANT_STEP = {
-            {0, 0}, {0.05, 0}, {0.2, 0}, {1.0, 0.05}, {1.0, 0.3}, {1.0, 1.0}, {1.0, 1.0}
+            {0, 0}, {0.05, 0}, {0.2, 0}, {0.9, 0.05}, {0.95, 0.3}, {1.0, 0.9}, {1.0, 1.0}
     };
     private static final int[] PLANT_FLOOR = {-1, -1, -1, 1, 1, 2, 2};
     private static final double[] PLANT_JUMP = {0, 0, 0, 0, 0, 0, 0};
@@ -75,7 +75,7 @@ public final class DefaultChains {
             List.of("minecraft:wheat", "minecraft:air"),
             ChainMode.TOP,
             new int[] {-1, -1, -1, 1, 1, 1, 1},                      // floor
-            new double[][] {{0}, {0.05}, {0.2}, {1.0}, {1.0}, {1.0}, {1.0}},
+            new double[][] {{0}, {0.05}, {0.2}, {0.9}, {0.95}, {1.0}, {1.0}},
             new double[] {0, 0, 0, 0, 0, 0, 0},                      // jump
             new int[] {0, 0, 0, 1, 1, 1, 1},                         // chunkAdvance
             SURFACE_COLUMNS, true, 0);
@@ -86,7 +86,7 @@ public final class DefaultChains {
             List.of("minecraft:sugar_cane", "minecraft:air"),
             ChainMode.TOP,
             new int[] {-1, -1, -1, 1, 1, 1, 1},                      // floor
-            new double[][] {{0}, {0.05}, {0.2}, {1.0}, {1.0}, {1.0}, {1.0}},
+            new double[][] {{0}, {0.05}, {0.2}, {0.9}, {0.95}, {1.0}, {1.0}},
             new double[] {0, 0, 0, 0, 0, 0, 0},                      // jump
             new int[] {0, 0, 0, 1, 1, 1, 1},                         // chunkAdvance
             SURFACE_COLUMNS, true, 0);
@@ -100,7 +100,7 @@ public final class DefaultChains {
             List.of("minecraft:mushroom_stem", "minecraft:fire"),
             ChainMode.TOP,
             new int[] {-1, -1, -1, -1, 1, 1, 1},                     // floor
-            new double[][] {{0}, {0}, {0}, {0.3}, {1.0}, {1.0}, {1.0}},
+            new double[][] {{0}, {0}, {0}, {0.3}, {0.9}, {0.95}, {1.0}},
             new double[] {0, 0, 0, 0, 0, 0, 0},                      // jump
             new int[] {0, 0, 0, 1, 1, 1, 1},                         // chunkAdvance
             SURFACE_COLUMNS, false, 0);
@@ -111,7 +111,7 @@ public final class DefaultChains {
             List.of("minecraft:snow", "minecraft:air"),
             ChainMode.TOP,
             new int[] {-1, -1, -1, 1, 1, 1, 1},                      // floor
-            new double[][] {{0}, {0.05}, {0.3}, {1.0}, {1.0}, {1.0}, {1.0}},
+            new double[][] {{0}, {0.05}, {0.3}, {0.9}, {0.95}, {1.0}, {1.0}},
             new double[] {0, 0, 0, 0, 0, 0, 0},                      // jump
             new int[] {0, 0, 1, 1, 1, 1, 1},                         // chunkAdvance
             SURFACE_COLUMNS, false, 0);
@@ -128,8 +128,8 @@ public final class DefaultChains {
                     {0.002,  0.005,  0.02},   // 1단계
                     {0.01,   0.03,   0.1},    // 2단계
                     {0.1,    0.3,    1.0},    // 3단계
-                    {1.0,    1.0,    1.0},    // 4단계
-                    {1.0,    1.0,    1.0},    // 라스트
+                    {0.9,    0.9,    0.9},    // 4단계
+                    {0.95,   0.95,   0.95},   // 라스트
                     {1.0,    1.0,    1.0}     // 종말
             },
             new double[] {0, 0, 0, 0, 0, 0, 0},                      // jump
@@ -158,7 +158,7 @@ public final class DefaultChains {
     private static final double[] ROCK_JUMP = {0, 0, 0, 0, 0.02, 0.1, 0.2};
     /** 새 청크에서 노출된 블록만 앞당기는 칸 수 */
     private static final int[] ROCK_ADVANCE = {0, 0, 0, 0, 1, 3, 4};
-    private static final int[] ROCK_SAMPLES = {0, 0, 0, 2, 4, 8, 8};
+    private static final int[] ROCK_SAMPLES = {0, 0, 0, 2, 4, 8, 10};
 
     /** 돌: 석재 벽돌·다듬은 돌 등(0) → 돌·구리/금 광석(1) → 조약돌(2) → 마그마 블록(3) → 용암(4). */
     public static final ChainDef ROCK = new ChainDef(
@@ -193,7 +193,7 @@ public final class DefaultChains {
 
     /** 한 칸짜리 T2 사슬: [단계][0→1] */
     private static final double[][] T2_STEP = {{0}, {0}, {0}, {0}, {0.1}, {0.6}, {1.0}};
-    private static final int[] T2_SAMPLES = {0, 0, 0, 0, 4, 8, 8};
+    private static final int[] T2_SAMPLES = {0, 0, 0, 0, 4, 8, 10};
 
     /** 탄산염: 방해석·점적석 블록(0) → 생석회(1). 녹지 않고 분해된다. */
     public static final ChainDef CARBONATE = new ChainDef(
@@ -237,7 +237,7 @@ public final class DefaultChains {
     private static final double[] CLAY_JUMP = {0, 0, 0, 0, 0.05, 0.1, 0.1};
     private static final int[] CLAY_ADVANCE = {0, 0, 0, 1, 2, 2, 4};
     /** 구간당 검사 수: 2단계부터 */
-    private static final int[] CLAY_SAMPLES = {0, 0, 4, 8, 8, 8, 8};
+    private static final int[] CLAY_SAMPLES = {0, 0, 4, 8, 9, 10, 12};
 
     /** 점토(0) → 테라코타(1, 색·유약 포함) → 부서진 테라코타(2) → 테라코타 가루(3) → 소멸(4). */
     public static final ChainDef CLAY = new ChainDef(
@@ -249,7 +249,7 @@ public final class DefaultChains {
     /** 내화(T4, 약 1700°C): [단계][0→마그마]. 돌(라스트 0.6)보다 늦다. */
     private static final double[][] REFRACTORY_STEP = {{0}, {0}, {0}, {0}, {0}, {0.2}, {0.6}};
     private static final int[] REFRACTORY_ADVANCE = {0, 0, 0, 0, 0, 1, 1};
-    private static final int[] REFRACTORY_SAMPLES = {0, 0, 0, 0, 0, 8, 8};
+    private static final int[] REFRACTORY_SAMPLES = {0, 0, 0, 0, 0, 8, 10};
 
     /** 내화: 철 광석·심층암 철 광석·벽돌·석영 계열(0) → 마그마 블록(1, 이후 돌 사슬이 용암으로). */
     public static final ChainDef REFRACTORY = new ChainDef(
@@ -259,7 +259,7 @@ public final class DefaultChains {
             false, 0);
 
     // ── 이끼·덩굴: 식물과 같은 시기 (1단계부터 조금씩, 3단계부터 최소 Y 위 전부) ──
-    private static final double[][] MOSS_STEP = {{0}, {0.05}, {0.2}, {1.0}, {1.0}, {1.0}, {1.0}};
+    private static final double[][] MOSS_STEP = {{0}, {0.05}, {0.2}, {0.9}, {0.95}, {1.0}, {1.0}};
     private static final int[] MOSS_FLOOR = {-1, -1, -1, 1, 1, 1, 1};
     private static final double[] MOSS_JUMP = {0, 0, 0, 0, 0, 0, 0};
     private static final int[] MOSS_ADVANCE = {0, 0, 0, 1, 1, 1, 1};
