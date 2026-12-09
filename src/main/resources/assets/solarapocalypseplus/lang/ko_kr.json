@@ -179,7 +179,7 @@
   "solarapocalypseplus.config.key.flowingInstant": "흐르는 물 즉시 증발",
   "solarapocalypseplus.config.key.flowingInstant.tooltip": "켜진 단계에서는 햇빛이 드는 흐르는 물(수원이 아닌 물)이 흐르자마자 바로 증발한다. 수원은 확률대로 천천히 증발한다.\n이미 있던 흐르는 물도 무작위 검사에서 만나면 바로 증발한다.",
   "solarapocalypseplus.config.key.sunlitSweep": "햇빛 물 전부 증발",
-  "solarapocalypseplus.config.key.sunlitSweep.tooltip": "켜진 단계에서는 햇빛에 드러난 물이 모두 증발한다. 렌더 거리 안 청크의 모든 열을 플레이어에게 가까운 청크부터 훑어, 하늘 아래 물을 바닥까지 한 번에 지운다. 확률·비·높이·바이옴은 보지 않는다.\n하늘빛이 드는 지하 물(동굴 입구 등)도 검사에 걸리면 증발한다. 틱당 한도와 시간 예산은 지킨다 (넘으면 다음 틱에 이어서).",
+  "solarapocalypseplus.config.key.sunlitSweep.tooltip": "켜진 단계에서는 햇빛에 드러난 물이 모두 증발한다. 렌더 거리 안 청크를 플레이어에게 가까운 것부터 청크 단위로 한꺼번에 훑어, 열마다 맨 위에서 단단한 땅까지 물·얼음·눈(#water/sweep_removes)을 한 줄로 지운다. 확률·비·높이·바이옴은 보지 않는다.\n하늘빛이 드는 지하 물(동굴 입구 등)도 검사에 걸리면 증발한다. 시간 예산은 청크 사이에서만 본다 (넘으면 다음 틱에 이어서).",
   "solarapocalypseplus.config.key.sweepInterval": "다시 훑기 간격",
   "solarapocalypseplus.config.key.sweepInterval.tooltip": "햇빛 물 전부 증발로 다 훑은 청크를 다시 훑기까지 기다리는 틱 (20틱 = 1초).",
   "solarapocalypseplus.config.key.floatingInstant": "떠 있는 물 즉시 증발",

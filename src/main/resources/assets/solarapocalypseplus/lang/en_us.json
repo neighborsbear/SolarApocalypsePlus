@@ -179,7 +179,7 @@
   "solarapocalypseplus.config.key.flowingInstant": "Flowing Water Evaporates at Once",
   "solarapocalypseplus.config.key.flowingInstant.tooltip": "When on, flowing water (not source blocks) that gets sunlight evaporates as soon as it flows. Source blocks still evaporate slowly by chance.\nExisting flowing water also evaporates when found by the random checks.",
   "solarapocalypseplus.config.key.sunlitSweep": "All Sunlit Water Evaporates",
-  "solarapocalypseplus.config.key.sunlitSweep.tooltip": "When on, all water exposed to sunlight evaporates. Every column of the chunks within the view distance is checked, nearest to players first, and water under open sky is removed down to the bottom at once, ignoring chances, rain, heights and biomes.\nSunlit water underground (cave mouths) evaporates when the checks find it. The per-tick limits and the time budget still apply (the rest continues next tick).",
+  "solarapocalypseplus.config.key.sunlitSweep.tooltip": "When on, all water exposed to sunlight evaporates. Chunks within the view distance are swept a whole chunk at a time, nearest to players first: in each column, water, ice and snow (#water/sweep_removes) are removed in one line from the top down to solid ground, ignoring chances, rain, heights and biomes.\nSunlit water underground (cave mouths) evaporates when the checks find it. The time budget is checked only between chunks (the rest continues next tick).",
   "solarapocalypseplus.config.key.sweepInterval": "Sweep Interval",
   "solarapocalypseplus.config.key.sweepInterval.tooltip": "Ticks before a chunk fully checked by \"All Sunlit Water Evaporates\" is checked again (20 ticks = 1 second).",
   "solarapocalypseplus.config.key.floatingInstant": "Floating Water Evaporates at Once",

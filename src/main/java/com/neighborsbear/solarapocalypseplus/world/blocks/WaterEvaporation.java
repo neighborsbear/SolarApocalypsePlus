@@ -60,6 +60,8 @@ public final class WaterEvaporation {
     public static final TagKey<Block> EVAPORATES = tag("water/evaporates");
     public static final TagKey<Block> FLOATS = tag("water/floats");
     public static final TagKey<Block> DRIES_OUT = tag("water/dries_out");
+    /** 햇빛 물 전부 증발 때 물과 함께 지우는 블록 (얼음·눈) */
+    public static final TagKey<Block> SWEEP_REMOVES = tag("water/sweep_removes");
     /** 늦게(lateEvaporation 단계부터) 증발하는 물의 바이옴 */
     public static final TagKey<Biome> LATE_BIOMES =
             TagKey.create(Registries.BIOME, SolarApocalypsePlus.id("water/late_evaporation"));
@@ -404,8 +406,8 @@ public final class WaterEvaporation {
 
     /**
      * 햇빛 물 전부 증발 (sunlitSweep 단계): 플레이어에게 가까운 청크부터 고리 모양으로 넓혀 가며
-     * 청크의 256 열을 모두 보고, 맨 위(수련잎이면 그 아래)가 물이면 그 아래로 이어진 물을 바닥까지 한 번에 증발시킨다.
-     * 확률·비·높이·바이옴 보호·고르게 내려가기는 보지 않는다. 틱당 한도와 시간 예산은 지킨다 (넘으면 다음 틱에 이어서).
+     * 청크 단위로 256 열을 한꺼번에 훑어, 하늘 아래 물·얼음·눈을 단단한 땅까지 지운다 (sweepChunk).
+     * 확률·비·높이·바이옴 보호·고르게 내려가기는 보지 않는다. 틱당 한도와 시간 예산은 청크 사이에서만 본다.
      * 다 훑은 청크는 sweepInterval 틱 동안 다시 보지 않는다. nanoLimit = 이번 틱에 쓸 수 있는 시간 (0 = 시간 예산까지).
      */
     static void sweep(ServerLevel level, int stage, int radius, long nanoLimit) {
@@ -458,63 +460,54 @@ public final class WaterEvaporation {
                     if (chunk == null) {
                         continue;
                     }
-                    if (!sweepChunk(level, chunk, deadline)) {
+                    // 한도·시간은 청크 사이에서만 본다: 한 번 시작한 청크는 통째로 지운다
+                    if (budget <= 0 || BlockSampler.outOfTime() || System.nanoTime() > deadline) {
                         return;
                     }
+                    sweepChunk(level, chunk);
                     swept.put(key, now);
                 }
             }
         }
     }
 
-    /** 청크의 모든 열을 훑는다. 한도나 시간이 다 되어 중간에 멈추면 false. */
-    private static boolean sweepChunk(ServerLevel level, LevelChunk chunk, long deadline) {
+    /**
+     * 청크의 256 열을 한꺼번에 훑는다. 열마다 맨 위에서 단단한 땅이 나올 때까지 내려가며
+     * 물이 든 블록(물만 뺀다), #water/sweep_removes (얼음·눈), #water/floats (수련잎)를 한 줄로 지운다.
+     * 공기·증기·충돌 없는 블록은 지나가고, 그 밖의 블록(땅, 잎, 유리 등)에서 멈춘다.
+     * 물에 잠긴 단단한 블록(계단 등)은 물만 빼고 거기서 멈춘다.
+     * 청크 안에서는 틱당 한도를 보지 않는다. 증기는 다 지운 뒤 아직 물에 닿은 자리(옆 청크 경계 등)에만 놓는다.
+     */
+    private static void sweepChunk(ServerLevel level, LevelChunk chunk) {
         int minX = chunk.getPos().getMinBlockX();
         int minZ = chunk.getPos().getMinBlockZ();
+        int bottom = level.getMinBuildHeight();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        List<BlockPos> removed = new ArrayList<>();
+        BlockState air = Blocks.AIR.defaultBlockState();
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
-                if (budget <= 0 || BlockSampler.outOfTime() || System.nanoTime() > deadline) {
-                    return false;
-                }
                 pos.set(minX + x, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), minZ + z);
-                BlockState state = chunk.getBlockState(pos);
-                if (state.is(FLOATS)) {
+                while (pos.getY() >= bottom) {
+                    BlockState state = chunk.getBlockState(pos);
+                    BlockState dried = state.is(SWEEP_REMOVES) || state.is(FLOATS) ? air : dried(state);
+                    if (dried != null) {
+                        budget--;
+                        BlockPos at = pos.immutable();
+                        level.setBlock(at, dried, FLAGS);
+                        SupportCheck.changed(chunk, at, true);
+                        scheduleDryOut(level, chunk, at);
+                        if (dried.isAir()) {
+                            removed.add(at);
+                        } else if (state.blocksMotion()) {
+                            break;
+                        }
+                    } else if (!state.isAir() && state.blocksMotion()) {
+                        break;
+                    }
                     pos.move(Direction.DOWN);
-                    state = chunk.getBlockState(pos);
-                }
-                if (dried(state) != null) {
-                    evaporateColumn(level, chunk, pos, state);
                 }
             }
-        }
-        return true;
-    }
-
-    /** pos 부터 아래로 이어진 물이 든 블록을 모두 증발시킨다. 다 지운 뒤 물에 닿은 자리에만 증기를 놓는다. */
-    private static void evaporateColumn(ServerLevel level, LevelChunk chunk, BlockPos.MutableBlockPos pos,
-                                        BlockState state) {
-        BlockPos above = pos.above();
-        if (level.getBlockState(above).is(FLOATS)) {
-            level.setBlock(above, Blocks.AIR.defaultBlockState(), FLAGS);
-        }
-        List<BlockPos> removed = new ArrayList<>();
-        int bottom = level.getMinBuildHeight();
-        while (budget > 0 && pos.getY() >= bottom) {
-            BlockState dried = dried(state);
-            if (dried == null) {
-                break;
-            }
-            budget--;
-            BlockPos at = pos.immutable();
-            level.setBlock(at, dried, FLAGS);
-            SupportCheck.changed(chunk, at, true);
-            scheduleDryOut(level, chunk, at);
-            if (dried.isAir()) {
-                removed.add(at);
-            }
-            pos.move(Direction.DOWN);
-            state = chunk.getBlockState(pos);
         }
         BlockState steamState = steam;
         for (BlockPos at : removed) {

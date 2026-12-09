@@ -314,10 +314,11 @@ public final class BlockConfig {
             waterFlowingInstant[i] = builder.define(stage.id(), WaterEvaporation.DEFAULT_FLOWING_INSTANT[i]);
         }
         builder.pop();
-        builder.comment("When on, all sunlit water evaporates in that stage: every column of the chunks within the view",
-                "distance is checked, nearest to players first, and water under open sky is removed down to the bottom at",
-                "once, ignoring chances, rain, heights and biomes. Sunlit water underground (cave mouths) found by the",
-                "floor checks evaporates too. The per-tick limits and the time budget still apply.");
+        builder.comment("When on, all sunlit water evaporates in that stage: chunks within the view distance are swept a",
+                "whole chunk at a time, nearest to players first. In each column, water, ice and snow",
+                "(#solarapocalypseplus:water/sweep_removes) are removed from the top down to solid ground, ignoring",
+                "chances, rain, heights and biomes. Sunlit water underground (cave mouths) found by the floor checks",
+                "evaporates too. The time budget is checked only between chunks.");
         builder.push("sunlitSweep");
         for (Stage stage : Stage.values()) {
             int i = stage.ordinal();
