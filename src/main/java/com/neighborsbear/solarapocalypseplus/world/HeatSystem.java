@@ -85,6 +85,10 @@ public final class HeatSystem {
         if ((level.getGameTime() + entity.getId()) % period != 0) {
             return;
         }
+        // 갑옷 거치대처럼 heat/burns 태그인 것은 비생물 엔티티 규칙(EntityHeat)으로만 탄다
+        if (entity.getType().is(ModTags.HEAT_BURNS)) {
+            return;
+        }
         MinecraftServer server = level.getServer();
         if (server == null) {
             return;

@@ -118,6 +118,8 @@ public final class SapConfig {
         public final ForgeConfigSpec.EnumValue<Stage> entitiesStartStage;
         public final ForgeConfigSpec.IntValue entityCheckInterval;
         public final ForgeConfigSpec.IntValue[] itemWarningTime = new ForgeConfigSpec.IntValue[Stage.values().length];
+        public final ForgeConfigSpec.IntValue[] objectWarningTime = new ForgeConfigSpec.IntValue[Stage.values().length];
+        public final ForgeConfigSpec.BooleanValue projectilesSpreadFire;
 
         public final BlockConfig blocks;
 
@@ -225,13 +227,15 @@ public final class SapConfig {
             builder.comment("Non-living entities in the danger zone (same fire rules as mobs).");
             builder.push("entities");
             entitiesEnabled = builder
-                    .comment("Dropped items burn and snowballs evaporate in the danger zone.")
+                    .comment("Dropped items burn, snowballs evaporate, item frames, paintings, armor stands, boats",
+                            "and minecarts burn down, and arrows catch fire in the danger zone.",
+                            "Tags: #heat/burns, #heat/evaporates, #heat/ignites, #heat/immune (no effect).")
                     .define("entitiesEnabled", true);
             entitiesStartStage = builder
                     .comment("First stage in which non-living entities are affected.")
                     .defineEnum("entitiesStartStage", Stage.STAGE_3);
             entityCheckInterval = builder
-                    .comment("Ticks between checks of each dropped item (20 = 1 second).")
+                    .comment("Ticks between checks of each burning entity (20 = 1 second).")
                     .defineInRange("entityCheckInterval", 20, 1, 1200);
             builder.comment("A dropped item looks on fire as soon as it enters the danger zone (no damage),",
                     "and really burns after this many seconds, per stage. 0 = burns at once.");
@@ -241,6 +245,19 @@ public final class SapConfig {
                 itemWarningTime[i] = builder.defineInRange(stage.id(), EntityHeat.DEFAULT_WARNING_SECONDS[i], 0, 3600);
             }
             builder.pop();
+            builder.comment("Item frames, paintings, armor stands, boats and minecarts look on fire as soon as they",
+                    "enter the danger zone (no damage), and break after this many seconds, per stage,",
+                    "dropping themselves and their contents. 0 = breaks at once.");
+            builder.push("objectWarningTime");
+            for (Stage stage : Stage.values()) {
+                int i = stage.ordinal();
+                objectWarningTime[i] = builder.defineInRange(stage.id(), EntityHeat.DEFAULT_WARNING_SECONDS[i], 0, 3600);
+            }
+            builder.pop();
+            projectilesSpreadFire = builder
+                    .comment("An arrow set on fire in the danger zone lights a fire where it sticks in a flammable block.",
+                            "Fire spread itself follows the doFireTick game rule.")
+                    .define("projectilesSpreadFire", true);
             builder.pop();
 
             blocks = new BlockConfig(builder);
@@ -276,9 +293,17 @@ public final class SapConfig {
         }
 
         int[] itemWarningSeconds() {
-            int[] seconds = new int[Stage.values().length];
+            return seconds(itemWarningTime);
+        }
+
+        int[] objectWarningSeconds() {
+            return seconds(objectWarningTime);
+        }
+
+        private static int[] seconds(ForgeConfigSpec.IntValue[] values) {
+            int[] seconds = new int[values.length];
             for (int i = 0; i < seconds.length; i++) {
-                seconds[i] = itemWarningTime[i].get();
+                seconds[i] = values[i].get();
             }
             return seconds;
         }
@@ -337,7 +362,8 @@ public final class SapConfig {
         CharredRules.configure(SERVER.charredConversion.get(), SERVER.charredSpawnChances());
 
         EntityHeat.configure(SERVER.entitiesEnabled.get(), SERVER.entitiesStartStage.get(),
-                SERVER.entityCheckInterval.get(), SERVER.itemWarningSeconds());
+                SERVER.entityCheckInterval.get(), SERVER.itemWarningSeconds(),
+                SERVER.objectWarningSeconds(), SERVER.projectilesSpreadFire.get());
 
         SERVER.blocks.apply();
 

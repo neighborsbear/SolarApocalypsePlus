@@ -5,6 +5,7 @@ import com.neighborsbear.solarapocalypseplus.world.EntityHeat;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -27,6 +28,12 @@ public final class EntityEvents {
         if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level) {
             EntityHeat.tick(level);
         }
+    }
+
+    /** 위험 구역에서 불붙은 투사체가 불에 타는 블록에 박히면 불을 놓는다 */
+    @SubscribeEvent
+    public static void onProjectileImpact(ProjectileImpactEvent event) {
+        EntityHeat.onProjectileHit(event.getProjectile(), event.getRayTraceResult());
     }
 
     @SubscribeEvent

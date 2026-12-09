@@ -268,13 +268,13 @@
   "solarapocalypseplus.config.enum.TOP": "Top",
   "solarapocalypseplus.config.enum.EXPOSED": "Exposed",
   "solarapocalypseplus.config.key.entities": "Non-living Entities",
-  "solarapocalypseplus.config.key.entities.tooltip": "Dropped items and snowballs in the danger zone. Uses the same fire rules as mobs (sky exposure, fire line).",
+  "solarapocalypseplus.config.key.entities.tooltip": "Dropped items, snowballs, item frames, paintings, armor stands, boats, minecarts and arrows in the danger zone. Uses the same fire rules as mobs (sky exposure, fire line).\nTags: #heat/burns, #heat/evaporates, #heat/ignites, #heat/immune (no effect).",
   "solarapocalypseplus.config.key.entitiesEnabled": "Affect Non-living Entities",
-  "solarapocalypseplus.config.key.entitiesEnabled.tooltip": "Dropped items burn and snowballs evaporate in the danger zone.",
+  "solarapocalypseplus.config.key.entitiesEnabled.tooltip": "In the danger zone dropped items burn, snowballs evaporate, item frames, paintings, armor stands, boats and minecarts burn down, and arrows catch fire.",
   "solarapocalypseplus.config.key.entitiesStartStage": "Start Stage",
   "solarapocalypseplus.config.key.entitiesStartStage.tooltip": "Non-living entities are affected from this stage on.",
-  "solarapocalypseplus.config.key.entityCheckInterval": "Item Check Interval (ticks)",
-  "solarapocalypseplus.config.key.entityCheckInterval.tooltip": "Ticks between checks of each dropped item. 20 ticks = 1 second.",
+  "solarapocalypseplus.config.key.entityCheckInterval": "Entity Check Interval (ticks)",
+  "solarapocalypseplus.config.key.entityCheckInterval.tooltip": "Ticks between checks of each burning entity (dropped items, item frames, boats...). 20 ticks = 1 second.",
   "solarapocalypseplus.config.enum.GRACE": "Grace",
   "solarapocalypseplus.config.enum.STAGE_1": "Stage 1",
   "solarapocalypseplus.config.enum.STAGE_2": "Stage 2",
@@ -283,5 +283,9 @@
   "solarapocalypseplus.config.enum.LAST": "Last",
   "solarapocalypseplus.config.enum.DOOM": "Doom",
   "solarapocalypseplus.config.key.itemWarningTime": "Item Fire Warning (seconds)",
-  "solarapocalypseplus.config.key.itemWarningTime.tooltip": "A dropped item looks on fire as soon as it enters the danger zone (no damage), and really burns after this many seconds in this stage. Pick it up before then to save it.\n0 = burns at once. Fire-resistant items (netherite) and items in #heat/immune_items never burn."
+  "solarapocalypseplus.config.key.itemWarningTime.tooltip": "A dropped item looks on fire as soon as it enters the danger zone (no damage), and really burns after this many seconds in this stage. Pick it up before then to save it.\n0 = burns at once. Fire-resistant items (netherite) and items in #heat/immune_items never burn.",
+  "solarapocalypseplus.config.key.objectWarningTime": "Object Fire Warning (seconds)",
+  "solarapocalypseplus.config.key.objectWarningTime.tooltip": "Item frames, paintings, armor stands, boats and minecarts look on fire as soon as they enter the danger zone (no damage), and break after this many seconds in this stage, dropping themselves and their contents.\n0 = breaks at once. TNT minecarts catch fire and explode.",
+  "solarapocalypseplus.config.key.projectilesSpreadFire": "Burning Arrows Light Fires",
+  "solarapocalypseplus.config.key.projectilesSpreadFire.tooltip": "An arrow set on fire in the danger zone lights a fire where it sticks in a flammable block.\nFire spread follows the doFireTick game rule."
 }
