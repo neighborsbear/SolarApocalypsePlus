@@ -12,6 +12,15 @@
     "#minecraft:beds",
     "#minecraft:wooden_buttons",
     "#minecraft:candles",
-    "minecraft:honeycomb_block"
+    "minecraft:honeycomb_block",
+    "minecraft:torch",
+    "minecraft:wall_torch",
+    "minecraft:soul_torch",
+    "minecraft:soul_wall_torch",
+    "minecraft:redstone_torch",
+    "minecraft:redstone_wall_torch",
+    "minecraft:lever",
+    "minecraft:repeater",
+    "minecraft:comparator"
   ]
 }

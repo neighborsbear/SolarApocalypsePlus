@@ -287,5 +287,17 @@
   "solarapocalypseplus.config.key.objectWarningTime": "물건 불 표시 시간 (초)",
   "solarapocalypseplus.config.key.objectWarningTime.tooltip": "액자·그림·갑옷 거치대·보트·광산 카트는 위험 구역에 들어오자마자 불이 붙은 것처럼 보인다(피해 없음). 이 단계에서 이 시간(초)이 지나면 부서지며 자신과 내용물을 떨어뜨린다.\n0이면 바로 부서진다. TNT 광산 카트는 불이 붙어 터진다.",
   "solarapocalypseplus.config.key.projectilesSpreadFire": "불화살이 불을 놓음",
-  "solarapocalypseplus.config.key.projectilesSpreadFire.tooltip": "위험 구역에서 불이 붙은 화살이 불에 타는 블록에 박히면 그 자리에 불이 난다.\n불이 번지는 것은 게임룰 doFireTick을 따른다."
+  "solarapocalypseplus.config.key.projectilesSpreadFire.tooltip": "위험 구역에서 불이 붙은 화살이 불에 타는 블록에 박히면 그 자리에 불이 난다.\n불이 번지는 것은 게임룰 doFireTick을 따른다.",
+  "solarapocalypseplus.config.key.burnInSunChance": "하늘 아래 바로 타는 블록",
+  "solarapocalypseplus.config.key.burnInSunChance.tooltip": "#solarapocalypseplus:heat/burns_in_sun 태그 블록(레일, TNT, 횃불, 레버, 중계기, 비교기)이 하늘에 드러난 채(하늘빛 15) 검사에 걸리면 이 확률로 바로 탄다. 1 = 검사에 걸리자마자 탄다.\nTNT는 점화되어 터지고, 나머지는 그 자리가 불이 된다(불이 버틸 수 없으면 사라짐).\n낮에만, 비가 오지 않을 때, 시작 높이 이상에서. doFireTick 게임룰이 꺼져 있으면 타지 않는다.",
+  "solarapocalypseplus.config.key.recipeFlammable": "레시피로 가연성 찾기",
+  "solarapocalypseplus.config.key.recipeFlammable.tooltip": "제작대·석재 절단기 레시피에 탈 수 있는 재료(불에 타는 블록, 화로 연료, #heat/flammable)가 하나라도 들어간 블록도 표에 넣는다. 그 블록을 재료로 쓰는 레시피까지 따라간다. 다른 모드 레시피도 포함.\n제외: #heat/not_flammable, 네더 나무(#minecraft:non_flammable_wood), 내화 아이템. #solarapocalypseplus:heat/not_flammable_materials 재료(블레이즈 막대·가루, 용암 양동이)는 탈 수 있는 재료로 치지 않는다.",
+  "solarapocalypseplus.config.key.recipeMelting": "만든 블록 부서짐",
+  "solarapocalypseplus.config.key.recipeMelting.tooltip": "녹는 사슬 블록(돌 종류, 흑요석, 방해석, 점토, 벽돌 등)으로 만든 블록은 그 재료 블록과 같은 칸으로 보고, 같은 확률로 재료 블록이 다음에 될 블록으로 바뀐다(조약돌 계단·화로 → 마그마, 돌 계단 → 조약돌). 재료가 여러 가지면 가장 많이 들어간 것. 작은 블록은 사라진다.\n이끼 낀 계단·반 블록·담장 등은 이끼 낀 블록과 같은 확률로 이끼가 벗겨진다(이름에서 mossy_ 를 뺀 블록, 모양 유지).\n제외: 이미 사슬에 있는 블록, #solarapocalypseplus:heat/not_derived.",
+  "solarapocalypseplus.config.key.recipeMeltingEnabled": "켜기",
+  "solarapocalypseplus.config.key.recipeMeltingEnabled.tooltip": "레시피로 만든 블록이 재료와 함께 부서지고 녹는다.",
+  "solarapocalypseplus.config.key.smallShapeVolume": "작은 블록 기준 부피",
+  "solarapocalypseplus.config.key.smallShapeVolume.tooltip": "모양 부피가 이보다 작은 블록(꽉 찬 블록 = 1)은 다른 블록으로 바뀌지 않고 사라진다.\n버튼 약 0.01, 발판 0.05, 레일·중계기·비교기 0.125, 담장 기둥 0.25, 반 블록 0.5, 계단 0.75.",
+  "solarapocalypseplus.config.key.infestedChance": "벌레 먹은 블록 복원 확률",
+  "solarapocalypseplus.config.key.infestedChance.tooltip": "단계별로, 벌레 먹은 블록(돌·조약돌·석재 벽돌·심층암 등)이 최소 위치 정리 검사에 걸렸을 때(그 단계의 시작 높이 위) 원래 블록으로 바뀔 확률. 은좀벌레는 나오지 않는다. 그 뒤에는 원래 블록의 사슬대로 진행한다.\n새 청크는 블록마다 같은 확률을 적용한다. 0 = 이 단계에서 끔."
 }

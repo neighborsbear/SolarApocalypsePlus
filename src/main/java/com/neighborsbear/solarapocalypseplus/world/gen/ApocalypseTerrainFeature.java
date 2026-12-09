@@ -4,6 +4,7 @@ import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChain;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChains;
+import com.neighborsbear.solarapocalypseplus.world.blocks.DerivedBlock;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockSampler;
 import com.neighborsbear.solarapocalypseplus.world.blocks.SupportCheck;
 import com.neighborsbear.solarapocalypseplus.world.blocks.WaterEvaporation;
@@ -29,6 +30,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * 새 청크 생성의 마지막 장식 단계에서, 현재 단계에 맞게 사슬 블록을 앞당겨 둔다.
@@ -67,7 +69,10 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
             return false;
         }
         List<BlockChain> chains = BlockChains.chains();
-        boolean anyChange = water;
+        // 벌레 먹은 블록은 생성·로드 모두에서 블록마다 단계별 확률로 원래 블록으로 (시작 높이 위)
+        double infestedChance = BlockSampler.infestedChance(si);
+        boolean infested = infestedChance > 0 && minY < BlockSampler.OFF;
+        boolean anyChange = water || infested;
         // 이번 호출에서 바뀔 수 있는 사슬 (생성: 앞당김·최소 위치, 로드: 최소 위치만)
         boolean[] active = new boolean[chains.size()];
         for (int i = 0; i < chains.size(); i++) {
@@ -97,7 +102,9 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
             // 바뀔 수 있는 사슬 블록(과 증발할 물)이 하나도 없는 구간은 통째로 건너뛴다.
             // 돌처럼 흔한 사슬 블록이 있어도 이번에 바뀌지 않는 사슬이면 훑지 않는다.
             if (!section.maybeHas(state -> isActive(BlockChains.lookup(state), active)
-                    || (water && WaterEvaporation.dried(state) != null))) {
+                    || (water && WaterEvaporation.dried(state) != null)
+                    || (withChunkAdvance && BlockChains.derived(state) != null)
+                    || (infested && BlockSampler.infestedHost(state) != null))) {
                 continue;
             }
             for (int y = 0; y < 16; y++) {
@@ -120,6 +127,17 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                                     write(chunk, above, Blocks.AIR.defaultBlockState());
                                 }
                                 WaterEvaporation.scheduleDryOut(tickLevel, chunk, pos.immutable());
+                                changed = true;
+                            } else if (infested && worldY >= minY && BlockSampler.infestedHost(state) != null) {
+                                // 월드 생성 스레드에서도 안전한 난수
+                                if (ThreadLocalRandom.current().nextDouble() < infestedChance) {
+                                    pos.set(minX + x, worldY, minZ + z);
+                                    write(chunk, pos, BlockSampler.infestedHost(state));
+                                    changed = true;
+                                }
+                            } else if (withChunkAdvance && worldY >= minY
+                                    && advanceDerived(chunk, state, si, active, skyOnly, minX, minZ, x, worldY, z,
+                                    pos, near)) {
                                 changed = true;
                             }
                             continue;
@@ -225,6 +243,59 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
         }
         levelChunk.setUnsaved(true);
         levelChunk.getLevel().getChunkSource().getLightEngine().checkBlock(pos.immutable());
+    }
+
+    /**
+     * 레시피로 만든 블록: 재료 블록과 같은 사슬 칸으로 보고, 재료 사슬의 앞당김 칸 수만큼 진행한다.
+     * 녹는 사슬(EXPOSED)은 공기·용암에 닿은 것만, 재료가 그 칸에서 될 블록으로 (작은 블록은 공기).
+     * 이끼 사슬(TOP)은 짝 블록(mossy_ 를 뺀 것)으로, 방향 등 상태는 유지.
+     * 블록 엔티티가 있는 블록(화로 등)은 생성·로드 중에 직접 바꾸면 블록 엔티티가 남을 수 있어 건너뛴다 (나중에 틱 검사로 바뀜).
+     */
+    private static boolean advanceDerived(ChunkAccess chunk, BlockState state, int si, boolean[] active,
+                                          boolean skyOnly, int minX, int minZ, int x, int worldY, int z,
+                                          BlockPos.MutableBlockPos pos, BlockPos.MutableBlockPos near) {
+        DerivedBlock derived = BlockChains.derived(state);
+        if (derived == null || state.hasBlockEntity()) {
+            return false;
+        }
+        int code = BlockChains.lookup(derived.material().defaultBlockState());
+        if (!isActive(code, active)) {
+            return false;
+        }
+        BlockChain chain = BlockChains.chains().get(code >> 8);
+        int current = code & 0xFF;
+        int by = chain.chunkAdvance()[si];
+        int target = Math.min(BlockChains.limit(chain), current + by);
+        if (by <= 0 || target <= current) {
+            return false;
+        }
+        BlockState result;
+        if (derived.counterpart() != null) {
+            if (chain.mode() != ChainMode.TOP) {
+                return false;
+            }
+            result = BlockSampler.withSameProperties(state, derived.counterpart());
+        } else {
+            if (chain.mode() != ChainMode.EXPOSED || !exposedInChunk(chunk, minX, minZ, x, worldY, z, skyOnly, near)) {
+                return false;
+            }
+            if (derived.small()) {
+                result = Blocks.AIR.defaultBlockState();
+            } else {
+                if (chain.meltAt() > 0 && target >= chain.meltAt()) {
+                    target = BlockChains.capForFlow(chain, target,
+                            lavaCouldFlowInChunk(chunk, minX, minZ, x, worldY, z, near));
+                }
+                if (target <= current) {
+                    return false;
+                }
+                result = chain.results()[target];
+            }
+        }
+        pos.set(minX + x, worldY, minZ + z);
+        write(chunk, pos, result);
+        SupportCheck.changed(chunk, pos, false);
+        return true;
     }
 
     /** 사슬 코드가 이번 호출에서 바뀔 수 있는 사슬인가. */

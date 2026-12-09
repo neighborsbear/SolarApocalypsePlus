@@ -23,9 +23,11 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.InfestedBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -40,6 +42,7 @@ import java.util.List;
  * 1) 지표 검사: 무작위 열의 맨 위 블록을 확률로 한두 칸 전진
  *    (SURFACE 사슬은 나뭇잎을 무시한 맨 위, TOP 사슬은 잎·풀까지 포함한 맨 위)
  *    같은 열의 진짜 맨 위 블록이 불에 탈 수 있으면(canIgnite) 낮·비 아님일 때 단계별 확률로 옆 빈칸에 불을 놓는다
+ *    그 블록이 #heat/burns_in_sun(레일·TNT·횃불 등)이고 하늘이 보이면 burnInSunChance 로 바로 탄다
  * 2) 노출 검사: 구간 곳곳을 검사해, 하늘빛이 드는 공기에 닿은 TOP 사슬 블록(잎·식물 옆면 등)을 확률로 진행.
  *    불에 탈 수 있는 블록(집 벽·처마 등)이면 1) 과 같은 확률로 그 공기 칸에 불을 놓는다
  * 3) 최소 위치 정리: 구간 곳곳을 검사해 최소 위치보다 뒤에 있는 블록을 즉시 올림
@@ -54,6 +57,11 @@ public final class BlockSampler {
     public static final int[] DEFAULT_MIN_Y = {OFF, 63, 63, 8, -16, -16, -56};
     /** 하늘 아래 발화 확률 기본값: 유예, 1, 2, 3, 4, 라스트, 종말 */
     public static final double[] DEFAULT_SKY_IGNITION = {0, 0, 0, 0.005, 0.02, 0.1, 0.2};
+    /** 하늘에 드러난 채 검사에 걸리면 바로 타는 블록 기본 확률: 유예, 1, 2, 3, 4, 라스트, 종말 */
+    public static final double[] DEFAULT_BURN_IN_SUN = {0, 0, 0, 1, 1, 1, 1};
+    /** 하늘에 드러나면 바로 타는 블록 (레일, TNT, 횃불, 레버 등) */
+    public static final TagKey<Block> BURNS_IN_SUN = TagKey.create(Registries.BLOCK,
+            SolarApocalypsePlus.id("heat/burns_in_sun"));
     /** 하늘 아래에서 불이 붙는 블록 */
     public static final TagKey<Block> IGNITES = TagKey.create(Registries.BLOCK, SolarApocalypsePlus.id("heat/ignites"));
     /** 불에 타더라도 하늘 아래 발화에서 빼는 블록 */
@@ -70,11 +78,15 @@ public final class BlockSampler {
     private static volatile double speedMultiplier = 1.0;
     private static volatile int[] minY = DEFAULT_MIN_Y.clone();
     private static volatile double[] skyIgnition = DEFAULT_SKY_IGNITION.clone();
+    private static volatile double[] burnInSun = DEFAULT_BURN_IN_SUN.clone();
     private static volatile int exposedSamplesPerSection = 2;
     private static volatile int exposedMinSkyLight = 10;
     private static volatile int transitionTicks = 600;
     private static volatile double transitionStartRatio = 0.1;
     private static volatile long maxNanosPerTick = 15_000_000L;
+    /** 벌레 먹은 블록이 검사에 걸렸을 때 원래 블록으로 돌아갈 확률 기본값: 유예, 1, 2, 3, 4, 라스트, 종말 */
+    public static final double[] DEFAULT_INFESTED_CHANCE = {0, 0, 1, 1, 1, 1, 1};
+    private static volatile double[] infestedChance = DEFAULT_INFESTED_CHANCE.clone();
 
     /** 이번 틱 작업을 멈출 시각 (System.nanoTime). 서버 스레드 전용. */
     private static long deadline = Long.MAX_VALUE;
@@ -88,8 +100,10 @@ public final class BlockSampler {
     }
 
     public static void configure(boolean isEnabled, int chunkRadius, int floorSamples, double speed, int[] stageMinY,
-                                 double[] stageSkyIgnition, int exposedSamples, int exposedSkyLight) {
+                                 double[] stageSkyIgnition, double[] stageBurnInSun, int exposedSamples,
+                                 int exposedSkyLight) {
         skyIgnition = stageSkyIgnition.clone();
+        burnInSun = stageBurnInSun.clone();
         exposedSamplesPerSection = exposedSamples;
         exposedMinSkyLight = exposedSkyLight;
         enabled = isEnabled;
@@ -108,6 +122,24 @@ public final class BlockSampler {
     /** 틱당 시간 예산(밀리초). 0 = 끔. */
     public static void configureTimeBudget(int millis) {
         maxNanosPerTick = millis * 1_000_000L;
+    }
+
+    /** 단계별: 벌레 먹은 블록이 검사에 걸렸을 때 원래 블록으로 돌아갈 확률 (단계별 시작 높이 위). */
+    public static void configureInfested(double[] stageChance) {
+        infestedChance = stageChance.clone();
+    }
+
+    /** 이 단계에서 벌레 먹은 블록이 원래 블록으로 돌아갈 확률. 어느 스레드에서도 호출 가능. */
+    public static double infestedChance(int stage) {
+        return infestedChance[stage];
+    }
+
+    /**
+     * 벌레 먹은 블록이면 원래 블록(상태 유지), 아니면 null. 바꿔 끼우는 것이라 은좀벌레는 나오지 않는다.
+     * 어느 스레드에서도 호출 가능 (새 청크 처리에서도 쓴다).
+     */
+    public static BlockState infestedHost(BlockState state) {
+        return state.getBlock() instanceof InfestedBlock infested ? infested.hostStateByInfested(state) : null;
     }
 
     /** 이번 틱의 시간 예산을 다 썼는가. */
@@ -177,8 +209,9 @@ public final class BlockSampler {
             anyFloor |= chain.floor()[stage] > 0;
         }
         int columns = Math.max(surfaceColumns, topColumns);
-        double ignition = skyIgnition[stage] > 0 && level.isDay()
-                && level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK) ? skyIgnition[stage] : 0;
+        boolean fireAllowed = level.isDay() && level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK);
+        double ignition = fireAllowed ? skyIgnition[stage] : 0;
+        double burn = fireAllowed ? burnInSun[stage] : 0;
         // 물 증발: 자체 열 수로 검사하고, 즉시 단계면 최소 위치 정리에서도 물을 지운다. 둘 다 틱당 한도를 함께 쓴다.
         int waterFloorY = WaterEvaporation.floorLowestY(stage);
         boolean waterAny = (WaterEvaporation.anyChance(stage) && speedMultiplier > 0) || waterFloorY < OFF;
@@ -204,8 +237,9 @@ public final class BlockSampler {
         SupportCheck.process(level);
         // 이벤트로 모아 둔, 새로 흘러 놓인 물을 먼저 처리한다 (흐르는 물 즉시 증발)
         WaterEvaporation.processPending(level, stage);
-        int floorSamples = anyFloor || waterFloorY < OFF ? floorSamplesPerSection : 0;
-        int exposedSamples = anyExposed || ignition > 0 ? exposedSamplesPerSection : 0;
+        int floorSamples = anyFloor || waterFloorY < OFF || (infestedChance[stage] > 0 && stageMinY < OFF)
+                ? floorSamplesPerSection : 0;
+        int exposedSamples = anyExposed || ignition > 0 || burn > 0 ? exposedSamplesPerSection : 0;
         if (columns == 0 && floorSamples == 0 && exposedSamples == 0 && waterColumns == 0 && meltSamples == 0) {
             return;
         }
@@ -238,9 +272,10 @@ public final class BlockSampler {
                     // 완충 구간에는 검사 수에 비율을 곱한다 (청크마다 확률 반올림)
                     int surfaceNow = scaled(surfaceColumns, ratio, random);
                     int topNow = scaled(topColumns, ratio, random);
-                    if (surfaceNow > 0 || topNow > 0) {
+                    // 바로 타는 블록은 맨 위 블록 검사로 주로 잡으므로 사슬 열이 0이어도 돌린다
+                    if (surfaceNow > 0 || topNow > 0 || burn > 0) {
                         sampleSurface(level, chunk, random, chains, stage, stageMinY, surfaceNow, topNow,
-                                speed, ignition);
+                                speed, ignition, burn);
                     }
                     int waterNow = scaled(waterColumns, ratio, random);
                     if (waterNow > 0 && WaterEvaporation.hasBudget()) {
@@ -249,7 +284,7 @@ public final class BlockSampler {
                     int exposedNow = scaled(exposedSamples, ratio, random);
                     if (exposedNow > 0) {
                         sampleExposed(level, chunk, random, chains, stage, Math.max(stageMinY, skyMinY(chunk)),
-                                exposedNow, speed, ignition);
+                                exposedNow, speed, ignition, burn);
                     }
                     int meltNow = scaled(meltSamples, ratio, random);
                     if (meltNow > 0) {
@@ -273,10 +308,11 @@ public final class BlockSampler {
      */
     private static void sampleSurface(ServerLevel level, LevelChunk chunk, RandomSource random,
                                       List<BlockChain> chains, int stage, int stageMinY,
-                                      int surfaceColumns, int topColumns, double speed, double ignition) {
+                                      int surfaceColumns, int topColumns, double speed, double ignition,
+                                      double burn) {
         int minX = chunk.getPos().getMinBlockX();
         int minZ = chunk.getPos().getMinBlockZ();
-        int columns = Math.max(surfaceColumns, topColumns);
+        int columns = Math.max(Math.max(surfaceColumns, topColumns), burn > 0 ? 1 : 0);
         for (int k = 0; k < columns; k++) {
             int x = random.nextInt(16);
             int z = random.nextInt(16);
@@ -286,7 +322,7 @@ public final class BlockSampler {
                 sampleAt(level, chunk, random, chains, stage, stageMinY, speed, k, ChainMode.SURFACE,
                         new BlockPos(minX + x, surfaceY, minZ + z), false);
             }
-            if (k < topColumns || ignition > 0) {
+            if (k < topColumns || ignition > 0 || burn > 0) {
                 int topY = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
                 BlockPos top = new BlockPos(minX + x, topY, minZ + z);
                 // 높이가 같아도 검사한다: 눈 블록·얼음처럼 단단한 TOP 블록은 SURFACE 높이와 같다.
@@ -298,6 +334,10 @@ public final class BlockSampler {
                         sampleAt(level, chunk, random, chains, stage, stageMinY, speed, k, ChainMode.TOP, underWater,
                                 true);
                     }
+                }
+                if (burn > 0 && top.getY() >= stageMinY && top.getY() >= level.getMinBuildHeight()
+                        && burnInSun(level, top, chunk.getBlockState(top), burn, random)) {
+                    continue;
                 }
                 if (ignition > 0) {
                     ignite(level, chunk, random, stageMinY, ignition * speed, top);
@@ -312,7 +352,7 @@ public final class BlockSampler {
      */
     private static void sampleExposed(ServerLevel level, LevelChunk chunk, RandomSource random,
                                       List<BlockChain> chains, int stage, int stageMinY, int samples, double speed,
-                                      double ignition) {
+                                      double ignition, double burn) {
         LevelChunkSection[] sections = chunk.getSections();
         int minX = chunk.getPos().getMinBlockX();
         int minZ = chunk.getPos().getMinBlockZ();
@@ -339,6 +379,10 @@ public final class BlockSampler {
                 if (state.isAir()) {
                     continue;
                 }
+                if (burn > 0 && state.is(BURNS_IN_SUN)
+                        && burnInSun(level, new BlockPos(minX + x, baseY + y, minZ + z), state, burn, random)) {
+                    continue;
+                }
                 // 불에 탈 수 있는 블록이 하늘빛 드는 공기에 닿아 있으면 확률로 그 칸에 불 (사슬 블록이 아니어도)
                 if (ignition > 0 && random.nextDouble() < ignition * speed) {
                     BlockPos pos = new BlockPos(minX + x, baseY + y, minZ + z);
@@ -358,8 +402,17 @@ public final class BlockSampler {
                     continue;
                 }
                 int code = BlockChains.lookup(state);
+                DerivedBlock derived = null;
                 if (code == BlockChains.NONE) {
-                    continue;
+                    // 이끼 낀 계단·반 블록·담장 등: 재료(이끼 낀 블록)와 같은 확률로 이끼가 벗겨진다
+                    derived = BlockChains.derived(state);
+                    if (derived == null || derived.counterpart() == null) {
+                        continue;
+                    }
+                    code = BlockChains.lookup(derived.material().defaultBlockState());
+                    if (code == BlockChains.NONE) {
+                        continue;
+                    }
                 }
                 BlockChain chain = chains.get(code >> 8);
                 if (chain.mode() != ChainMode.TOP) {
@@ -387,7 +440,11 @@ public final class BlockSampler {
                 int next = ChainProgress.next(current, BlockChains.limit(chain), chain.step()[stage],
                         chain.jump()[stage], chain.floor()[stage], speed * factor, random.nextDouble());
                 if (next != current) {
-                    advance(level, pos, state, chain, next);
+                    if (derived != null) {
+                        level.setBlock(pos, withSameProperties(state, derived.counterpart()), Block.UPDATE_ALL);
+                    } else {
+                        advance(level, pos, state, chain, next);
+                    }
                 }
             }
         }
@@ -402,6 +459,30 @@ public final class BlockSampler {
             return false;
         }
         return state.is(IGNITES) || state.ignitedByLava() || state.isFlammable(level, pos, Direction.UP);
+    }
+
+    /**
+     * #heat/burns_in_sun 블록이 하늘에 드러나 있으면(하늘빛 15, 빛을 막는 블록은 위 칸) 확률로 바로 태운다. 비가 오면 타지 않는다.
+     * TNT 는 바닐라 불처럼 점화되어 터지고(onCaughtFire), 그 자리는 불이 버틸 수 있으면 불, 아니면 공기가 된다.
+     * 탔으면 true.
+     */
+    private static boolean burnInSun(ServerLevel level, BlockPos pos, BlockState state, double chance,
+                                     RandomSource random) {
+        if (!state.is(BURNS_IN_SUN) || !state.getFluidState().isEmpty() || random.nextDouble() >= chance) {
+            return false;
+        }
+        // 빛을 막는 블록(TNT)은 자기 칸의 하늘빛이 0 이라 바로 위 칸으로 판정한다
+        BlockPos sky = state.canOcclude() ? pos.above() : pos;
+        if (!level.canSeeSky(sky) || level.isRainingAt(sky)) {
+            return false;
+        }
+        state.onCaughtFire(level, pos, Direction.UP, null);
+        level.removeBlock(pos, false);
+        BlockState fire = BaseFireBlock.getState(level, pos);
+        if (fire.canSurvive(level, pos)) {
+            level.setBlockAndUpdate(pos, fire);
+        }
+        return true;
     }
 
     /** 비가 오지 않고 불이 버틸 수 있으면 불을 놓는다. */
@@ -524,8 +605,17 @@ public final class BlockSampler {
                 }
                 BlockState state = section.getBlockState(x, y, z);
                 int code = BlockChains.lookup(state);
+                DerivedBlock derived = null;
                 if (code == BlockChains.NONE) {
-                    continue;
+                    // 레시피로 만든 블록(화로·돌 계단 등)은 재료 블록과 같은 칸으로 본다
+                    derived = BlockChains.derived(state);
+                    if (derived == null) {
+                        continue;
+                    }
+                    code = BlockChains.lookup(derived.material().defaultBlockState());
+                    if (code == BlockChains.NONE) {
+                        continue;
+                    }
                 }
                 BlockChain chain = chains.get(code >> 8);
                 if (chain.mode() != ChainMode.EXPOSED || k >= chain.columns()[stage]) {
@@ -570,6 +660,13 @@ public final class BlockSampler {
                 }
                 int next = ChainProgress.next(current, limit, chain.step()[stage], chain.jump()[stage],
                         chain.floor()[stage], chance, random.nextDouble());
+                if (derived != null && derived.small()) {
+                    // 작은 블록(버튼·발판)은 재료 블록이 진행할 때 사라진다
+                    if (next > current) {
+                        place(level, pos, state, Blocks.AIR.defaultBlockState());
+                    }
+                    continue;
+                }
                 if (chain.meltAt() > 0 && next >= chain.meltAt()) {
                     next = BlockChains.capForFlow(chain, next, lavaCouldFlow(level, pos));
                 }
@@ -605,6 +702,21 @@ public final class BlockSampler {
             }
         }
         return false;
+    }
+
+    /** to 블록의 기본 상태에 from 의 같은 상태 값(방향·위아래·물 잠김 등)을 옮긴다. 어느 스레드에서도 호출 가능. */
+    public static BlockState withSameProperties(BlockState from, Block to) {
+        BlockState out = to.defaultBlockState();
+        for (Property<?> property : from.getProperties()) {
+            if (out.hasProperty(property)) {
+                out = copy(from, out, property);
+            }
+        }
+        return out;
+    }
+
+    private static <T extends Comparable<T>> BlockState copy(BlockState from, BlockState to, Property<T> property) {
+        return to.setValue(property, from.getValue(property));
     }
 
     /** 사슬의 target 위치로 바꾼다. dropItems 사슬이 마지막 위치로 가면 아이템을 떨어뜨리며 부순다. */
@@ -672,6 +784,29 @@ public final class BlockSampler {
                     if (baseY + y >= waterMinY) {
                         WaterEvaporation.floorCheck(level, chunk, new BlockPos(minX + x, baseY + y, minZ + z), state,
                                 stage);
+                    }
+                    if (baseY + y < stageMinY) {
+                        continue;
+                    }
+                    // 벌레 먹은 블록: 단계별 확률로 원래 블록으로 (이후 그 블록의 사슬이 이어 간다)
+                    BlockState host = infestedHost(state);
+                    if (host != null) {
+                        if (random.nextDouble() < infestedChance[stage]) {
+                            level.setBlock(new BlockPos(minX + x, baseY + y, minZ + z), host, Block.UPDATE_ALL);
+                        }
+                        continue;
+                    }
+                    // 이끼 낀 계단 등: 재료(이끼 낀 블록)의 최소 위치를 넘었으면 바로 이끼를 벗긴다
+                    DerivedBlock derived = BlockChains.derived(state);
+                    if (derived != null && derived.counterpart() != null) {
+                        int materialCode = BlockChains.lookup(derived.material().defaultBlockState());
+                        if (materialCode != BlockChains.NONE) {
+                            BlockChain chain = chains.get(materialCode >> 8);
+                            if ((materialCode & 0xFF) < Math.min(chain.floor()[stage], BlockChains.limit(chain))) {
+                                level.setBlock(new BlockPos(minX + x, baseY + y, minZ + z),
+                                        withSameProperties(state, derived.counterpart()), Block.UPDATE_ALL);
+                            }
+                        }
                     }
                     continue;
                 }

@@ -2,6 +2,7 @@ package com.neighborsbear.solarapocalypseplus.world.blocks;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.FluidTags;
@@ -10,6 +11,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 현재 적용 중인 블록 사슬과, 블록 종류별 '어느 사슬의 몇 번 위치인가' 표.
@@ -22,6 +24,8 @@ public final class BlockChains {
 
     private static volatile List<BlockChain> chains = List.of();
     private static volatile Reference2IntOpenHashMap<Block> table = emptyTable();
+    /** 레시피로 녹는 사슬 블록에서 만든 블록 표 (RecipeScan 이 서버 스레드에서 만들고, 이후 읽기만 한다) */
+    private static volatile Reference2ObjectOpenHashMap<Block, DerivedBlock> derived = new Reference2ObjectOpenHashMap<>();
     private static volatile boolean rockMelting = true;
     private static volatile boolean[] meltSkyOnly = {true, true, true, true, true, false, false};
     public static final double[] DEFAULT_MELT_NEIGHBOR_BONUS = {1, 1, 1, 1, 1, 3, 3};
@@ -98,6 +102,16 @@ public final class BlockChains {
             }
         }
         table = next;
+    }
+
+    /** 레시피로 만든 블록 표를 바꾼다. */
+    public static void configureDerived(Map<Block, DerivedBlock> map) {
+        derived = new Reference2ObjectOpenHashMap<>(map);
+    }
+
+    /** 레시피로 녹는 사슬 블록에서 만든 블록이면 그 정보, 아니면 null. 어느 스레드에서도 호출 가능. */
+    public static DerivedBlock derived(BlockState state) {
+        return derived.get(state.getBlock());
     }
 
     /** (사슬 index << 8) | 위치, 또는 NONE. 어느 스레드에서도 호출 가능. */

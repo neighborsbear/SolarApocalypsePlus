@@ -287,5 +287,17 @@
   "solarapocalypseplus.config.key.objectWarningTime": "Object Fire Warning (seconds)",
   "solarapocalypseplus.config.key.objectWarningTime.tooltip": "Item frames, paintings, armor stands, boats and minecarts look on fire as soon as they enter the danger zone (no damage), and break after this many seconds in this stage, dropping themselves and their contents.\n0 = breaks at once. TNT minecarts catch fire and explode.",
   "solarapocalypseplus.config.key.projectilesSpreadFire": "Burning Arrows Light Fires",
-  "solarapocalypseplus.config.key.projectilesSpreadFire.tooltip": "An arrow set on fire in the danger zone lights a fire where it sticks in a flammable block.\nFire spread follows the doFireTick game rule."
+  "solarapocalypseplus.config.key.projectilesSpreadFire.tooltip": "An arrow set on fire in the danger zone lights a fire where it sticks in a flammable block.\nFire spread follows the doFireTick game rule.",
+  "solarapocalypseplus.config.key.burnInSunChance": "Burn Under Open Sky",
+  "solarapocalypseplus.config.key.burnInSunChance.tooltip": "Chance that a block in #solarapocalypseplus:heat/burns_in_sun (rails, TNT, torches, levers, repeaters, comparators) burns when a check finds it under open sky (sky light 15). 1 = burns as soon as it is checked.\nTNT is lit and explodes; other blocks turn into fire (or vanish if fire cannot stay there).\nDaytime only, not in rain, at or above the start height. Nothing burns when the doFireTick game rule is off.",
+  "solarapocalypseplus.config.key.recipeFlammable": "Flammable From Recipes",
+  "solarapocalypseplus.config.key.recipeFlammable.tooltip": "Also add blocks whose crafting or stonecutting recipe has a burnable ingredient (burnable block, furnace fuel, #heat/flammable), following recipes that use those blocks in turn. Recipes of other mods too.\nNot: #heat/not_flammable, nether wood (#minecraft:non_flammable_wood), fire-resistant items. Ingredients in #solarapocalypseplus:heat/not_flammable_materials (blaze rods and powder, lava buckets) do not count.",
+  "solarapocalypseplus.config.key.recipeMelting": "Crafted Blocks Break",
+  "solarapocalypseplus.config.key.recipeMelting.tooltip": "Blocks made from a melting chain block (stone kinds, obsidian, calcite, clay, bricks...) count as that block's chain step and turn, with the same chance, into what that block would become (cobblestone stairs and furnaces -> magma, stone stairs -> cobblestone). When several, the ingredient used most. Small blocks vanish.\nMossy stairs, slabs, walls and the like lose their moss like the mossy block (into the block named without mossy_, shape kept).\nNot: blocks already in a chain, #solarapocalypseplus:heat/not_derived.",
+  "solarapocalypseplus.config.key.recipeMeltingEnabled": "Enabled",
+  "solarapocalypseplus.config.key.recipeMeltingEnabled.tooltip": "Crafted blocks break and melt with their material.",
+  "solarapocalypseplus.config.key.smallShapeVolume": "Small Block Volume",
+  "solarapocalypseplus.config.key.smallShapeVolume.tooltip": "Blocks whose shape is smaller than this (full block = 1) vanish instead of turning into another block.\nButtons about 0.01, pressure plates 0.05, rails, repeaters and comparators 0.125, wall posts 0.25, slabs 0.5, stairs 0.75.",
+  "solarapocalypseplus.config.key.infestedChance": "Infested Blocks Clear Chance",
+  "solarapocalypseplus.config.key.infestedChance.tooltip": "Chance per stage that an infested block (stone, cobblestone, stone bricks, deepslate...) turns back into its normal block when a minimum-position check finds it at or above the stage's start height, without a silverfish. Then that block's chain takes over.\nNew chunks apply the same chance to each block. 0 = off in that stage."
 }

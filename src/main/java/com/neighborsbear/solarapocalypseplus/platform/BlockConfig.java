@@ -37,9 +37,14 @@ public final class BlockConfig {
     public final ForgeConfigSpec.BooleanValue rockMelting;
     public final ForgeConfigSpec.IntValue extraIgniteOdds;
     public final ForgeConfigSpec.IntValue extraBurnOdds;
+    public final ForgeConfigSpec.BooleanValue recipeFlammable;
+    public final ForgeConfigSpec.BooleanValue recipeMelting;
+    public final ForgeConfigSpec.DoubleValue smallShapeVolume;
     public final ForgeConfigSpec.BooleanValue[] meltSkyOnly = new ForgeConfigSpec.BooleanValue[STAGES];
     public final ForgeConfigSpec.DoubleValue[] meltNeighborBonus = new ForgeConfigSpec.DoubleValue[STAGES];
     public final ForgeConfigSpec.DoubleValue[] skyIgnition = new ForgeConfigSpec.DoubleValue[STAGES];
+    public final ForgeConfigSpec.DoubleValue[] burnInSunChance = new ForgeConfigSpec.DoubleValue[STAGES];
+    public final ForgeConfigSpec.DoubleValue[] infestedChance = new ForgeConfigSpec.DoubleValue[STAGES];
     public final ForgeConfigSpec.DoubleValue[] witheredLeavesIgnition = new ForgeConfigSpec.DoubleValue[STAGES];
     public final ForgeConfigSpec.IntValue witheredLeavesBurnTime;
     /** [크기 1, 3, 5][단계] 증발 확률 */
@@ -106,6 +111,29 @@ public final class BlockConfig {
         extraBurnOdds = builder
                 .comment("How fast fire burns the block away (vanilla planks: 20). 0 = never.")
                 .defineInRange("burnOdds", FlammableBlocks.DEFAULT_BURN_ODDS, 0, 300);
+        recipeFlammable = builder
+                .comment("Also add blocks whose crafting or stonecutting recipe has a burnable ingredient (burnable block,",
+                        "furnace fuel, #heat/flammable), following recipes that use those blocks in turn. Recipes of other mods too.",
+                        "Not: #heat/not_flammable, #minecraft:non_flammable_wood, fire-resistant items.",
+                        "Ingredients in #solarapocalypseplus:heat/not_flammable_materials (blaze rods, lava buckets) do not count.")
+                .define("recipeFlammable", true);
+        builder.pop();
+
+        builder.comment("Blocks crafted or stonecut from a melting chain block (stone kinds, obsidian, calcite, clay, bricks...)",
+                "count as that block's chain step and turn, with the same chance, into what that block would become",
+                "(cobblestone stairs, furnace -> magma; stone stairs -> cobblestone). When several, the ingredient used most.",
+                "Small blocks vanish instead. Mossy stairs, slabs, walls... lose their moss like the mossy block",
+                "(into the block named without mossy_, shape kept).",
+                "Not: blocks already in a chain, #solarapocalypseplus:heat/not_derived.");
+        builder.push("recipeMelting");
+        recipeMelting = builder
+                .comment("Crafted blocks break and melt with their material.")
+                .define("recipeMeltingEnabled", true);
+        smallShapeVolume = builder
+                .comment("Blocks whose shape is smaller than this (full block = 1) vanish instead of turning into",
+                        "another block: buttons about 0.01, pressure plates 0.05, rails, repeaters and comparators 0.125,",
+                        "wall posts 0.25, slabs 0.5, stairs 0.75.")
+                .defineInRange("smallShapeVolume", RecipeScan.DEFAULT_SMALL_SHAPE_VOLUME, 0.0, 1.0);
         builder.pop();
 
         rockMelting = builder
@@ -137,7 +165,17 @@ public final class BlockConfig {
         }
         builder.pop();
 
-        builder.comment("Chance per checked column that the topmost block, if it can burn (vanilla fire table, Forge isFlammable,",
+        builder.comment("Chance per stage that an infested block (silverfish stone, bricks, deepslate...) turns back into its",
+                "normal block when a minimum-position check finds it at or above minY of the stage, without a silverfish.",
+                "Then the usual chains take over. New chunks apply the same chance to each block. 0 = off in that stage.");
+        builder.push("infestedChance");
+        for (Stage stage : Stage.values()) {
+            int i = stage.ordinal();
+            infestedChance[i] = builder.defineInRange(stage.id(), BlockSampler.DEFAULT_INFESTED_CHANCE[i], 0.0, 1.0);
+        }
+        builder.pop();
+
+        builder.comment("Chance per checked column that the topmost block, if it can burn (vanilla fire table, Forge isFlammable",
                 "or #solarapocalypseplus:heat/ignites; not #solarapocalypseplus:heat/no_ignition), sets fire to an empty block",
                 "next to it (above, side or below). Daytime only, not in rain, at or above minY.",
                 "Uses the same random columns as the chains (max of SURFACE/TOP columns). The same chance applies to burnable",
@@ -147,6 +185,17 @@ public final class BlockConfig {
         for (Stage stage : Stage.values()) {
             int i = stage.ordinal();
             skyIgnition[i] = builder.defineInRange(stage.id(), BlockSampler.DEFAULT_SKY_IGNITION[i], 0.0, 1.0);
+        }
+        builder.pop();
+
+        builder.comment("Chance that a block in #solarapocalypseplus:heat/burns_in_sun (rails, TNT, torches, levers...)",
+                "burns when a check finds it under open sky (sky light 15), per stage. 1 = burns as soon as it is checked.",
+                "TNT is lit and explodes; other blocks turn into fire (or vanish if fire cannot stay there).",
+                "Daytime only, not in rain, at or above minY, not when doFireTick is off.");
+        builder.push("burnInSunChance");
+        for (Stage stage : Stage.values()) {
+            int i = stage.ordinal();
+            burnInSunChance[i] = builder.defineInRange(stage.id(), BlockSampler.DEFAULT_BURN_IN_SUN[i], 0.0, 1.0);
         }
         builder.pop();
 
@@ -297,15 +346,22 @@ public final class BlockConfig {
         }
         double[] sky = new double[STAGES];
         double[] leaves = new double[STAGES];
+        double[] burnInSun = new double[STAGES];
         for (int i = 0; i < STAGES; i++) {
             sky[i] = skyIgnition[i].get();
+            burnInSun[i] = burnInSunChance[i].get();
             leaves[i] = witheredLeavesIgnition[i].get();
         }
         BlockSampler.configure(enabled.get(), radius.get(), floorSamplesPerSection.get(), speedMultiplier.get(),
-                stageMinY, sky, exposedSamplesPerSection.get(), exposedMinSkyLight.get());
+                stageMinY, sky, burnInSun, exposedSamplesPerSection.get(), exposedMinSkyLight.get());
         WitheredLeavesBlock.configure(leaves, witheredLeavesBurnTime.get());
         BlockSampler.configureTransition(transitionSeconds.get(), transitionStartRatio.get());
         BlockSampler.configureTimeBudget(maxMillisPerTick.get());
+        double[] infested = new double[STAGES];
+        for (int i = 0; i < STAGES; i++) {
+            infested[i] = infestedChance[i].get();
+        }
+        BlockSampler.configureInfested(infested);
         boolean[] skyOnly = new boolean[STAGES];
         for (int i = 0; i < STAGES; i++) {
             skyOnly[i] = meltSkyOnly[i].get();
@@ -317,6 +373,7 @@ public final class BlockConfig {
         }
         BlockChains.configureNeighborBonus(bonus);
         FlammableBlocks.configure(extraIgniteOdds.get(), extraBurnOdds.get());
+        RecipeScan.configure(recipeFlammable.get(), recipeMelting.get(), smallShapeVolume.get());
 
         double[][] evaporation = new double[WaterEvaporation.CLUMPS.length][STAGES];
         int[] waterCols = new int[STAGES];

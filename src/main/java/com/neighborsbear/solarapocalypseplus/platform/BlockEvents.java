@@ -16,6 +16,8 @@ import net.minecraftforge.event.level.ChunkEvent;
 import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.furnace.FurnaceFuelBurnTimeEvent;
+import net.minecraftforge.event.server.ServerAboutToStartEvent;
+import net.minecraftforge.server.ServerLifecycleHooks;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -29,6 +31,7 @@ public final class BlockEvents {
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level) {
+            RecipeScan.applyIfDirty(level.getServer());
             FlammableBlocks.applyIfDirty();
             BlockSampler.tick(level);
         }
@@ -78,7 +81,20 @@ public final class BlockEvents {
         BlockChains.rebuild();
         // 불 번짐 표는 서버 틱에서 읽히므로 서버 쪽 로드에서만 적용한다
         if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD) {
-            FlammableBlocks.apply();
+            // /reload: 새 레시피가 먼저 들어온 뒤 이 이벤트가 온다 (1.20.1 MinecraftServer 확인).
+            // 서버 시작 때는 아직 서버가 없어 표만 적용하고, 레시피는 onServerAboutToStart 에서 읽는다.
+            var server = ServerLifecycleHooks.getCurrentServer();
+            if (server != null) {
+                RecipeScan.scan(server);
+            } else {
+                FlammableBlocks.apply();
+            }
         }
+    }
+
+    /** 레시피를 읽어 가연성과 부서지는 블록 표를 만든다 (서버 설정을 읽은 뒤, 월드를 불러오기 전). */
+    @SubscribeEvent
+    public static void onServerAboutToStart(ServerAboutToStartEvent event) {
+        RecipeScan.scan(event.getServer());
     }
 }
