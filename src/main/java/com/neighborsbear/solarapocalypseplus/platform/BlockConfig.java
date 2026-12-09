@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.ForgeConfigSpec;
 
@@ -42,6 +43,9 @@ public final class BlockConfig {
     public final ForgeConfigSpec.DoubleValue smallShapeVolume;
     public final ForgeConfigSpec.BooleanValue[] meltSkyOnly = new ForgeConfigSpec.BooleanValue[STAGES];
     public final ForgeConfigSpec.DoubleValue[] meltNeighborBonus = new ForgeConfigSpec.DoubleValue[STAGES];
+    public final ForgeConfigSpec.DoubleValue[] gravelChance = new ForgeConfigSpec.DoubleValue[STAGES];
+    public final ForgeConfigSpec.ConfigValue<List<? extends String>> gravelChains;
+    public final ForgeConfigSpec.ConfigValue<String> gravelResult;
     public final ForgeConfigSpec.DoubleValue[] skyIgnition = new ForgeConfigSpec.DoubleValue[STAGES];
     public final ForgeConfigSpec.DoubleValue[] burnInSunChance = new ForgeConfigSpec.DoubleValue[STAGES];
     public final ForgeConfigSpec.DoubleValue[] infestedChance = new ForgeConfigSpec.DoubleValue[STAGES];
@@ -167,6 +171,20 @@ public final class BlockConfig {
             int i = stage.ordinal();
             meltNeighborBonus[i] = builder.defineInRange(stage.id(), BlockChains.DEFAULT_MELT_NEIGHBOR_BONUS[i], 0.0, 100.0);
         }
+        builder.pop();
+        builder.comment("Gravel branch. In the listed EXPOSED chains, a checked block one position before",
+                "minecraft:magma_block (cobblestone) that does not turn into magma gets a second roll to turn into",
+                "gravelResult instead. The magma chance is unchanged. Gravel then follows its own chain",
+                "(the sand position of weathering by default). New chunks use the same share.");
+        builder.push("gravel");
+        gravelChains = builder.defineList("gravelChains", BlockChains.DEFAULT_GRAVEL_CHAINS, o -> o instanceof String);
+        gravelResult = builder.define("gravelResult", "minecraft:gravel");
+        builder.push("gravelChance");
+        for (Stage stage : Stage.values()) {
+            int i = stage.ordinal();
+            gravelChance[i] = builder.defineInRange(stage.id(), BlockChains.DEFAULT_GRAVEL_CHANCE[i], 0.0, 1.0);
+        }
+        builder.pop();
         builder.pop();
 
         builder.comment("Blocks only change at or above this Y in each stage. " + BlockSampler.OFF + " = no change.");
@@ -404,6 +422,14 @@ public final class BlockConfig {
             bonus[i] = meltNeighborBonus[i].get();
         }
         BlockChains.configureNeighborBonus(bonus);
+        double[] gravel = new double[STAGES];
+        for (int i = 0; i < STAGES; i++) {
+            gravel[i] = gravelChance[i].get();
+        }
+        ResourceLocation gravelId = ResourceLocation.tryParse(gravelResult.get());
+        Block gravelBlock = gravelId == null ? null : BuiltInRegistries.BLOCK.getOptional(gravelId).orElse(null);
+        BlockChains.configureGravel(gravel, new ArrayList<>(gravelChains.get()),
+                (gravelBlock == null ? Blocks.GRAVEL : gravelBlock).defaultBlockState());
         FlammableBlocks.configure(extraIgniteOdds.get(), extraBurnOdds.get());
         RecipeScan.configure(recipeFlammable.get(), recipeMelting.get(), smallShapeVolume.get());
 

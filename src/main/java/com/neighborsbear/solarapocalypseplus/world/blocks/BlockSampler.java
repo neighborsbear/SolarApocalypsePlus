@@ -674,11 +674,19 @@ public final class BlockSampler {
                 }
                 int next = ChainProgress.next(current, limit, chain.step()[stage], chain.jump()[stage],
                         chain.floor()[stage], chance, random.nextDouble());
+                // 자갈 갈림: 마그마가 되지 않은 조약돌은 따로 자갈 확률을 굴린다 (마그마 속도는 그대로)
+                boolean toGravel = next == current && BlockChains.gravelBranch(chain, current)
+                        && random.nextDouble() < BlockChains.gravelChance(stage) * speed;
                 if (derived != null && derived.small()) {
                     // 작은 블록(버튼·발판)은 재료 블록이 진행할 때 사라진다
-                    if (next > current) {
+                    if (next > current || toGravel) {
                         place(level, pos, state, Blocks.AIR.defaultBlockState());
                     }
+                    continue;
+                }
+                if (toGravel) {
+                    // 자갈은 자기 사슬(기본: 풍화 모래 칸)을 따라간다
+                    place(level, pos, state, BlockChains.gravel());
                     continue;
                 }
                 if (chain.meltAt() > 0 && next >= chain.meltAt()) {

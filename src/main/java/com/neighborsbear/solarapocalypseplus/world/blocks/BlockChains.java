@@ -8,10 +8,12 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 현재 적용 중인 블록 사슬과, 블록 종류별 '어느 사슬의 몇 번 위치인가' 표.
@@ -30,6 +32,15 @@ public final class BlockChains {
     private static volatile boolean[] meltSkyOnly = {true, true, true, true, true, false, false};
     public static final double[] DEFAULT_MELT_NEIGHBOR_BONUS = {1, 1, 1, 1, 1, 3, 3.5};
     private static volatile double[] meltNeighborBonus = DEFAULT_MELT_NEIGHBOR_BONUS.clone();
+
+    /** 자갈 갈림 기본값: 마그마가 되지 않은 조약돌이 자갈이 될 확률 (유예, 1, 2, 3, 4, 라스트, 종말) */
+    public static final double[] DEFAULT_GRAVEL_CHANCE = {0, 0, 0, 0.05, 0.05, 0.6, 1.0};
+    /** 자갈 갈림이 있는 사슬: 돌 사슬 7개 */
+    public static final List<String> DEFAULT_GRAVEL_CHAINS =
+            List.of("rock", "granite", "diorite", "andesite", "deepslate", "basalt", "tuff");
+    private static volatile double[] gravelChance = DEFAULT_GRAVEL_CHANCE.clone();
+    private static volatile Set<String> gravelChains = Set.copyOf(DEFAULT_GRAVEL_CHAINS);
+    private static volatile BlockState gravel = Blocks.GRAVEL.defaultBlockState();
 
     /** 이 태그의 블록은 6방향 이웃에 물이 있으면 사슬이 진행하지 않는다 (기본: 점토) */
     public static final TagKey<Block> NEEDS_DRY = TagKey.create(Registries.BLOCK,
@@ -52,6 +63,45 @@ public final class BlockChains {
     /** 단계별 이웃 영향 배율 (마그마·용암 옆의 암석이 더 빨리 녹는다). */
     public static void configureNeighborBonus(double[] bonus) {
         meltNeighborBonus = bonus.clone();
+    }
+
+    /** 자갈 갈림 설정: 단계별 확률, 갈림이 있는 사슬 id, 자갈 대신 놓을 블록. */
+    public static void configureGravel(double[] chance, List<String> chainIds, BlockState result) {
+        gravelChance = chance.clone();
+        gravelChains = Set.copyOf(chainIds);
+        gravel = result;
+    }
+
+    /**
+     * chain 의 current 칸이 자갈 갈림 칸인가: 갈림이 있는 사슬이고 다음 칸이 마그마 블록 (조약돌 칸).
+     * 마그마 확률은 그대로 두고, 마그마가 되지 않으면 따로 자갈 확률을 굴린다. 어느 스레드에서도 호출 가능.
+     */
+    public static boolean gravelBranch(BlockChain chain, int current) {
+        return current < chain.last() && chain.results()[current + 1].is(Blocks.MAGMA_BLOCK)
+                && gravelChains.contains(chain.id());
+    }
+
+    public static double gravelChance(int stage) {
+        return gravelChance[stage];
+    }
+
+    public static BlockState gravel() {
+        return gravel;
+    }
+
+    /**
+     * 새 청크 앞당김에서 current 에서 target 으로 가며 갈림 칸을 지나면, 그때 자갈이 될 몫.
+     * 틱 검사와 같은 비율: 자갈 확률 × (1 - 마그마 확률) / (마그마 확률 + 그것). 지나지 않으면 0.
+     */
+    public static double gravelShare(BlockChain chain, int current, int target, int stage) {
+        for (int p = current; p < target; p++) {
+            if (gravelBranch(chain, p)) {
+                double magma = Math.min(1, chain.step()[stage][p]);
+                double branch = gravelChance[stage] * (1 - magma);
+                return magma + branch <= 0 ? 0 : branch / (magma + branch);
+            }
+        }
+        return 0;
     }
 
     public static double meltNeighborBonus(int stage) {

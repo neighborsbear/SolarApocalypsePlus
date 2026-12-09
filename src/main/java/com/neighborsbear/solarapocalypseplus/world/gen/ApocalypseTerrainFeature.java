@@ -184,6 +184,11 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                                 }
                             }
                             BlockState result = chain.results()[target];
+                            // 자갈 갈림: 조약돌 → 마그마 칸을 지나면 틱 검사와 같은 비율로 자갈 (그 뒤 자갈의 사슬로 이어 감)
+                            if (chain.mode() == ChainMode.EXPOSED && ThreadLocalRandom.current().nextDouble()
+                                    < BlockChains.gravelShare(chain, current, target, si)) {
+                                result = BlockChains.gravel();
+                            }
                             // 결과가 다른 사슬의 블록이면(사암 → 모래 등) 그 사슬로 이어서 앞당긴다
                             for (int hop = 0; hop < 4; hop++) {
                                 int nextCode = BlockChains.lookup(result);
@@ -289,7 +294,8 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                 if (target <= current) {
                     return false;
                 }
-                result = chain.results()[target];
+                result = ThreadLocalRandom.current().nextDouble() < BlockChains.gravelShare(chain, current, target, si)
+                        ? BlockChains.gravel() : chain.results()[target];
             }
         }
         pos.set(minX + x, worldY, minZ + z);
