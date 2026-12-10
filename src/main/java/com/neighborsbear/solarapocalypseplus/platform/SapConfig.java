@@ -90,6 +90,9 @@ public final class SapConfig {
         public final ForgeConfigSpec.ConfigValue<String> skyTint;
         public final ForgeConfigSpec.ConfigValue<String> fogTint;
         public final ForgeConfigSpec.ConfigValue<String> sunsetTint;
+        public final ForgeConfigSpec.DoubleValue[] moonRednessStart = new ForgeConfigSpec.DoubleValue[Stage.values().length];
+        public final ForgeConfigSpec.DoubleValue[] moonRednessEnd = new ForgeConfigSpec.DoubleValue[Stage.values().length];
+        public final ForgeConfigSpec.ConfigValue<String> moonTint;
 
         /** 하늘·안개·노을의 붉은 정도 기본값 (유예~종말). */
         private static final double[] DEFAULT_REDNESS_START = {0.0, 0.0, 0.1, 0.25, 0.4, 0.55, 0.7};
@@ -111,7 +114,7 @@ public final class SapConfig {
             builder.comment("Sky effects in the Overworld. Shader packs may ignore them.");
             builder.push("sky");
             skyEffectsEnabled = builder
-                    .comment("Change the sun's size and texture and redden the sky, fog and sunset as the stages advance.",
+                    .comment("Change the sun's size and texture and redden the sky, fog, sunset and moon as the stages advance.",
                             "false = vanilla sky.")
                     .define("skyEffectsEnabled", true);
             builder.comment("Sun size at the start of each stage (1.0 = vanilla).",
@@ -155,6 +158,25 @@ public final class SapConfig {
             sunsetTint = builder
                     .comment("Tint color of sunrise and sunset (#RRGGBB).")
                     .define("sunsetTint", "#FF2814", SapConfig::isColor);
+            builder.comment("How far the moon moves from white toward moonTint at the start of each stage",
+                    "(0.0 = vanilla, 1.0 = the tint color), as if lit by the reddening sun.",
+                    "Within a stage it moves from the start value to the end value. After restoration the moon is white.");
+            builder.push("moonRednessStart");
+            for (Stage stage : Stage.values()) {
+                int i = stage.ordinal();
+                moonRednessStart[i] = builder.defineInRange(stage.id(), DEFAULT_REDNESS_START[i], 0.0, 1.0);
+            }
+            builder.pop();
+            builder.comment("Moon redness at the end of each stage (0.0 = vanilla, 1.0 = the tint color).");
+            builder.push("moonRednessEnd");
+            for (Stage stage : Stage.values()) {
+                int i = stage.ordinal();
+                moonRednessEnd[i] = builder.defineInRange(stage.id(), DEFAULT_REDNESS_END[i], 0.0, 1.0);
+            }
+            builder.pop();
+            moonTint = builder
+                    .comment("Tint color of the moon (#RRGGBB). The moon texture is multiplied by it, so dark parts stay dark.")
+                    .define("moonTint", "#FF6A46", SapConfig::isColor);
             builder.pop();
         }
     }

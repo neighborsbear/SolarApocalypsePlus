@@ -79,6 +79,26 @@ public final class SkyEffects {
         return Mth.clamp(Mth.lerp(progress, start, end), 0.0f, 1.0f);
     }
 
+    /** 달의 붉은 정도 0~1. 0 = 바닐라. 복원되면 0. */
+    public static float moonRedness() {
+        if (!active() || restored) {
+            return 0.0f;
+        }
+        int i = stage.ordinal();
+        float start = SapConfig.CLIENT.moonRednessStart[i].get().floatValue();
+        float end = SapConfig.CLIENT.moonRednessEnd[i].get().floatValue();
+        return Mth.clamp(Mth.lerp(progress, start, end), 0.0f, 1.0f);
+    }
+
+    /** 달에 곱할 색 {r, g, b}: 흰색에서 moonTint 쪽으로 amount 만큼. */
+    public static float[] moonColor(float amount) {
+        int tint = SapConfig.parseColor(SapConfig.CLIENT.moonTint.get(), 0xFF6A46);
+        return new float[] {
+                Mth.lerp(amount, 1.0f, ((tint >> 16) & 0xFF) / 255.0f),
+                Mth.lerp(amount, 1.0f, ((tint >> 8) & 0xFF) / 255.0f),
+                Mth.lerp(amount, 1.0f, (tint & 0xFF) / 255.0f)};
+    }
+
     public static int skyTint() {
         return SapConfig.parseColor(SapConfig.CLIENT.skyTint.get(), 0xD2643C);
     }
