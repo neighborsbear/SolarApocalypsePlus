@@ -194,7 +194,7 @@ public final class SapConfig {
             builder.push("hud");
             heatHud = builder
                     .comment("When to show it: ALWAYS, WHEN_HOT (heat above 0) or OFF.")
-                    .defineEnum("heatHud", HeatHudMode.ALWAYS);
+                    .defineEnum("heatHud", HeatHudMode.OFF);
             heatHudOffsetX = builder
                     .comment("Moves it right (negative = left), in GUI pixels.")
                     .defineInRange("heatHudOffsetX", 0, -1000, 1000);

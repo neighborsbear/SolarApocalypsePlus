@@ -54,6 +54,9 @@ public final class ModItems {
     public static final RegistryObject<Item> WET_HOOD = ITEMS.register("wet_hood",
             () -> new HoodItem(new Item.Properties().stacksTo(1), true, () -> ModItems.HOOD.get()));
 
+    /** 모드 창작 탭 아이콘 (종말 태양 그림). 탭에는 넣지 않는다. */
+    public static final RegistryObject<Item> TAB_ICON = ITEMS.register("tab_icon", () -> new Item(new Item.Properties()));
+
     private static RegistryObject<Item> block(String name, RegistryObject<net.minecraft.world.level.block.Block> block) {
         return ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
     }

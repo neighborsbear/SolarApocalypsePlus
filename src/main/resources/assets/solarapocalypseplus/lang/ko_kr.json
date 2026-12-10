@@ -8,6 +8,8 @@
   "stage.solarapocalypseplus.doom": "종말",
   "effect.solarapocalypseplus.heat": "더위",
   "entity.solarapocalypseplus.charred": "차드",
+  "itemGroup.solarapocalypseplus": "Solar Apocalypse Plus",
+  "item.solarapocalypseplus.tab_icon": "종말의 태양",
   "item.solarapocalypseplus.charred_spawn_egg": "차드 생성 알",
   "block.solarapocalypseplus.crushed_dirt": "마른 흙",
   "block.solarapocalypseplus.ash": "재",

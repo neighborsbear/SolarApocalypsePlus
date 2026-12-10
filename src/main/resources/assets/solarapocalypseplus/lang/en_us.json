@@ -8,6 +8,8 @@
   "stage.solarapocalypseplus.doom": "Doom",
   "effect.solarapocalypseplus.heat": "Heat",
   "entity.solarapocalypseplus.charred": "Charred",
+  "itemGroup.solarapocalypseplus": "Solar Apocalypse Plus",
+  "item.solarapocalypseplus.tab_icon": "Doom Sun",
   "item.solarapocalypseplus.charred_spawn_egg": "Charred Spawn Egg",
   "block.solarapocalypseplus.crushed_dirt": "Crushed Dirt",
   "block.solarapocalypseplus.ash": "Ash",

@@ -1,0 +1,42 @@
+package com.neighborsbear.solarapocalypseplus.platform.registry;
+
+import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
+import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
+import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+
+/** 모드 전용 창작 탭. 모드 아이템을 모두 모은다 (바닐라 탭에도 그대로 남는다, ModBusEvents). */
+public final class ModTabs {
+    public static final DeferredRegister<CreativeModeTab> TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, SolarApocalypsePlus.MODID);
+
+    public static final RegistryObject<CreativeModeTab> MAIN = TABS.register("main", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.solarapocalypseplus"))
+            .icon(() -> new ItemStack(ModItems.TAB_ICON.get()))
+            .displayItems((parameters, output) -> {
+                for (RegistryObject<Item> entry : ModItems.ITEMS.getEntries()) {
+                    Item item = entry.get();
+                    if (item == ModItems.TAB_ICON.get()) {
+                        continue;
+                    }
+                    if (item instanceof HoodItem hood && hood.isWet()) {
+                        output.accept(hood.filled());
+                    } else {
+                        output.accept(item);
+                        if (item instanceof CanteenItem) {
+                            output.accept(CanteenItem.filled(item));
+                        }
+                    }
+                }
+            })
+            .build());
+
+    private ModTabs() {
+    }
+}
