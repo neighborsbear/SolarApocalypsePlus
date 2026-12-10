@@ -2,6 +2,7 @@ package com.neighborsbear.solarapocalypseplus.world.blocks;
 
 import com.neighborsbear.solarapocalypseplus.core.ChainMode;
 import com.neighborsbear.solarapocalypseplus.core.ChainProgress;
+import com.neighborsbear.solarapocalypseplus.core.DangerLine;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.ApocalypseData;
@@ -53,7 +54,7 @@ import java.util.List;
 public final class BlockSampler {
     public static final int OFF = 2048;
     /** 단계별 블록 변형 시작 Y 기본값: 유예, 1, 2, 3, 4, 라스트, 종말 */
-    public static final int[] DEFAULT_MIN_Y = {OFF, 63, 63, 8, -16, -16, -56};
+    public static final int[] DEFAULT_MIN_Y = {OFF, 63, 63, 8, -16, -16, -32};
     /** 하늘 아래 발화 확률 기본값: 유예, 1, 2, 3, 4, 라스트, 종말 */
     public static final double[] DEFAULT_SKY_IGNITION = {0, 0, 0, 0.005, 0.02, 0.1, 0.2};
     /** 하늘에 드러난 채 검사에 걸리면 바로 타는 블록 기본 확률: 유예, 1, 2, 3, 4, 라스트, 종말 */
@@ -80,6 +81,10 @@ public final class BlockSampler {
     private static volatile double[] floorSamplesPerSection = DEFAULT_FLOOR_SAMPLES.clone();
     private static volatile double speedMultiplier = 1.0;
     private static volatile int[] minY = DEFAULT_MIN_Y.clone();
+    /** 설정값 그대로의 단계별 시작 높이 (종말 BURN 적용 전) */
+    private static volatile int[] configuredMinY = DEFAULT_MIN_Y.clone();
+    /** 종말 BURN: 종말 단계의 시작 높이를 월드 바닥 아래로 */
+    private static volatile boolean doomBurn;
     private static volatile double[] skyIgnition = DEFAULT_SKY_IGNITION.clone();
     private static volatile double[] burnInSun = DEFAULT_BURN_IN_SUN.clone();
     private static volatile double[] exposedSamplesPerSection = DEFAULT_EXPOSED_SAMPLES.clone();
@@ -114,10 +119,25 @@ public final class BlockSampler {
         radius = chunkRadius;
         floorSamplesPerSection = floorSamples.clone();
         speedMultiplier = speed;
-        minY = stageMinY.clone();
+        configuredMinY = stageMinY.clone();
+        applyDoomBurn();
     }
 
     /** 단계 전환 완충 구간 설정. seconds 0 = 끔. */
+    /** 종말 방식이 BURN 이면 종말 단계에서 높이 제한 없이 모든 곳의 블록이 변한다. */
+    public static void configureDoomBurn(boolean burn) {
+        doomBurn = burn;
+        applyDoomBurn();
+    }
+
+    private static void applyDoomBurn() {
+        int[] values = configuredMinY.clone();
+        if (doomBurn) {
+            values[Stage.DOOM.ordinal()] = DangerLine.EVERYWHERE;
+        }
+        minY = values;
+    }
+
     public static void configureTransition(int seconds, double startRatio) {
         transitionTicks = seconds * 20;
         transitionStartRatio = startRatio;

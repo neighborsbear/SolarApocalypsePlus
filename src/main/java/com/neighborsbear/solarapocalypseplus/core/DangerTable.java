@@ -13,7 +13,7 @@ public final class DangerTable {
             new DangerLine(4,   8,        2,      true,   63,    false, true),   // 3단계
             new DangerLine(6,   -16,      3,      true,   32,    false, true),   // 4단계
             new DangerLine(10,  ALL,      4,      true,   -16,   false, true),   // 라스트
-            new DangerLine(20,  ALL,      8,      true,   -56,   false, true)    // 종말 (SURVIVE)
+            new DangerLine(20,  ALL,      8,      true,   -32,   false, true)    // 종말 (SURVIVE)
     });
 
     private final DangerLine[] lines;

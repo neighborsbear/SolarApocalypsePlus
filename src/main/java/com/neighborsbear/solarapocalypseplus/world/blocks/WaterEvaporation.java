@@ -2,6 +2,7 @@ package com.neighborsbear.solarapocalypseplus.world.blocks;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.core.Clump;
+import com.neighborsbear.solarapocalypseplus.core.DangerLine;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.block.SteamBlock;
@@ -77,11 +78,11 @@ public final class WaterEvaporation {
     public static final double DEFAULT_HEIGHT_BONUS = 0.01;
     public static final int[] DEFAULT_COLUMNS = {0, 0, 1, 1, 2, 2, 3};
     /** 즉시 증발 높이: 3단계 해수면부터 단계마다 내려간다 */
-    public static final int[] DEFAULT_INSTANT_MIN_Y = {BlockSampler.OFF, BlockSampler.OFF, BlockSampler.OFF, 63, 32, -16, -56};
+    public static final int[] DEFAULT_INSTANT_MIN_Y = {BlockSampler.OFF, BlockSampler.OFF, BlockSampler.OFF, 63, 32, -16, -32};
     public static final boolean[] DEFAULT_FLOWING_INSTANT = {false, false, false, false, true, true, true};
     public static final boolean[] DEFAULT_FLOATING_INSTANT = {false, false, false, false, true, true, true};
     public static final boolean[] DEFAULT_LATE = {false, false, false, true, true, true, true};
-    public static final int[] DEFAULT_MIN_Y = {BlockSampler.OFF, 63, 0, 8, -16, -16, -56};
+    public static final int[] DEFAULT_MIN_Y = {BlockSampler.OFF, 63, 0, 8, -16, -16, -32};
     public static final int DEFAULT_MAX_PER_TICK = 4096;
     /** 햇빛 물 전부 증발(청크 전체 훑기)을 켜는 단계 기본값: 라스트부터 */
     public static final boolean[] DEFAULT_SUNLIT_SWEEP = {false, false, false, false, false, true, true};
@@ -106,6 +107,11 @@ public final class WaterEvaporation {
     private static volatile boolean[] floatingInstant = DEFAULT_FLOATING_INSTANT.clone();
     private static volatile boolean[] late = DEFAULT_LATE.clone();
     private static volatile int[] minY = DEFAULT_MIN_Y.clone();
+    /** 설정값 그대로의 값 (종말 BURN 적용 전) */
+    private static volatile int[] configuredMinY = DEFAULT_MIN_Y.clone();
+    private static volatile int[] configuredInstantMinY = DEFAULT_INSTANT_MIN_Y.clone();
+    /** 종말 BURN: 종말 단계의 물이 월드 바닥까지 즉시 증발 */
+    private static volatile boolean doomBurn;
     private static volatile int maxPerTick = DEFAULT_MAX_PER_TICK;
     private static volatile boolean stopInfiniteWater = true;
     private static volatile int sunlightMinSkyLight = DEFAULT_SUNLIGHT_MIN_SKY_LIGHT;
@@ -134,11 +140,12 @@ public final class WaterEvaporation {
         limitPerTick = limit;
         maxPending = pendingMax;
         transitionMaxPerTick = transitionPerTick;
-        instantMinY = stageInstantMinY.clone();
+        configuredInstantMinY = stageInstantMinY.clone();
         flowingInstant = stageFlowingInstant.clone();
         floatingInstant = stageFloatingInstant.clone();
         late = stageLate.clone();
-        minY = stageMinY.clone();
+        configuredMinY = stageMinY.clone();
+        applyDoomBurn();
         chance = copy(sizeChance);
         columns = stageColumns.clone();
         maxPerTick = perTick;
@@ -148,6 +155,24 @@ public final class WaterEvaporation {
     }
 
     /** 단계별: 햇빛 물 전부 증발(청크 전체 훑기)을 켤지, 훑은 청크를 다시 훑기까지의 틱. */
+    /** 종말 방식이 BURN 이면 종말 단계에서 지하 포함 모든 물이 바로 사라진다. */
+    public static void configureDoomBurn(boolean burn) {
+        doomBurn = burn;
+        applyDoomBurn();
+    }
+
+    private static void applyDoomBurn() {
+        int[] stageMin = configuredMinY.clone();
+        int[] instant = configuredInstantMinY.clone();
+        if (doomBurn) {
+            int doom = Stage.DOOM.ordinal();
+            stageMin[doom] = DangerLine.EVERYWHERE;
+            instant[doom] = DangerLine.EVERYWHERE;
+        }
+        minY = stageMin;
+        instantMinY = instant;
+    }
+
     public static void configureSweep(boolean[] stageSweep, int interval) {
         sunlitSweep = stageSweep.clone();
         sweepInterval = interval;

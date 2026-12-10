@@ -3,6 +3,7 @@ package com.neighborsbear.solarapocalypseplus.platform;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.core.DangerLine;
 import com.neighborsbear.solarapocalypseplus.core.DangerTable;
+import com.neighborsbear.solarapocalypseplus.core.DoomMode;
 import com.neighborsbear.solarapocalypseplus.core.HeatModel;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.core.StageSchedule;
@@ -10,6 +11,8 @@ import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.CharredRules;
 import com.neighborsbear.solarapocalypseplus.world.EntityHeat;
 import com.neighborsbear.solarapocalypseplus.world.HeatGear;
+import com.neighborsbear.solarapocalypseplus.world.blocks.BlockSampler;
+import com.neighborsbear.solarapocalypseplus.world.blocks.WaterEvaporation;
 import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
 import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
@@ -214,6 +217,7 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue lastStartDay;
         public final ForgeConfigSpec.IntValue doomStartDay;
         public final ForgeConfigSpec.BooleanValue doomEnabled;
+        public final ForgeConfigSpec.EnumValue<DoomMode> doomMode;
 
         public final ForgeConfigSpec.DoubleValue[] sunRate = new ForgeConfigSpec.DoubleValue[Stage.values().length];
         public final ForgeConfigSpec.IntValue[] ambientMinY = new ForgeConfigSpec.IntValue[Stage.values().length];
@@ -282,6 +286,13 @@ public final class SapConfig {
             doomEnabled = builder
                     .comment("If false, the last stage lasts forever.")
                     .define("doomEnabled", true);
+            doomMode = builder
+                    .comment("How the doom stage ends the world.",
+                            "SURVIVE: the danger lines above apply (default fire line Y-32); you can live below them.",
+                            "BURN: no height limit. Entities burn everywhere except in water, block chains and water",
+                            "evaporation reach the bottom of the world.",
+                            "END: every living thing in the Overworld burns, even in water, and dies (not yet).")
+                    .defineEnum("doomMode", DoomMode.SURVIVE);
             builder.pop();
 
             builder.comment("Danger lines per stage (overworld only). Heat ranges from 0 to " + HeatModel.MAX + ".",
@@ -470,6 +481,13 @@ public final class SapConfig {
                 lines[i] = new DangerLine(sunRate[i].get(), ambientMinY[i].get(), ambientRate[i].get(),
                         fireSky[i].get(), fireMinY[i].get(), rainAllowed[i].get(), heatStroke[i].get());
             }
+            // 종말 BURN: 종말 단계의 발화선이 어디서나 (물·비·거품 속은 HeatSystem 규칙대로 타지 않음)
+            if (doomMode.get() == DoomMode.BURN) {
+                int d = Stage.DOOM.ordinal();
+                DangerLine l = lines[d];
+                lines[d] = new DangerLine(l.sunRate(), l.ambientMinY(), l.ambientRate(),
+                        l.fireSky(), DangerLine.EVERYWHERE, l.rainAllowed(), l.heatStroke());
+            }
             return new DangerTable(lines);
         }
 
@@ -555,6 +573,9 @@ public final class SapConfig {
                 SERVER.objectWarningSeconds(), SERVER.projectilesSpreadFire.get());
 
         RelayFlames.configure(SERVER.relayFlameEnabled.get());
+        boolean doomBurn = SERVER.doomMode.get() == DoomMode.BURN;
+        BlockSampler.configureDoomBurn(doomBurn);
+        WaterEvaporation.configureDoomBurn(doomBurn);
         HeatGear.configure(SERVER.clothUmbrellaWearStage.get(), SERVER.clothUmbrellaWear.get(),
                 SERVER.reflectiveUmbrellaWear.get(), SERVER.reflectiveUmbrellaAmbient.get());
         CanteenItem.configure(SERVER.canteenCapacity.get());
