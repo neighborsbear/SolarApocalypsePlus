@@ -100,13 +100,24 @@ public final class ModCommands {
         LiteralArgumentBuilder<CommandSourceStack> node = Commands.literal("stage")
                 .requires(source -> source.hasPermission(2));
         for (Stage stage : Stage.values()) {
-            node.then(Commands.literal(stage.id())
+            node.then(Commands.literal(commandName(stage))
                     .executes(context -> setStage(context, stage, 0))
                     .then(Commands.argument("time", IntegerArgumentType.integer(0, (int) StageSchedule.TICKS_PER_DAY - 1))
                             .executes(context -> setStage(context, stage,
                                     IntegerArgumentType.getInteger(context, "time")))));
         }
         return node;
+    }
+
+    /** 명령어에 쓰는 짧은 이름: 1~4단계는 숫자 (1, 2, 3, 4), 나머지는 단계 id (grace, last, doom). */
+    private static String commandName(Stage stage) {
+        return switch (stage) {
+            case STAGE_1 -> "1";
+            case STAGE_2 -> "2";
+            case STAGE_3 -> "3";
+            case STAGE_4 -> "4";
+            default -> stage.id();
+        };
     }
 
     private static int setStage(CommandContext<CommandSourceStack> context, Stage stage, int timeOfDay) {
