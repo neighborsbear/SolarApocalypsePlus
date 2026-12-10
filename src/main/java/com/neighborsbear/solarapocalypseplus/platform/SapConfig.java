@@ -12,6 +12,7 @@ import com.neighborsbear.solarapocalypseplus.world.CharredRules;
 import com.neighborsbear.solarapocalypseplus.world.EntityHeat;
 import com.neighborsbear.solarapocalypseplus.world.DimensionLock;
 import com.neighborsbear.solarapocalypseplus.world.HeatGear;
+import com.neighborsbear.solarapocalypseplus.world.MeteorHeat;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockSampler;
 import com.neighborsbear.solarapocalypseplus.world.blocks.WaterEvaporation;
 import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
@@ -264,6 +265,8 @@ public final class SapConfig {
 
         public final ForgeConfigSpec.BooleanValue relayFlameEnabled;
         public final ForgeConfigSpec.BooleanValue netherEnabled;
+        public final ForgeConfigSpec.DoubleValue scorchingDamage;
+        public final ForgeConfigSpec.IntValue scorchingRange;
         public final ForgeConfigSpec.BooleanValue endEnabled;
 
         public final ForgeConfigSpec.EnumValue<Stage> clothUmbrellaWearStage;
@@ -443,6 +446,17 @@ public final class SapConfig {
             endEnabled = builder.define("endEnabled", false);
             builder.pop();
 
+            builder.comment("Meteors. Scorching blocks (block tag #heat/scorching, default meteor block) hurt anything",
+                    "near them, even when sneaking (unlike magma). Fire resistance and fire-immune mobs are safe.");
+            builder.push("meteor");
+            scorchingDamage = builder
+                    .comment("Damage every half second near a scorching block. 0 = none.")
+                    .defineInRange("scorchingDamage", 1.0, 0.0, 100.0);
+            scorchingRange = builder
+                    .comment("How close counts as near, in blocks (0 = touching only).")
+                    .defineInRange("scorchingRange", 1, 0, 4);
+            builder.pop();
+
             builder.comment("Survival gear.");
             builder.push("gear");
             builder.comment("Umbrellas work in either hand. Item tags: #umbrellas (blocks sun heat),",
@@ -600,6 +614,7 @@ public final class SapConfig {
 
         RelayFlames.configure(SERVER.relayFlameEnabled.get());
         DimensionLock.configure(SERVER.netherEnabled.get(), SERVER.endEnabled.get());
+        MeteorHeat.configure(SERVER.scorchingDamage.get(), SERVER.scorchingRange.get());
         boolean doomBurn = SERVER.doomMode.get() == DoomMode.BURN;
         HeatSystem.configureDoom(SERVER.doomMode.get(), SERVER.endDamage.get());
         BlockSampler.configureDoomBurn(doomBurn);

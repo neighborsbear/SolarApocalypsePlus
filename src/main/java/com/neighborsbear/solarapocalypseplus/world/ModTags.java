@@ -36,6 +36,8 @@ public final class ModTags {
     public static final TagKey<Item> WET_HOODS = item("wet_hoods");
 
     /** 햇빛 가림 지붕 (차열 유리 등): 그 아래의 노출면 블록 변화·햇빛 물 증발을 막는다 (SunShield). */
+    /** 가까이만 있어도 피해를 주는 뜨거운 블록 (MeteorHeat). 기본 메테오 블록 */
+    public static final TagKey<Block> SCORCHING = TagKey.create(Registries.BLOCK, SolarApocalypsePlus.id("heat/scorching"));
     public static final TagKey<Block> SUN_SHIELDS = TagKey.create(Registries.BLOCK, SolarApocalypsePlus.id("sun_shields"));
 
     private ModTags() {

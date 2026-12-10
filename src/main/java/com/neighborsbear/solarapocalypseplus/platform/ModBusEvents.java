@@ -36,6 +36,8 @@ public final class ModBusEvents {
             event.accept(ModItems.QUICKLIME);
             event.accept(ModItems.OBSIDIAN_MAGMA);
             event.accept(ModItems.TERRACOTTA_POWDER);
+            event.accept(ModItems.METEOR_BLOCK);
+            event.accept(ModItems.IRIDIUM_ORE);
         } else if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
             event.accept(ModItems.COBBLED_GRANITE);
             event.accept(ModItems.COBBLED_DIORITE);
@@ -56,6 +58,8 @@ public final class ModBusEvents {
         } else if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
             event.accept(ModItems.CANTEEN);
             event.accept(CanteenItem.filled(ModItems.CANTEEN.get()));
+        } else if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
+            event.accept(ModItems.IRIDIUM);
         }
     }
 }

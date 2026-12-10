@@ -9,6 +9,7 @@ import com.neighborsbear.solarapocalypseplus.platform.registry.ModEffects;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModEntities;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModFeatures;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
+import com.neighborsbear.solarapocalypseplus.platform.registry.ModStructures;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModTabs;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import net.minecraft.resources.ResourceLocation;
@@ -38,6 +39,8 @@ public class SolarApocalypsePlus {
         ModEffects.EFFECTS.register(modEventBus);
         ModEntities.ENTITIES.register(modEventBus);
         ModFeatures.FEATURES.register(modEventBus);
+        ModStructures.TYPES.register(modEventBus);
+        ModStructures.PIECES.register(modEventBus);
         HeatSystem.setHeatEffect(ModEffects.HEAT);
 
         // common, client 는 config/solarapocalypseplus/ 폴더 안에 둔다

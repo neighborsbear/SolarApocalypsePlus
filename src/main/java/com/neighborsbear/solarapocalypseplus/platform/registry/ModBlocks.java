@@ -11,7 +11,11 @@ import com.neighborsbear.solarapocalypseplus.world.block.RelayFlameBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.TerracottaPowderBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.SteamBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.WitheredLeavesBlock;
+import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DropExperienceBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraftforge.registries.DeferredRegister;
@@ -55,6 +59,17 @@ public final class ModBlocks {
             () -> new HeatGlassBlock(BlockBehaviour.Properties.copy(Blocks.GLASS)));
     public static final RegistryObject<Block> HEAT_GLASS_PANE = BLOCKS.register("heat_glass_pane",
             () -> new HeatGlassPaneBlock(BlockBehaviour.Properties.copy(Blocks.GLASS_PANE)));
+
+    /** 메테오 블록: 장식 블록. 가까이 있으면 웅크려도 피해 (태그 heat/scorching, MeteorHeat). 녹지 않는다. */
+    public static final RegistryObject<Block> METEOR_BLOCK = BLOCKS.register("meteor_block",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).requiresCorrectToolForDrops()
+                    .strength(30.0f, 1200.0f).sound(SoundType.ANCIENT_DEBRIS).lightLevel(state -> 3)
+                    .isValidSpawn((state, level, pos, type) -> type.fireImmune())));
+    /** 이리듐 광석: 네더라이트 곡괭이 이상. 다이아몬드처럼 이리듐이 바로 나온다. 녹지 않는다. */
+    public static final RegistryObject<Block> IRIDIUM_ORE = BLOCKS.register("iridium_ore",
+            () -> new DropExperienceBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
+                    .requiresCorrectToolForDrops().strength(50.0f, 1200.0f).sound(SoundType.ANCIENT_DEBRIS),
+                    UniformInt.of(4, 8)));
 
     private static RegistryObject<Block> cobbled(String name) {
         return BLOCKS.register(name, () -> new Block(BlockBehaviour.Properties.copy(Blocks.COBBLESTONE)));

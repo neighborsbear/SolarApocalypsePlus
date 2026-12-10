@@ -100,6 +100,9 @@ public final class HeatSystem {
         if (level.isClientSide()) {
             return;
         }
+        if ((level.getGameTime() + entity.getId()) % MeteorHeat.PERIOD == 0) {
+            MeteorHeat.tick(entity);
+        }
         int period = entity instanceof Player ? PLAYER_PERIOD : MOB_PERIOD;
         if ((level.getGameTime() + entity.getId()) % period != 0) {
             return;

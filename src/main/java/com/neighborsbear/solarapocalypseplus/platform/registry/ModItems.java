@@ -37,6 +37,11 @@ public final class ModItems {
     public static final RegistryObject<Item> RELAY_FLAME = block("relay_flame", ModBlocks.RELAY_FLAME);
     public static final RegistryObject<Item> HEAT_GLASS = block("heat_glass", ModBlocks.HEAT_GLASS);
     public static final RegistryObject<Item> HEAT_GLASS_PANE = block("heat_glass_pane", ModBlocks.HEAT_GLASS_PANE);
+    public static final RegistryObject<Item> METEOR_BLOCK = block("meteor_block", ModBlocks.METEOR_BLOCK);
+    public static final RegistryObject<Item> IRIDIUM_ORE = block("iridium_ore", ModBlocks.IRIDIUM_ORE);
+    /** 이리듐: 메테오의 이리듐 광석에서 바로 나오는 재료. 쓰임새는 엔딩 장치 단계에서. 불에 타지 않는다. */
+    public static final RegistryObject<Item> IRIDIUM = ITEMS.register("iridium",
+            () -> new Item(new Item.Properties().fireResistant()));
 
     /** 우산: 손에 들면 햇빛 열기를 막는다 (태그 umbrellas). 효과는 HeatSystem·HeatGear. */
     public static final RegistryObject<Item> CLOTH_UMBRELLA = ITEMS.register("cloth_umbrella",

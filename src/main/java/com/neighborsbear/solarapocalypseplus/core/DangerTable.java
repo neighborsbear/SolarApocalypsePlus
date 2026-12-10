@@ -29,9 +29,10 @@ public final class DangerTable {
         return lines[stage.ordinal()];
     }
 
+    /** 유예 기간은 바닐라와 같아야 하므로 다음 단계 값으로 보간하지 않는다 (늘 유예 값, 기본 0). */
     public double sunRate(ProgressState state, boolean interpolate) {
         double from = get(state.stage()).sunRate();
-        if (!interpolate || !state.hasNext()) {
+        if (!interpolate || !state.hasNext() || state.stage() == Stage.GRACE) {
             return from;
         }
         double to = lines[state.stage().ordinal() + 1].sunRate();
@@ -40,7 +41,7 @@ public final class DangerTable {
 
     public double ambientRate(ProgressState state, boolean interpolate) {
         double from = get(state.stage()).ambientRate();
-        if (!interpolate || !state.hasNext()) {
+        if (!interpolate || !state.hasNext() || state.stage() == Stage.GRACE) {
             return from;
         }
         double to = lines[state.stage().ordinal() + 1].ambientRate();

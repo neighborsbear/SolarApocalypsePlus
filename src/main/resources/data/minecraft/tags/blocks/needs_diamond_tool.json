@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "solarapocalypseplus:obsidian_magma"
+    "solarapocalypseplus:obsidian_magma",
+    "solarapocalypseplus:meteor_block"
   ]
 }
