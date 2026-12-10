@@ -15,6 +15,8 @@
   "block.solarapocalypseplus.relay_flame": "성화대",
   "item.solarapocalypseplus.cloth_umbrella": "천 우산",
   "item.solarapocalypseplus.reflective_umbrella": "반사 우산",
+  "item.solarapocalypseplus.canteen": "수통",
+  "item.solarapocalypseplus.canteen.water": "물 %s/%s",
   "block.solarapocalypseplus.cobbled_granite": "화강암 조약돌",
   "block.solarapocalypseplus.cobbled_diorite": "섬록암 조약돌",
   "block.solarapocalypseplus.cobbled_andesite": "안산암 조약돌",
@@ -358,5 +360,9 @@
   "solarapocalypseplus.config.key.reflectiveUmbrellaWear": "반사 우산 닳는 양",
   "solarapocalypseplus.config.key.reflectiveUmbrellaWear.tooltip": "반사 우산이 발화선 위에서 1초에 잃는 내구도. 0 = 닳지 않음.",
   "solarapocalypseplus.config.key.reflectiveUmbrellaAmbient": "반사 우산 주변 열기 배율",
-  "solarapocalypseplus.config.key.reflectiveUmbrellaAmbient.tooltip": "반사 우산을 들었을 때 주변 열기 배율 (0.75 = 25% 줄어듦)."
+  "solarapocalypseplus.config.key.reflectiveUmbrellaAmbient.tooltip": "반사 우산을 들었을 때 주변 열기 배율 (0.75 = 25% 줄어듦).",
+  "solarapocalypseplus.config.key.canteen": "수통",
+  "solarapocalypseplus.config.key.canteen.tooltip": "물 원천(원천은 남음)이나 물 가마솥(한 칸 씀)에서 채운다. 한 모금의 회복량은 들어 있는 음료 태그를 따른다 (기본: 중간).",
+  "solarapocalypseplus.config.key.canteenCapacity": "수통 용량",
+  "solarapocalypseplus.config.key.canteenCapacity.tooltip": "가득 찬 수통으로 마실 수 있는 횟수."
 }

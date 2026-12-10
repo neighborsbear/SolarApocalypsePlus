@@ -10,6 +10,7 @@ import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.CharredRules;
 import com.neighborsbear.solarapocalypseplus.world.EntityHeat;
 import com.neighborsbear.solarapocalypseplus.world.HeatGear;
+import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import com.neighborsbear.solarapocalypseplus.world.RelayFlames;
 import net.minecraftforge.common.ForgeConfigSpec;
@@ -230,6 +231,7 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue clothUmbrellaWear;
         public final ForgeConfigSpec.IntValue reflectiveUmbrellaWear;
         public final ForgeConfigSpec.DoubleValue reflectiveUmbrellaAmbient;
+        public final ForgeConfigSpec.IntValue canteenCapacity;
 
         public final BlockConfig blocks;
 
@@ -400,6 +402,13 @@ public final class SapConfig {
                     .comment("Ambient heat multiplier while holding a reflective umbrella (0.75 = 25% less).")
                     .defineInRange("reflectiveUmbrellaAmbient", 0.75, 0.0, 1.0);
             builder.pop();
+            builder.comment("Canteen: fill at a water source (the source stays) or a water cauldron (uses one level).",
+                    "Each sip cools like the #drinks tag it is in (default #drinks/medium).");
+            builder.push("canteen");
+            canteenCapacity = builder
+                    .comment("Sips a full canteen holds.")
+                    .defineInRange("canteenCapacity", 5, 1, 64);
+            builder.pop();
             builder.pop();
 
             blocks = new BlockConfig(builder);
@@ -510,6 +519,7 @@ public final class SapConfig {
         RelayFlames.configure(SERVER.relayFlameEnabled.get());
         HeatGear.configure(SERVER.clothUmbrellaWearStage.get(), SERVER.clothUmbrellaWear.get(),
                 SERVER.reflectiveUmbrellaWear.get(), SERVER.reflectiveUmbrellaAmbient.get());
+        CanteenItem.configure(SERVER.canteenCapacity.get());
 
         SERVER.blocks.apply();
 

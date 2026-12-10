@@ -1,6 +1,7 @@
 package com.neighborsbear.solarapocalypseplus.platform.registry;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
+import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.common.ForgeSpawnEggItem;
@@ -40,6 +41,10 @@ public final class ModItems {
     /** 반사 우산: 하늘 아래 발화도 막고 주변 열기를 줄인다 (태그 umbrellas/reflective). */
     public static final RegistryObject<Item> REFLECTIVE_UMBRELLA = ITEMS.register("reflective_umbrella",
             () -> new Item(new Item.Properties().durability(600)));
+
+    /** 수통: 물을 여러 번 담아 마신다 (태그 drinks/medium). */
+    public static final RegistryObject<Item> CANTEEN = ITEMS.register("canteen",
+            () -> new CanteenItem(new Item.Properties().stacksTo(1)));
 
     private static RegistryObject<Item> block(String name, RegistryObject<net.minecraft.world.level.block.Block> block) {
         return ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));

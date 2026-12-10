@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "minecraft:potion",
-    "minecraft:honey_bottle"
+    "minecraft:honey_bottle",
+    "solarapocalypseplus:canteen"
   ]
 }
