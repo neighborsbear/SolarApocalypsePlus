@@ -6,6 +6,8 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraft.world.level.material.FogType;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -36,6 +38,23 @@ public final class ClientEvents {
             if (event.phase == TickEvent.Phase.END) {
                 FlashOverlay.tick();
             }
+        }
+
+        /** 안개 색: 하늘처럼 밝기는 그대로 붉게. 물·용암·가루눈 속 안개는 그대로. */
+        @SubscribeEvent
+        public static void onFogColor(ViewportEvent.ComputeFogColor event) {
+            if (event.getCamera().getFluidInCamera() != FogType.NONE) {
+                return;
+            }
+            float amount = SkyEffects.redness();
+            if (amount <= 0.0f) {
+                return;
+            }
+            float[] tinted = SkyEffects.tintKeepBrightness(event.getRed(), event.getGreen(), event.getBlue(),
+                    SkyEffects.fogTint(), amount);
+            event.setRed(tinted[0]);
+            event.setGreen(tinted[1]);
+            event.setBlue(tinted[2]);
         }
 
         /** 서버에서 나가면 하늘을 바닐라로 되돌린다. */

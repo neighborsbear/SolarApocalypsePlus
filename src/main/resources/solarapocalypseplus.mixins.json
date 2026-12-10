@@ -6,6 +6,8 @@
   "refmap": "solarapocalypseplus.refmap.json",
   "mixins": [],
   "client": [
+    "ClientLevelMixin",
+    "DimensionSpecialEffectsMixin",
     "LevelRendererMixin"
   ],
   "injectors": {

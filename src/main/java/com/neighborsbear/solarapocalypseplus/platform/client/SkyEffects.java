@@ -68,6 +68,59 @@ public final class SkyEffects {
         return Mth.lerp(progress, start, end);
     }
 
+    /** 하늘·안개·노을의 붉은 정도 0~1. 0 = 바닐라. 복원되면 0. */
+    public static float redness() {
+        if (!active() || restored) {
+            return 0.0f;
+        }
+        int i = stage.ordinal();
+        float start = SapConfig.CLIENT.rednessStart[i].get().floatValue();
+        float end = SapConfig.CLIENT.rednessEnd[i].get().floatValue();
+        return Mth.clamp(Mth.lerp(progress, start, end), 0.0f, 1.0f);
+    }
+
+    public static int skyTint() {
+        return SapConfig.parseColor(SapConfig.CLIENT.skyTint.get(), 0xD2643C);
+    }
+
+    public static int fogTint() {
+        return SapConfig.parseColor(SapConfig.CLIENT.fogTint.get(), 0xB45A3C);
+    }
+
+    public static int sunsetTint() {
+        return SapConfig.parseColor(SapConfig.CLIENT.sunsetTint.get(), 0xFF2814);
+    }
+
+    /**
+     * 밝기는 그대로 두고 색조만 tint 쪽으로 amount 만큼 섞는다 (밤은 어두운 채로).
+     * @return {r, g, b} 0~1
+     */
+    public static float[] tintKeepBrightness(float r, float g, float b, int tint, float amount) {
+        float tr = ((tint >> 16) & 0xFF) / 255.0f;
+        float tg = ((tint >> 8) & 0xFF) / 255.0f;
+        float tb = (tint & 0xFF) / 255.0f;
+        float tintLum = luminance(tr, tg, tb);
+        if (tintLum > 0.0f) {
+            float scale = luminance(r, g, b) / tintLum;
+            tr = Math.min(1.0f, tr * scale);
+            tg = Math.min(1.0f, tg * scale);
+            tb = Math.min(1.0f, tb * scale);
+        }
+        return new float[] {Mth.lerp(amount, r, tr), Mth.lerp(amount, g, tg), Mth.lerp(amount, b, tb)};
+    }
+
+    /** 노을 색 배열(r, g, b, a)의 색만 tint 쪽으로 섞는다. 알파는 그대로. */
+    public static void tintSunset(float[] color, float amount) {
+        int tint = sunsetTint();
+        color[0] = Mth.lerp(amount, color[0], ((tint >> 16) & 0xFF) / 255.0f);
+        color[1] = Mth.lerp(amount, color[1], ((tint >> 8) & 0xFF) / 255.0f);
+        color[2] = Mth.lerp(amount, color[2], (tint & 0xFF) / 255.0f);
+    }
+
+    private static float luminance(float r, float g, float b) {
+        return r * 0.3f + g * 0.59f + b * 0.11f;
+    }
+
     /** 태양 텍스처. null = 바닐라 태양. */
     public static ResourceLocation sunTexture() {
         if (!active()) {

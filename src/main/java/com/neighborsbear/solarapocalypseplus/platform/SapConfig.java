@@ -47,6 +47,19 @@ public final class SapConfig {
     private SapConfig() {
     }
 
+    /** "#RRGGBB" 형식인가. */
+    private static boolean isColor(Object value) {
+        return value instanceof String s && s.matches("#[0-9A-Fa-f]{6}");
+    }
+
+    /** "#RRGGBB"를 0xRRGGBB로. 형식이 틀리면 fallback. */
+    public static int parseColor(String value, int fallback) {
+        if (value == null || !value.matches("#[0-9A-Fa-f]{6}")) {
+            return fallback;
+        }
+        return Integer.parseInt(value.substring(1), 16);
+    }
+
     public static final class Common {
         public final ForgeConfigSpec.ConfigValue<String> commandAlias;
 
@@ -72,6 +85,16 @@ public final class SapConfig {
         private static final double[] DEFAULT_SUN_SIZE_START = {1.0, 1.1, 2.5, 9.5, 10.2, 13.0, 13.0};
         private static final double[] DEFAULT_SUN_SIZE_END = {1.0, 2.5, 9.5, 10.2, 13.0, 13.0, 13.0};
 
+        public final ForgeConfigSpec.DoubleValue[] rednessStart = new ForgeConfigSpec.DoubleValue[Stage.values().length];
+        public final ForgeConfigSpec.DoubleValue[] rednessEnd = new ForgeConfigSpec.DoubleValue[Stage.values().length];
+        public final ForgeConfigSpec.ConfigValue<String> skyTint;
+        public final ForgeConfigSpec.ConfigValue<String> fogTint;
+        public final ForgeConfigSpec.ConfigValue<String> sunsetTint;
+
+        /** 하늘·안개·노을의 붉은 정도 기본값 (유예~종말). */
+        private static final double[] DEFAULT_REDNESS_START = {0.0, 0.0, 0.1, 0.25, 0.4, 0.55, 0.7};
+        private static final double[] DEFAULT_REDNESS_END = {0.0, 0.1, 0.25, 0.4, 0.55, 0.7, 0.7};
+
         Client(ForgeConfigSpec.Builder builder) {
             builder.comment("Accessibility settings. PHOTOSENSITIVITY WARNING:",
                     "this mod shows a full-screen white flash once when the apocalypse begins.");
@@ -88,7 +111,7 @@ public final class SapConfig {
             builder.comment("Sky effects in the Overworld. Shader packs may ignore them.");
             builder.push("sky");
             skyEffectsEnabled = builder
-                    .comment("Change the sun's size and texture as the stages advance.",
+                    .comment("Change the sun's size and texture and redden the sky, fog and sunset as the stages advance.",
                             "false = vanilla sky.")
                     .define("skyEffectsEnabled", true);
             builder.comment("Sun size at the start of each stage (1.0 = vanilla).",
@@ -107,6 +130,31 @@ public final class SapConfig {
                 sunSizeEnd[i] = builder.defineInRange(stage.id(), DEFAULT_SUN_SIZE_END[i], 0.1, 50.0);
             }
             builder.pop();
+            builder.comment("How far the daytime sky, fog and sunset move toward their tint colors at the start of each stage",
+                    "(0.0 = vanilla, 1.0 = the tint color). Within a stage it moves from the start value to the end value.",
+                    "Sky and fog keep their brightness, so nights stay dark. After restoration the sky returns to vanilla.");
+            builder.push("rednessStart");
+            for (Stage stage : Stage.values()) {
+                int i = stage.ordinal();
+                rednessStart[i] = builder.defineInRange(stage.id(), DEFAULT_REDNESS_START[i], 0.0, 1.0);
+            }
+            builder.pop();
+            builder.comment("Redness at the end of each stage (0.0 = vanilla, 1.0 = the tint color).");
+            builder.push("rednessEnd");
+            for (Stage stage : Stage.values()) {
+                int i = stage.ordinal();
+                rednessEnd[i] = builder.defineInRange(stage.id(), DEFAULT_REDNESS_END[i], 0.0, 1.0);
+            }
+            builder.pop();
+            skyTint = builder
+                    .comment("Tint color of the daytime sky (#RRGGBB). Only the hue is used; the brightness stays vanilla.")
+                    .define("skyTint", "#D2643C", SapConfig::isColor);
+            fogTint = builder
+                    .comment("Tint color of the fog (#RRGGBB). Only the hue is used. Not applied under water, lava or powder snow.")
+                    .define("fogTint", "#B45A3C", SapConfig::isColor);
+            sunsetTint = builder
+                    .comment("Tint color of sunrise and sunset (#RRGGBB).")
+                    .define("sunsetTint", "#FF2814", SapConfig::isColor);
             builder.pop();
         }
     }
