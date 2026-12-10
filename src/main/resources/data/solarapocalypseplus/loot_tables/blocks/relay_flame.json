@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [ { "type": "minecraft:item", "name": "solarapocalypseplus:relay_flame" } ],
+      "conditions": [
+        { "condition": "minecraft:block_state_property", "block": "solarapocalypseplus:relay_flame", "properties": { "half": "lower" } },
+        { "condition": "minecraft:survives_explosion" }
+      ]
+    }
+  ]
+}

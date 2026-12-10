@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IDI",
+    "ICI",
+    "SSS"
+  ],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "D": { "item": "minecraft:diamond" },
+    "C": { "item": "minecraft:campfire" },
+    "S": { "item": "minecraft:stone" }
+  },
+  "result": { "item": "solarapocalypseplus:relay_flame" }
+}

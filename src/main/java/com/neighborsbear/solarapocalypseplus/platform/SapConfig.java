@@ -10,6 +10,7 @@ import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.CharredRules;
 import com.neighborsbear.solarapocalypseplus.world.EntityHeat;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
+import com.neighborsbear.solarapocalypseplus.world.RelayFlames;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
 import org.apache.commons.lang3.tuple.Pair;
@@ -222,6 +223,8 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue[] objectWarningTime = new ForgeConfigSpec.IntValue[Stage.values().length];
         public final ForgeConfigSpec.BooleanValue projectilesSpreadFire;
 
+        public final ForgeConfigSpec.BooleanValue relayFlameEnabled;
+
         public final BlockConfig blocks;
 
         Server(ForgeConfigSpec.Builder builder) {
@@ -361,6 +364,16 @@ public final class SapConfig {
                     .define("projectilesSpreadFire", true);
             builder.pop();
 
+            builder.comment("Relay Flame: a shared respawn block that does not burn or melt.");
+            builder.push("relayFlame");
+            relayFlameEnabled = builder
+                    .comment("Players without a usable bed (or respawn anchor), and players joining for the first time,",
+                            "start next to the most recently placed Relay Flame in any dimension.",
+                            "If it is broken, the one placed before it is used, then the world spawn.",
+                            "false = the Relay Flame is only a light-giving block.")
+                    .define("relayFlameEnabled", true);
+            builder.pop();
+
             blocks = new BlockConfig(builder);
         }
 
@@ -465,6 +478,8 @@ public final class SapConfig {
         EntityHeat.configure(SERVER.entitiesEnabled.get(), SERVER.entitiesStartStage.get(),
                 SERVER.entityCheckInterval.get(), SERVER.itemWarningSeconds(),
                 SERVER.objectWarningSeconds(), SERVER.projectilesSpreadFire.get());
+
+        RelayFlames.configure(SERVER.relayFlameEnabled.get());
 
         SERVER.blocks.apply();
 

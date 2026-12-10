@@ -5,6 +5,7 @@ import com.neighborsbear.solarapocalypseplus.world.block.AshBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.CrushedDirtBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.ObsidianMagmaBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.QuicklimeBlock;
+import com.neighborsbear.solarapocalypseplus.world.block.RelayFlameBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.TerracottaPowderBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.SteamBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.WitheredLeavesBlock;
@@ -43,6 +44,9 @@ public final class ModBlocks {
     /** 테라코타 가루: 점토 사슬의 마지막 칸 전. 떨어지는 가루 */
     public static final RegistryObject<Block> TERRACOTTA_POWDER = BLOCKS.register("terracotta_powder",
             TerracottaPowderBlock::new);
+
+    /** 성화대: 높이 2칸의 공용 리스폰 블록. 타거나 녹지 않는다. */
+    public static final RegistryObject<Block> RELAY_FLAME = BLOCKS.register("relay_flame", RelayFlameBlock::new);
 
     private static RegistryObject<Block> cobbled(String name) {
         return BLOCKS.register(name, () -> new Block(BlockBehaviour.Properties.copy(Blocks.COBBLESTONE)));

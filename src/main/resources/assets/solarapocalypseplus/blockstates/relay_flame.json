@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "half=lower": { "model": "solarapocalypseplus:block/relay_flame_lower" },
+    "half=upper": { "model": "solarapocalypseplus:block/relay_flame_upper" }
+  }
+}

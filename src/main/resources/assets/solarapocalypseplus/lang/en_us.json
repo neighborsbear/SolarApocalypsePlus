@@ -12,6 +12,7 @@
   "block.solarapocalypseplus.crushed_dirt": "Crushed Dirt",
   "block.solarapocalypseplus.ash": "Ash",
   "block.solarapocalypseplus.withered_leaves": "Withered Leaves",
+  "block.solarapocalypseplus.relay_flame": "Relay Flame",
   "block.solarapocalypseplus.cobbled_granite": "Cobbled Granite",
   "block.solarapocalypseplus.cobbled_diorite": "Cobbled Diorite",
   "block.solarapocalypseplus.cobbled_andesite": "Cobbled Andesite",
@@ -339,5 +340,9 @@
   "solarapocalypseplus.config.key.smallShapeVolume": "Small Block Volume",
   "solarapocalypseplus.config.key.smallShapeVolume.tooltip": "Blocks whose shape is smaller than this (full block = 1) vanish instead of turning into another block.\nButtons about 0.01, pressure plates 0.05, rails, repeaters and comparators 0.125, wall posts 0.25, slabs 0.5, stairs 0.75.",
   "solarapocalypseplus.config.key.infestedChance": "Infested Blocks Clear Chance",
-  "solarapocalypseplus.config.key.infestedChance.tooltip": "Chance per stage that an infested block (stone, cobblestone, stone bricks, deepslate...) turns back into its normal block when a minimum-position check finds it at or above the stage's start height, without a silverfish. Then that block's chain takes over.\nNew chunks apply the same chance to each block. 0 = off in that stage."
+  "solarapocalypseplus.config.key.infestedChance.tooltip": "Chance per stage that an infested block (stone, cobblestone, stone bricks, deepslate...) turns back into its normal block when a minimum-position check finds it at or above the stage's start height, without a silverfish. Then that block's chain takes over.\nNew chunks apply the same chance to each block. 0 = off in that stage.",
+  "solarapocalypseplus.config.key.relayFlame": "Relay Flame",
+  "solarapocalypseplus.config.key.relayFlame.tooltip": "A shared respawn block that does not burn or melt.",
+  "solarapocalypseplus.config.key.relayFlameEnabled": "Relay Flame Respawn",
+  "solarapocalypseplus.config.key.relayFlameEnabled.tooltip": "Players without a usable bed (or respawn anchor), and players joining for the first time, start next to the most recently placed Relay Flame in any dimension.\nIf it is broken, the one placed before it is used, then the world spawn.\nTurn off to make the Relay Flame only a light-giving block."
 }

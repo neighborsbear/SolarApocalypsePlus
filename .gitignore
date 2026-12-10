@@ -27,5 +27,4 @@ forge*changelog.txt
 # Claude
 CLAUDE.md
 .claude/
-docs/DESIGN.md
-docs/NEXT.md
+docs/
