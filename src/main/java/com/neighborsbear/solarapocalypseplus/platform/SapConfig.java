@@ -9,6 +9,7 @@ import com.neighborsbear.solarapocalypseplus.core.StageSchedule;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.CharredRules;
 import com.neighborsbear.solarapocalypseplus.world.EntityHeat;
+import com.neighborsbear.solarapocalypseplus.world.HeatGear;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import com.neighborsbear.solarapocalypseplus.world.RelayFlames;
 import net.minecraftforge.common.ForgeConfigSpec;
@@ -225,6 +226,11 @@ public final class SapConfig {
 
         public final ForgeConfigSpec.BooleanValue relayFlameEnabled;
 
+        public final ForgeConfigSpec.EnumValue<Stage> clothUmbrellaWearStage;
+        public final ForgeConfigSpec.IntValue clothUmbrellaWear;
+        public final ForgeConfigSpec.IntValue reflectiveUmbrellaWear;
+        public final ForgeConfigSpec.DoubleValue reflectiveUmbrellaAmbient;
+
         public final BlockConfig blocks;
 
         Server(ForgeConfigSpec.Builder builder) {
@@ -374,6 +380,28 @@ public final class SapConfig {
                     .define("relayFlameEnabled", true);
             builder.pop();
 
+            builder.comment("Survival gear.");
+            builder.push("gear");
+            builder.comment("Umbrellas work in either hand. Item tags: #umbrellas (blocks sun heat),",
+                    "#umbrellas/reflective (also blocks catching fire under the sky and lowers ambient heat).",
+                    "Neither stops the fire line (the height above which everything burns).",
+                    "Durability: cloth 200, reflective 600 (fixed).");
+            builder.push("umbrella");
+            clothUmbrellaWearStage = builder
+                    .comment("First stage in which a cloth umbrella wears out while in the sun.")
+                    .defineEnum("clothUmbrellaWearStage", Stage.STAGE_3);
+            clothUmbrellaWear = builder
+                    .comment("Durability a cloth umbrella loses per second in the sun (from the stage above). 0 = never.")
+                    .defineInRange("clothUmbrellaWear", 1, 0, 100);
+            reflectiveUmbrellaWear = builder
+                    .comment("Durability a reflective umbrella loses per second above the fire line. 0 = never.")
+                    .defineInRange("reflectiveUmbrellaWear", 1, 0, 100);
+            reflectiveUmbrellaAmbient = builder
+                    .comment("Ambient heat multiplier while holding a reflective umbrella (0.75 = 25% less).")
+                    .defineInRange("reflectiveUmbrellaAmbient", 0.75, 0.0, 1.0);
+            builder.pop();
+            builder.pop();
+
             blocks = new BlockConfig(builder);
         }
 
@@ -480,6 +508,8 @@ public final class SapConfig {
                 SERVER.objectWarningSeconds(), SERVER.projectilesSpreadFire.get());
 
         RelayFlames.configure(SERVER.relayFlameEnabled.get());
+        HeatGear.configure(SERVER.clothUmbrellaWearStage.get(), SERVER.clothUmbrellaWear.get(),
+                SERVER.reflectiveUmbrellaWear.get(), SERVER.reflectiveUmbrellaAmbient.get());
 
         SERVER.blocks.apply();
 

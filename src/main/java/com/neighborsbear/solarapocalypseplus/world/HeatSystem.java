@@ -117,15 +117,25 @@ public final class HeatSystem {
             ProgressState state = Apocalypse.current(server);
             DangerLine line = danger.get(state.stage());
             boolean exposedToSun = level.isDay() && level.canSeeSky(head) && !inRain;
+            boolean aboveFireLine = entity.getY() >= line.fireMinY();
+            // 우산: 햇빛 열기를 막는다. 반사 우산은 하늘 아래 발화도 막고 주변 열기를 줄인다. 발화선은 못 막는다.
+            HeatGear.Umbrella umbrella = HeatGear.umbrella(entity);
+            boolean reflective = umbrella != null && umbrella.reflective();
 
-            if (exposedToSun) {
+            if (exposedToSun && umbrella == null) {
                 sunRate = danger.sunRate(state, model.interpolate());
             }
             if (entity.getY() >= line.ambientMinY()) {
                 ambientRate = danger.ambientRate(state, model.interpolate());
+                if (reflective) {
+                    ambientRate *= HeatGear.reflectiveAmbientFactor();
+                }
             }
-            fire = (line.fireSky() && exposedToSun) || entity.getY() >= line.fireMinY();
+            fire = (line.fireSky() && exposedToSun && !reflective) || aboveFireLine;
             strokeAllowed = line.heatStroke();
+            if (umbrella != null) {
+                HeatGear.wear(entity, umbrella, state.stage(), exposedToSun, aboveFireLine, seconds);
+            }
         }
 
         double heat = model.next(getHeatValue(entity), sunRate, ambientRate, inWater, inRain, seconds);

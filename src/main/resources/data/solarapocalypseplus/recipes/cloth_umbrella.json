@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "WWW",
+    " S ",
+    " T "
+  ],
+  "key": {
+    "W": { "tag": "minecraft:wool" },
+    "S": { "item": "minecraft:string" },
+    "T": { "item": "minecraft:stick" }
+  },
+  "result": { "item": "solarapocalypseplus:cloth_umbrella" }
+}

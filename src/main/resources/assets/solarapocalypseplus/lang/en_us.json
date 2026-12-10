@@ -13,6 +13,8 @@
   "block.solarapocalypseplus.ash": "Ash",
   "block.solarapocalypseplus.withered_leaves": "Withered Leaves",
   "block.solarapocalypseplus.relay_flame": "Relay Flame",
+  "item.solarapocalypseplus.cloth_umbrella": "Cloth Umbrella",
+  "item.solarapocalypseplus.reflective_umbrella": "Reflective Umbrella",
   "block.solarapocalypseplus.cobbled_granite": "Cobbled Granite",
   "block.solarapocalypseplus.cobbled_diorite": "Cobbled Diorite",
   "block.solarapocalypseplus.cobbled_andesite": "Cobbled Andesite",
@@ -344,5 +346,17 @@
   "solarapocalypseplus.config.key.relayFlame": "Relay Flame",
   "solarapocalypseplus.config.key.relayFlame.tooltip": "A shared respawn block that does not burn or melt.",
   "solarapocalypseplus.config.key.relayFlameEnabled": "Relay Flame Respawn",
-  "solarapocalypseplus.config.key.relayFlameEnabled.tooltip": "Players without a usable bed (or respawn anchor), and players joining for the first time, start next to the most recently placed Relay Flame in any dimension.\nIf it is broken, the one placed before it is used, then the world spawn.\nTurn off to make the Relay Flame only a light-giving block."
+  "solarapocalypseplus.config.key.relayFlameEnabled.tooltip": "Players without a usable bed (or respawn anchor), and players joining for the first time, start next to the most recently placed Relay Flame in any dimension.\nIf it is broken, the one placed before it is used, then the world spawn.\nTurn off to make the Relay Flame only a light-giving block.",
+  "solarapocalypseplus.config.key.gear": "Survival Gear",
+  "solarapocalypseplus.config.key.gear.tooltip": "Survival gear.",
+  "solarapocalypseplus.config.key.umbrella": "Umbrellas",
+  "solarapocalypseplus.config.key.umbrella.tooltip": "Umbrellas work in either hand. A cloth umbrella blocks sun heat; a reflective umbrella also blocks catching fire under the sky and lowers ambient heat.\nNeither stops the fire line. Durability: cloth 200, reflective 600.",
+  "solarapocalypseplus.config.key.clothUmbrellaWearStage": "Cloth Umbrella Wear Stage",
+  "solarapocalypseplus.config.key.clothUmbrellaWearStage.tooltip": "First stage in which a cloth umbrella wears out while in the sun.",
+  "solarapocalypseplus.config.key.clothUmbrellaWear": "Cloth Umbrella Wear",
+  "solarapocalypseplus.config.key.clothUmbrellaWear.tooltip": "Durability a cloth umbrella loses per second in the sun. 0 = never.",
+  "solarapocalypseplus.config.key.reflectiveUmbrellaWear": "Reflective Umbrella Wear",
+  "solarapocalypseplus.config.key.reflectiveUmbrellaWear.tooltip": "Durability a reflective umbrella loses per second above the fire line. 0 = never.",
+  "solarapocalypseplus.config.key.reflectiveUmbrellaAmbient": "Reflective Umbrella Ambient Heat",
+  "solarapocalypseplus.config.key.reflectiveUmbrellaAmbient.tooltip": "Ambient heat multiplier while holding a reflective umbrella (0.75 = 25% less)."
 }

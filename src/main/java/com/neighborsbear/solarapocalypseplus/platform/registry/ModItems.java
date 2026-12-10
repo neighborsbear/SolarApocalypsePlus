@@ -34,6 +34,13 @@ public final class ModItems {
     public static final RegistryObject<Item> TERRACOTTA_POWDER = block("terracotta_powder", ModBlocks.TERRACOTTA_POWDER);
     public static final RegistryObject<Item> RELAY_FLAME = block("relay_flame", ModBlocks.RELAY_FLAME);
 
+    /** 우산: 손에 들면 햇빛 열기를 막는다 (태그 umbrellas). 효과는 HeatSystem·HeatGear. */
+    public static final RegistryObject<Item> CLOTH_UMBRELLA = ITEMS.register("cloth_umbrella",
+            () -> new Item(new Item.Properties().durability(200)));
+    /** 반사 우산: 하늘 아래 발화도 막고 주변 열기를 줄인다 (태그 umbrellas/reflective). */
+    public static final RegistryObject<Item> REFLECTIVE_UMBRELLA = ITEMS.register("reflective_umbrella",
+            () -> new Item(new Item.Properties().durability(600)));
+
     private static RegistryObject<Item> block(String name, RegistryObject<net.minecraft.world.level.block.Block> block) {
         return ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
     }

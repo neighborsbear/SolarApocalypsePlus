@@ -27,6 +27,11 @@ public final class ModTags {
     /** 떨어져도 타지 않는 아이템 (바닐라 내화성 아이템은 태그 없이도 해당) */
     public static final TagKey<Item> HEAT_IMMUNE_ITEMS = item("heat/immune_items");
 
+    /** 우산: 손(왼손 포함)에 들면 햇빛 열기를 막는다. 반사 우산 태그도 포함한다. */
+    public static final TagKey<Item> UMBRELLAS = item("umbrellas");
+    /** 반사 우산: 햇빛 열기에 더해 하늘 아래 발화를 막고 주변 열기를 줄인다. */
+    public static final TagKey<Item> REFLECTIVE_UMBRELLAS = item("umbrellas/reflective");
+
     private ModTags() {
     }
 
