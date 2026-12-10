@@ -10,6 +10,7 @@ import com.neighborsbear.solarapocalypseplus.core.StageSchedule;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.CharredRules;
 import com.neighborsbear.solarapocalypseplus.world.EntityHeat;
+import com.neighborsbear.solarapocalypseplus.world.DimensionLock;
 import com.neighborsbear.solarapocalypseplus.world.HeatGear;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockSampler;
 import com.neighborsbear.solarapocalypseplus.world.blocks.WaterEvaporation;
@@ -262,6 +263,8 @@ public final class SapConfig {
         public final ForgeConfigSpec.BooleanValue projectilesSpreadFire;
 
         public final ForgeConfigSpec.BooleanValue relayFlameEnabled;
+        public final ForgeConfigSpec.BooleanValue netherEnabled;
+        public final ForgeConfigSpec.BooleanValue endEnabled;
 
         public final ForgeConfigSpec.EnumValue<Stage> clothUmbrellaWearStage;
         public final ForgeConfigSpec.IntValue clothUmbrellaWear;
@@ -432,6 +435,14 @@ public final class SapConfig {
                     .define("relayFlameEnabled", true);
             builder.pop();
 
+            builder.comment("Nether and End. While closed, portals still open, but nothing can travel into them",
+                    "(leaving is allowed): a portal something tries to use breaks (end portal frames drop their eyes).",
+                    "Both open again once the sun is restored.");
+            builder.push("dimensions");
+            netherEnabled = builder.define("netherEnabled", false);
+            endEnabled = builder.define("endEnabled", false);
+            builder.pop();
+
             builder.comment("Survival gear.");
             builder.push("gear");
             builder.comment("Umbrellas work in either hand. Item tags: #umbrellas (blocks sun heat),",
@@ -588,6 +599,7 @@ public final class SapConfig {
                 SERVER.objectWarningSeconds(), SERVER.projectilesSpreadFire.get());
 
         RelayFlames.configure(SERVER.relayFlameEnabled.get());
+        DimensionLock.configure(SERVER.netherEnabled.get(), SERVER.endEnabled.get());
         boolean doomBurn = SERVER.doomMode.get() == DoomMode.BURN;
         HeatSystem.configureDoom(SERVER.doomMode.get(), SERVER.endDamage.get());
         BlockSampler.configureDoomBurn(doomBurn);
