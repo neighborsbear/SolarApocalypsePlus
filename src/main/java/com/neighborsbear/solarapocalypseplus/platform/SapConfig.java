@@ -11,6 +11,7 @@ import com.neighborsbear.solarapocalypseplus.world.CharredRules;
 import com.neighborsbear.solarapocalypseplus.world.EntityHeat;
 import com.neighborsbear.solarapocalypseplus.world.HeatGear;
 import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
+import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import com.neighborsbear.solarapocalypseplus.world.RelayFlames;
 import net.minecraftforge.common.ForgeConfigSpec;
@@ -26,6 +27,9 @@ import java.util.Arrays;
  * server: saves/<월드>/serverconfig/solarapocalypseplus-server.toml (월드별)
  */
 public final class SapConfig {
+    /** 열기 HUD를 언제 보여 줄지 */
+    public enum HeatHudMode { ALWAYS, WHEN_HOT, OFF }
+
     public static final Common COMMON;
     public static final ForgeConfigSpec COMMON_SPEC;
     public static final Client CLIENT;
@@ -96,6 +100,9 @@ public final class SapConfig {
         public final ForgeConfigSpec.DoubleValue[] moonRednessStart = new ForgeConfigSpec.DoubleValue[Stage.values().length];
         public final ForgeConfigSpec.DoubleValue[] moonRednessEnd = new ForgeConfigSpec.DoubleValue[Stage.values().length];
         public final ForgeConfigSpec.ConfigValue<String> moonTint;
+        public final ForgeConfigSpec.EnumValue<HeatHudMode> heatHud;
+        public final ForgeConfigSpec.IntValue heatHudOffsetX;
+        public final ForgeConfigSpec.IntValue heatHudOffsetY;
 
         /** 하늘·안개·노을의 붉은 정도 기본값 (유예~종말). */
         private static final double[] DEFAULT_REDNESS_START = {0.0, 0.0, 0.1, 0.25, 0.4, 0.55, 0.7};
@@ -181,6 +188,20 @@ public final class SapConfig {
                     .comment("Tint color of the moon (#RRGGBB). The moon texture is multiplied by it, so dark parts stay dark.")
                     .define("moonTint", "#FF6A46", SapConfig::isColor);
             builder.pop();
+
+            builder.comment("Heat number above the hotbar (between the health and food rows, one row up).",
+                    "Its color shows the heat effect level. Hidden in creative and spectator mode.");
+            builder.push("hud");
+            heatHud = builder
+                    .comment("When to show it: ALWAYS, WHEN_HOT (heat above 0) or OFF.")
+                    .defineEnum("heatHud", HeatHudMode.ALWAYS);
+            heatHudOffsetX = builder
+                    .comment("Moves it right (negative = left), in GUI pixels.")
+                    .defineInRange("heatHudOffsetX", 0, -1000, 1000);
+            heatHudOffsetY = builder
+                    .comment("Moves it up (negative = down), in GUI pixels.")
+                    .defineInRange("heatHudOffsetY", 0, -1000, 1000);
+            builder.pop();
         }
     }
 
@@ -232,6 +253,9 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue reflectiveUmbrellaWear;
         public final ForgeConfigSpec.DoubleValue reflectiveUmbrellaAmbient;
         public final ForgeConfigSpec.IntValue canteenCapacity;
+        public final ForgeConfigSpec.DoubleValue wetHoodSun;
+        public final ForgeConfigSpec.DoubleValue wetHoodAmbient;
+        public final ForgeConfigSpec.IntValue wetHoodSeconds;
 
         public final BlockConfig blocks;
 
@@ -409,6 +433,20 @@ public final class SapConfig {
                     .comment("Sips a full canteen holds.")
                     .defineInRange("canteenCapacity", 5, 1, 64);
             builder.pop();
+            builder.comment("Hood: worn in the head slot. A wet hood (item tag #wet_hoods) slows heat gain.",
+                    "It dries only while worn and gets fully wet again in water or rain,",
+                    "at a water source or water cauldron (uses one level), or when thrown into water.");
+            builder.push("hood");
+            wetHoodSun = builder
+                    .comment("Sun heat multiplier while wearing a wet hood (0.7 = 30% less).")
+                    .defineInRange("wetHoodSun", 0.7, 0.0, 1.0);
+            wetHoodAmbient = builder
+                    .comment("Ambient heat multiplier while wearing a wet hood (0.5 = 50% less).")
+                    .defineInRange("wetHoodAmbient", 0.5, 0.0, 1.0);
+            wetHoodSeconds = builder
+                    .comment("Seconds a wet hood stays wet while worn.")
+                    .defineInRange("wetHoodSeconds", 300, 1, 3600);
+            builder.pop();
             builder.pop();
 
             blocks = new BlockConfig(builder);
@@ -520,6 +558,8 @@ public final class SapConfig {
         HeatGear.configure(SERVER.clothUmbrellaWearStage.get(), SERVER.clothUmbrellaWear.get(),
                 SERVER.reflectiveUmbrellaWear.get(), SERVER.reflectiveUmbrellaAmbient.get());
         CanteenItem.configure(SERVER.canteenCapacity.get());
+        HeatGear.configureHood(SERVER.wetHoodSun.get(), SERVER.wetHoodAmbient.get());
+        HoodItem.configure(SERVER.wetHoodSeconds.get());
 
         SERVER.blocks.apply();
 

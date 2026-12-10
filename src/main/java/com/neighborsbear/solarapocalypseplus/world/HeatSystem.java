@@ -107,6 +107,8 @@ public final class HeatSystem {
         boolean inWater = entity.isInWater();
         boolean inRain = level.isRainingAt(head);
 
+        // 두건은 열기가 없는 곳에서도 마르고 젖는다
+        boolean wetHood = HeatGear.tickHood(entity, inWater, inRain, seconds);
         double sunRate = 0;
         double ambientRate = 0;
         boolean fire = false;
@@ -124,11 +126,17 @@ public final class HeatSystem {
 
             if (exposedToSun && umbrella == null) {
                 sunRate = danger.sunRate(state, model.interpolate());
+                if (wetHood) {
+                    sunRate *= HeatGear.wetHoodSunFactor();
+                }
             }
             if (entity.getY() >= line.ambientMinY()) {
                 ambientRate = danger.ambientRate(state, model.interpolate());
                 if (reflective) {
                     ambientRate *= HeatGear.reflectiveAmbientFactor();
+                }
+                if (wetHood) {
+                    ambientRate *= HeatGear.wetHoodAmbientFactor();
                 }
             }
             fire = (line.fireSky() && exposedToSun && !reflective) || aboveFireLine;

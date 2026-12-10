@@ -6,6 +6,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraft.world.level.material.FogType;
 import net.minecraftforge.event.TickEvent;
@@ -22,6 +23,7 @@ public final class ClientEvents {
     public static final class ModBus {
         @SubscribeEvent
         public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
+            event.registerAbove(VanillaGuiOverlay.PLAYER_HEALTH.id(), "heat", HeatHud.OVERLAY);
             event.registerAboveAll("flash", FlashOverlay.OVERLAY);
         }
 
@@ -61,6 +63,7 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
             SkyEffects.reset();
+            HeatHud.reset();
         }
     }
 }

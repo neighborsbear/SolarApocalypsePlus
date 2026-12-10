@@ -1,12 +1,17 @@
 package com.neighborsbear.solarapocalypseplus.platform.network;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
+import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 public final class SapNetwork {
     private static final String PROTOCOL = "1";
@@ -29,6 +34,8 @@ public final class SapNetwork {
                 FlashPacket::encode, FlashPacket::decode, FlashPacket::handle);
         CHANNEL.registerMessage(id++, SkyPacket.class,
                 SkyPacket::encode, SkyPacket::decode, SkyPacket::handle);
+        CHANNEL.registerMessage(id++, HeatPacket.class,
+                HeatPacket::encode, HeatPacket::decode, HeatPacket::handle);
     }
 
     /** 모두에게 마지막으로 보낸 하늘 상태. 서버가 멈추면 지운다. */
@@ -51,6 +58,26 @@ public final class SapNetwork {
 
     public static void clearSky() {
         lastSky = null;
+        LAST_HEAT.clear();
+    }
+
+    /** 플레이어별로 마지막으로 보낸 열기 (HeatPacket.key). */
+    private static final Map<UUID, Integer> LAST_HEAT = new HashMap<>();
+
+    /** 열기가 바뀐 플레이어에게만 열기를 보낸다. 서버 틱에서 1초마다 호출. */
+    public static void syncHeat(MinecraftServer server) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            HeatPacket packet = new HeatPacket(HeatSystem.getHeat(player), HeatSystem.heatAmplifier(player));
+            Integer last = LAST_HEAT.put(player.getUUID(), packet.key());
+            if (last == null || last != packet.key()) {
+                CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+            }
+        }
+    }
+
+    /** 나간 플레이어의 기록을 지운다 (다시 들어오면 바로 보내도록). */
+    public static void forgetHeat(ServerPlayer player) {
+        LAST_HEAT.remove(player.getUUID());
     }
 
     /** 섬광을 보여 주고, 이 플레이어가 봤다고 기록한다. */

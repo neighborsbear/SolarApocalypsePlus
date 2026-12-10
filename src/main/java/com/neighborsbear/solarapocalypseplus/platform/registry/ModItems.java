@@ -2,6 +2,7 @@ package com.neighborsbear.solarapocalypseplus.platform.registry;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
+import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.common.ForgeSpawnEggItem;
@@ -45,6 +46,13 @@ public final class ModItems {
     /** 수통: 물을 여러 번 담아 마신다 (태그 drinks/medium). */
     public static final RegistryObject<Item> CANTEEN = ITEMS.register("canteen",
             () -> new CanteenItem(new Item.Properties().stacksTo(1)));
+
+    /** 마른 두건: 효과 없음. 물에 적시면 젖은 두건. */
+    public static final RegistryObject<Item> HOOD = ITEMS.register("hood",
+            () -> new HoodItem(new Item.Properties().stacksTo(1), false, () -> ModItems.WET_HOOD.get()));
+    /** 젖은 두건: 머리에 쓰면 열기 쌓이는 속도를 줄인다 (태그 wet_hoods). 쓰고 있으면 마른다. */
+    public static final RegistryObject<Item> WET_HOOD = ITEMS.register("wet_hood",
+            () -> new HoodItem(new Item.Properties().stacksTo(1), true, () -> ModItems.HOOD.get()));
 
     private static RegistryObject<Item> block(String name, RegistryObject<net.minecraft.world.level.block.Block> block) {
         return ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));

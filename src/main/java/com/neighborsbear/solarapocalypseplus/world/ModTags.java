@@ -31,6 +31,8 @@ public final class ModTags {
     public static final TagKey<Item> UMBRELLAS = item("umbrellas");
     /** 반사 우산: 햇빛 열기에 더해 하늘 아래 발화를 막고 주변 열기를 줄인다. */
     public static final TagKey<Item> REFLECTIVE_UMBRELLAS = item("umbrellas/reflective");
+    /** 젖은 두건: 머리에 쓰면 열기 쌓이는 속도를 줄인다 (햇빛·주변 열기 배율은 설정). */
+    public static final TagKey<Item> WET_HOODS = item("wet_hoods");
 
     private ModTags() {
     }

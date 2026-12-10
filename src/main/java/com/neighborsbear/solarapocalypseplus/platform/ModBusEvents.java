@@ -6,6 +6,7 @@ import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.CreativeModeTabs;
 import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
+import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -47,6 +48,8 @@ public final class ModBusEvents {
         } else if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(ModItems.CLOTH_UMBRELLA);
             event.accept(ModItems.REFLECTIVE_UMBRELLA);
+            event.accept(ModItems.HOOD);
+            event.accept(((HoodItem) ModItems.WET_HOOD.get()).filled());
         } else if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
             event.accept(ModItems.CANTEEN);
             event.accept(CanteenItem.filled(ModItems.CANTEEN.get()));

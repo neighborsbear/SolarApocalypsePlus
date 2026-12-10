@@ -1,7 +1,9 @@
 package com.neighborsbear.solarapocalypseplus.world;
 
 import com.neighborsbear.solarapocalypseplus.core.Stage;
+import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -19,6 +21,10 @@ public final class HeatGear {
     private static volatile int reflectiveWearPerSecond = 1;
     /** 반사 우산을 들었을 때 주변 열기 배율 */
     private static volatile double reflectiveAmbientFactor = 0.75;
+    /** 젖은 두건을 썼을 때 햇빛 열기 배율 */
+    private static volatile double wetHoodSunFactor = 0.7;
+    /** 젖은 두건을 썼을 때 주변 열기 배율 */
+    private static volatile double wetHoodAmbientFactor = 0.5;
 
     private HeatGear() {
     }
@@ -29,6 +35,40 @@ public final class HeatGear {
         clothWearPerSecond = newClothWear;
         reflectiveWearPerSecond = newReflectiveWear;
         reflectiveAmbientFactor = newReflectiveAmbientFactor;
+    }
+
+    public static void configureHood(double newSunFactor, double newAmbientFactor) {
+        wetHoodSunFactor = newSunFactor;
+        wetHoodAmbientFactor = newAmbientFactor;
+    }
+
+    public static double wetHoodSunFactor() {
+        return wetHoodSunFactor;
+    }
+
+    public static double wetHoodAmbientFactor() {
+        return wetHoodAmbientFactor;
+    }
+
+    /**
+     * 머리에 쓴 두건을 처리하고, 젖은 두건(태그 wet_hoods)을 쓰고 있는지 돌려준다.
+     * 이 모드의 두건은 물·비 속이면 가득 젖고, 아니면 seconds 초만큼 마른다. 태그만 있는 다른 아이템은 마르지 않는다.
+     */
+    public static boolean tickHood(LivingEntity entity, boolean inWater, boolean inRain, int seconds) {
+        ItemStack head = entity.getItemBySlot(EquipmentSlot.HEAD);
+        if (head.getItem() instanceof HoodItem hood) {
+            ItemStack next;
+            if (inWater || inRain) {
+                next = HoodItem.isFullyWet(head) ? head : HoodItem.wetted(head);
+            } else {
+                next = hood.isWet() ? HoodItem.dry(head, seconds) : head;
+            }
+            if (next != head) {
+                entity.setItemSlot(EquipmentSlot.HEAD, next);
+                head = next;
+            }
+        }
+        return head.is(ModTags.WET_HOODS);
     }
 
     /** 손에 든 우산. 반사 우산을 먼저 본다 (오른손 → 왼손). 없으면 null. */
