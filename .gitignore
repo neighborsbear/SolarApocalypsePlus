@@ -28,3 +28,6 @@ forge*changelog.txt
 CLAUDE.md
 .claude/
 docs/
+
+# 개발용 모드 jar (build.gradle이 runClient 때만 올림)
+devmods/

@@ -127,6 +127,11 @@ repositories {
     // flatDir {
     //     dir 'libs'
     // }
+
+    // 개발용 모드 폴더: devmods/ 에 넣은 모드 jar (아래 dependencies에서 실행 전용으로 올린다)
+    flatDir {
+        dir 'devmods'
+    }
 }
 
 dependencies {
@@ -148,6 +153,22 @@ dependencies {
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar
     // The group id is ignored when searching -- in this case, it is "blank"
     // implementation fg.deobf("blank:coolmod-${mc_version}:${coolmod_version}")
+
+    // 개발용 모드: devmods/ 의 jar를 개발 이름으로 바꿔(fg.deobf) runClient·runServer 때만 함께 실행한다.
+    // 배포 jar와 mods.toml에는 들어가지 않는다. 폴더는 git에 올리지 않는다.
+    def devModsDir = file('devmods')
+    if (devModsDir.isDirectory()) {
+        // fg.deobf는 버전이 필요하다: 파일 이름을 마지막 '-'에서 이름과 버전으로 나눈다 (flatDir의 [이름]-[버전].jar)
+        devModsDir.listFiles().findAll { it.name.endsWith('.jar') }.sort().each { jar ->
+            def base = jar.name - '.jar'
+            int dash = base.lastIndexOf('-')
+            if (dash > 0) {
+                runtimeOnly fg.deobf("blank:${base.substring(0, dash)}:${base.substring(dash + 1)}")
+            } else {
+                logger.warn("devmods: '${jar.name}' 이름에 '-버전'이 없어 건너뜀 (예: mod-1.0.jar)")
+            }
+        }
+    }
 
     // For more info:
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
