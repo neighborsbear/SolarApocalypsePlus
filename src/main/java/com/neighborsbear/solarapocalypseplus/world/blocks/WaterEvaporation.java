@@ -19,7 +19,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -214,7 +213,7 @@ public final class WaterEvaporation {
 
     /** pos 에 햇빛(하늘빛)이 기준 이상 드는가. */
     private static boolean sunlit(Level level, BlockPos pos) {
-        return level.getBrightness(LightLayer.SKY, pos) >= sunlightMinSkyLight;
+        return SunShield.sunlit(level, pos, sunlightMinSkyLight);
     }
 
     /**

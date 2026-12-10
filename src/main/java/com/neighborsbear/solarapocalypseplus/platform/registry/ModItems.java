@@ -35,6 +35,8 @@ public final class ModItems {
     public static final RegistryObject<Item> BROKEN_TERRACOTTA = block("broken_terracotta", ModBlocks.BROKEN_TERRACOTTA);
     public static final RegistryObject<Item> TERRACOTTA_POWDER = block("terracotta_powder", ModBlocks.TERRACOTTA_POWDER);
     public static final RegistryObject<Item> RELAY_FLAME = block("relay_flame", ModBlocks.RELAY_FLAME);
+    public static final RegistryObject<Item> HEAT_GLASS = block("heat_glass", ModBlocks.HEAT_GLASS);
+    public static final RegistryObject<Item> HEAT_GLASS_PANE = block("heat_glass_pane", ModBlocks.HEAT_GLASS_PANE);
 
     /** 우산: 손에 들면 햇빛 열기를 막는다 (태그 umbrellas). 효과는 HeatSystem·HeatGear. */
     public static final RegistryObject<Item> CLOTH_UMBRELLA = ITEMS.register("cloth_umbrella",

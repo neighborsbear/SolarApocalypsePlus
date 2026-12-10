@@ -5,6 +5,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 
 public final class ModTags {
     public static final TagKey<Item> DRINKS_SMALL = item("drinks/small");
@@ -33,6 +34,9 @@ public final class ModTags {
     public static final TagKey<Item> REFLECTIVE_UMBRELLAS = item("umbrellas/reflective");
     /** 젖은 두건: 머리에 쓰면 열기 쌓이는 속도를 줄인다 (햇빛·주변 열기 배율은 설정). */
     public static final TagKey<Item> WET_HOODS = item("wet_hoods");
+
+    /** 햇빛 가림 지붕 (차열 유리 등): 그 아래의 노출면 블록 변화·햇빛 물 증발을 막는다 (SunShield). */
+    public static final TagKey<Block> SUN_SHIELDS = TagKey.create(Registries.BLOCK, SolarApocalypsePlus.id("sun_shields"));
 
     private ModTags() {
     }

@@ -15,7 +15,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.FluidTags;
@@ -405,7 +404,7 @@ public final class BlockSampler {
                         for (int i = 0; i < DIRECTIONS.length; i++) {
                             neighbor.setWithOffset(pos, DIRECTIONS[(start + i) % DIRECTIONS.length]);
                             if (level.hasChunkAt(neighbor) && level.isEmptyBlock(neighbor)
-                                    && level.getBrightness(LightLayer.SKY, neighbor) >= minSky) {
+                                    && SunShield.sunlit(level, neighbor, minSky)) {
                                 placeFire(level, neighbor.immutable());
                                 break;
                             }
@@ -443,7 +442,7 @@ public final class BlockSampler {
                     }
                     BlockState near = level.getBlockState(neighbor);
                     double f = near.isAir() ? 1 : water > 0 && near.getFluidState().is(FluidTags.WATER) ? water : 0;
-                    if (f > factor && level.getBrightness(LightLayer.SKY, neighbor) >= minSky) {
+                    if (f > factor && SunShield.sunlit(level, neighbor, minSky)) {
                         factor = f;
                     }
                 }
@@ -547,7 +546,7 @@ public final class BlockSampler {
         BlockPos.MutableBlockPos pos = top.mutable();
         // 하늘빛 15 에서 기준까지 줄어드는 칸 수만큼만 내려가면 충분하다
         for (int i = 0; i <= 15 - minSky && pos.getY() > level.getMinBuildHeight(); i++) {
-            if (level.getBrightness(LightLayer.SKY, pos) < minSky) {
+            if (!SunShield.sunlit(level, pos, minSky)) {
                 return null;
             }
             pos.move(Direction.DOWN);
@@ -658,7 +657,7 @@ public final class BlockSampler {
                     if (!near.isAir() && !lava) {
                         continue;
                     }
-                    if (skyOnly && level.getBrightness(LightLayer.SKY, neighbor) < minSky) {
+                    if (skyOnly && !SunShield.sunlit(level, neighbor, minSky)) {
                         continue;
                     }
                     exposed = true;

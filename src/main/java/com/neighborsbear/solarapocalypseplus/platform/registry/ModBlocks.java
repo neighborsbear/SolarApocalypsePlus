@@ -3,6 +3,8 @@ package com.neighborsbear.solarapocalypseplus.platform.registry;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.world.block.AshBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.CrushedDirtBlock;
+import com.neighborsbear.solarapocalypseplus.world.block.HeatGlassBlock;
+import com.neighborsbear.solarapocalypseplus.world.block.HeatGlassPaneBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.ObsidianMagmaBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.QuicklimeBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.RelayFlameBlock;
@@ -47,6 +49,12 @@ public final class ModBlocks {
 
     /** 성화대: 높이 2칸의 공용 리스폰 블록. 타거나 녹지 않는다. */
     public static final RegistryObject<Block> RELAY_FLAME = BLOCKS.register("relay_flame", RelayFlameBlock::new);
+
+    /** 차열 유리: 하늘빛을 1 줄여 그 아래를 하늘 노출로 치지 않는다. 지붕이면 온실 효과 (태그 sun_shields). */
+    public static final RegistryObject<Block> HEAT_GLASS = BLOCKS.register("heat_glass",
+            () -> new HeatGlassBlock(BlockBehaviour.Properties.copy(Blocks.GLASS)));
+    public static final RegistryObject<Block> HEAT_GLASS_PANE = BLOCKS.register("heat_glass_pane",
+            () -> new HeatGlassPaneBlock(BlockBehaviour.Properties.copy(Blocks.GLASS_PANE)));
 
     private static RegistryObject<Block> cobbled(String name) {
         return BLOCKS.register(name, () -> new Block(BlockBehaviour.Properties.copy(Blocks.COBBLESTONE)));

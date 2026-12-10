@@ -43,6 +43,9 @@ public final class ModBusEvents {
             event.accept(ModItems.COBBLED_TUFF);
             event.accept(ModItems.COBBLED_BASALT);
             event.accept(ModItems.BROKEN_TERRACOTTA);
+        } else if (event.getTabKey() == CreativeModeTabs.COLORED_BLOCKS) {
+            event.accept(ModItems.HEAT_GLASS);
+            event.accept(ModItems.HEAT_GLASS_PANE);
         } else if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(ModItems.RELAY_FLAME);
         } else if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
