@@ -3,6 +3,8 @@ package com.neighborsbear.solarapocalypseplus.world;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.core.DangerLine;
 import com.neighborsbear.solarapocalypseplus.core.DangerTable;
+import com.neighborsbear.solarapocalypseplus.core.DoomMode;
+import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.core.HeatModel;
 import com.neighborsbear.solarapocalypseplus.core.ProgressState;
 import net.minecraft.core.BlockPos;
@@ -30,10 +32,16 @@ public final class HeatSystem {
     private static final int NO_STROKE_MAX = HeatModel.STROKE_AMPLIFIER - 1;
     private static final ResourceKey<DamageType> HEAT_STROKE =
             ResourceKey.create(Registries.DAMAGE_TYPE, SolarApocalypsePlus.id("heat_stroke"));
+    /** 종말 END 의 지속 피해 (방어구·효과·저항·마법 부여 무시) */
+    private static final ResourceKey<DamageType> DOOM_END =
+            ResourceKey.create(Registries.DAMAGE_TYPE, SolarApocalypsePlus.id("doom_end"));
 
     private static volatile HeatModel model = HeatModel.DEFAULT;
     private static volatile DangerTable danger = DangerTable.DEFAULT;
     private static Supplier<MobEffect> heatEffect;
+    private static volatile DoomMode doomMode = DoomMode.SURVIVE;
+    /** END 의 초당 피해 */
+    private static volatile double endDamage = 2.0;
 
     private HeatSystem() {
     }
@@ -41,6 +49,17 @@ public final class HeatSystem {
     public static void configure(HeatModel newModel, DangerTable newDanger) {
         model = newModel;
         danger = newDanger;
+    }
+
+    public static void configureDoom(DoomMode mode, double damagePerSecond) {
+        doomMode = mode;
+        endDamage = damagePerSecond;
+    }
+
+    /** 종말 방식이 END 이고 지금 종말 단계인가 (복원되면 아님). 오버월드의 생물이 모두 타 죽는다. */
+    public static boolean endActive(MinecraftServer server) {
+        return doomMode == DoomMode.END && !ApocalypseData.get(server).isRestored()
+                && Apocalypse.current(server).stage() == Stage.DOOM;
     }
 
     public static DangerTable danger() {
@@ -145,6 +164,8 @@ public final class HeatSystem {
                 HeatGear.wear(entity, umbrella, state.stage(), exposedToSun, aboveFireLine, seconds);
             }
         }
+        // 종말 END: 물속이어도 불이 붙고(바닐라가 물속 불은 끈다) 지속 피해로 결국 죽는다
+        boolean end = active && endActive(server);
 
         double heat = model.next(getHeatValue(entity), sunRate, ambientRate, inWater, inRain, seconds);
         setHeat(entity, heat);
@@ -154,6 +175,12 @@ public final class HeatSystem {
         // 발화: 물·비·거품 속이거나 불 면역이면 붙지 않는다. 화염 저항은 바닐라가 피해를 막는다.
         if (fire && !entity.isInWaterRainOrBubble() && !entity.fireImmune()) {
             entity.setSecondsOnFire(seconds + 2);
+        }
+        if (end) {
+            entity.setSecondsOnFire(seconds + 2);
+            if (endDamage > 0) {
+                entity.hurt(damage(level, DOOM_END), (float) (endDamage * seconds));
+            }
         }
 
         // 열사병: 더위 Ⅳ 일 때만 피해. 언데드는 Ⅳ 가 되어도 피해를 받지 않는다.
@@ -194,6 +221,10 @@ public final class HeatSystem {
     }
 
     private static DamageSource heatStroke(Level level) {
-        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(HEAT_STROKE));
+        return damage(level, HEAT_STROKE);
+    }
+
+    private static DamageSource damage(Level level, ResourceKey<DamageType> type) {
+        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type));
     }
 }

@@ -87,6 +87,8 @@ public final class SapConfig {
     public static final class Client {
         public final ForgeConfigSpec.BooleanValue flashEnabled;
         public final ForgeConfigSpec.DoubleValue flashMaxOpacity;
+        public final ForgeConfigSpec.BooleanValue endEffectEnabled;
+        public final ForgeConfigSpec.DoubleValue endWhiteOpacity;
         public final ForgeConfigSpec.BooleanValue skyEffectsEnabled;
         public final ForgeConfigSpec.DoubleValue[] sunSizeStart = new ForgeConfigSpec.DoubleValue[Stage.values().length];
         public final ForgeConfigSpec.DoubleValue[] sunSizeEnd = new ForgeConfigSpec.DoubleValue[Stage.values().length];
@@ -122,6 +124,14 @@ public final class SapConfig {
                     .comment("Maximum opacity of the flash (0.0 = invisible, 1.0 = fully white).",
                             "The vanilla 'Hide Lightning Flashes' option further reduces it to 20%.")
                     .defineInRange("flashMaxOpacity", 1.0, 0.0, 1.0);
+            endEffectEnabled = builder
+                    .comment("Doom END death effect: a big fire rises from the bottom of the screen as you lose health,",
+                            "and the screen turns white when you die.")
+                    .define("endEffectEnabled", true);
+            endWhiteOpacity = builder
+                    .comment("Doom END: opacity of the white light when you die (0.0 = none, 1.0 = fully white).",
+                            "Turning on vanilla 'Hide Lightning Flashes' reduces it (and the fire) to 20%.")
+                    .defineInRange("endWhiteOpacity", 1.0, 0.0, 1.0);
             builder.pop();
 
             builder.comment("Sky effects in the Overworld. Shader packs may ignore them.");
@@ -218,6 +228,7 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue doomStartDay;
         public final ForgeConfigSpec.BooleanValue doomEnabled;
         public final ForgeConfigSpec.EnumValue<DoomMode> doomMode;
+        public final ForgeConfigSpec.DoubleValue endDamage;
 
         public final ForgeConfigSpec.DoubleValue[] sunRate = new ForgeConfigSpec.DoubleValue[Stage.values().length];
         public final ForgeConfigSpec.IntValue[] ambientMinY = new ForgeConfigSpec.IntValue[Stage.values().length];
@@ -291,8 +302,12 @@ public final class SapConfig {
                             "SURVIVE: the danger lines above apply (default fire line Y-32); you can live below them.",
                             "BURN: no height limit. Entities burn everywhere except in water, block chains and water",
                             "evaporation reach the bottom of the world.",
-                            "END: every living thing in the Overworld burns, even in water, and dies (not yet).")
+                            "END: every living thing in the Overworld burns, even in water, and takes endDamage until it dies.",
+                            "Players who die in the Overworld come back in spectator mode.")
                     .defineEnum("doomMode", DoomMode.SURVIVE);
+            endDamage = builder
+                    .comment("END: damage per second to every living thing in the Overworld (ignores armor and effects).")
+                    .defineInRange("endDamage", 2.0, 0.0, 1000.0);
             builder.pop();
 
             builder.comment("Danger lines per stage (overworld only). Heat ranges from 0 to " + HeatModel.MAX + ".",
@@ -574,6 +589,7 @@ public final class SapConfig {
 
         RelayFlames.configure(SERVER.relayFlameEnabled.get());
         boolean doomBurn = SERVER.doomMode.get() == DoomMode.BURN;
+        HeatSystem.configureDoom(SERVER.doomMode.get(), SERVER.endDamage.get());
         BlockSampler.configureDoomBurn(doomBurn);
         WaterEvaporation.configureDoomBurn(doomBurn);
         HeatGear.configure(SERVER.clothUmbrellaWearStage.get(), SERVER.clothUmbrellaWear.get(),

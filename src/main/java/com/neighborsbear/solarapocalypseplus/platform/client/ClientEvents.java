@@ -6,6 +6,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraft.world.level.material.FogType;
@@ -24,6 +25,7 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
             event.registerAbove(VanillaGuiOverlay.PLAYER_HEALTH.id(), "heat", HeatHud.OVERLAY);
+            event.registerAboveAll("doom_end", EndOverlay.OVERLAY);
             event.registerAboveAll("flash", FlashOverlay.OVERLAY);
         }
 
@@ -39,6 +41,7 @@ public final class ClientEvents {
         public static void onClientTick(TickEvent.ClientTickEvent event) {
             if (event.phase == TickEvent.Phase.END) {
                 FlashOverlay.tick();
+                EndOverlay.tick();
             }
         }
 
@@ -59,11 +62,19 @@ public final class ClientEvents {
             event.setBlue(tinted[2]);
         }
 
+        /** 종말 END 죽음 연출은 화면(죽음 화면·인벤토리 등)이 열려 있어도 그 앞에 그린다. */
+        @SubscribeEvent
+        public static void onScreenRender(ScreenEvent.Render.Post event) {
+            EndOverlay.render(event.getGuiGraphics(), event.getPartialTick(),
+                    event.getScreen().width, event.getScreen().height);
+        }
+
         /** 서버에서 나가면 하늘을 바닐라로 되돌린다. */
         @SubscribeEvent
         public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
             SkyEffects.reset();
             HeatHud.reset();
+            EndOverlay.reset();
         }
     }
 }

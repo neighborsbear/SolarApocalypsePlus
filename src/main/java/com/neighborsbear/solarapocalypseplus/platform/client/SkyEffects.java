@@ -27,6 +27,7 @@ public final class SkyEffects {
     private static volatile Stage stage = null;
     private static volatile float progress = 0.0f;
     private static volatile boolean restored = false;
+    private static volatile boolean end = false;
 
     private SkyEffects() {
     }
@@ -35,7 +36,8 @@ public final class SkyEffects {
         return SolarApocalypsePlus.id("textures/environment/sun_" + name + ".png");
     }
 
-    public static void update(int stageOrdinal, float newProgress, boolean newRestored) {
+    public static void update(int stageOrdinal, float newProgress, boolean newRestored, boolean newEnd) {
+        end = newEnd;
         Stage[] stages = Stage.values();
         stage = stageOrdinal >= 0 && stageOrdinal < stages.length ? stages[stageOrdinal] : null;
         progress = Mth.clamp(newProgress, 0.0f, 1.0f);
@@ -47,6 +49,16 @@ public final class SkyEffects {
         stage = null;
         progress = 0.0f;
         restored = false;
+        end = false;
+    }
+
+    /** 종말 END 가 진행 중이고 오버월드에 있는가 (불·하얀 화면 연출). 하늘 연출 설정과 무관. */
+    public static boolean endActive() {
+        if (stage == null || !end) {
+            return false;
+        }
+        ClientLevel level = Minecraft.getInstance().level;
+        return level != null && level.dimension() == Level.OVERWORLD;
     }
 
     private static boolean active() {

@@ -4,6 +4,7 @@ import com.neighborsbear.solarapocalypseplus.core.ProgressState;
 import com.neighborsbear.solarapocalypseplus.platform.client.SkyEffects;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.ApocalypseData;
+import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.api.distmarker.Dist;
@@ -12,7 +13,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** 서버 → 클라이언트: 하늘 연출에 쓰는 진행 상태 (단계, 단계 안 진행률, 복원 여부). */
+/** 서버 → 클라이언트: 하늘 연출에 쓰는 진행 상태 (단계, 단계 안 진행률, 복원 여부, 종말 END 진행 여부). */
 public final class SkyPacket {
     /** 진행률이 이보다 적게 바뀌면 다시 보내지 않는다. */
     private static final float PROGRESS_STEP = 0.001f;
@@ -20,17 +21,19 @@ public final class SkyPacket {
     private final int stage;
     private final float progress;
     private final boolean restored;
+    private final boolean end;
 
-    public SkyPacket(int stage, float progress, boolean restored) {
+    public SkyPacket(int stage, float progress, boolean restored, boolean end) {
         this.stage = stage;
         this.progress = progress;
         this.restored = restored;
+        this.end = end;
     }
 
     public static SkyPacket of(MinecraftServer server) {
         ProgressState state = Apocalypse.current(server);
         return new SkyPacket(state.stage().ordinal(), (float) state.progress(),
-                ApocalypseData.get(server).isRestored());
+                ApocalypseData.get(server).isRestored(), HeatSystem.endActive(server));
     }
 
     /** 보이는 차이가 없을 만큼 같은가. */
@@ -38,6 +41,7 @@ public final class SkyPacket {
         return other != null
                 && stage == other.stage
                 && restored == other.restored
+                && end == other.end
                 && Math.abs(progress - other.progress) < PROGRESS_STEP;
     }
 
@@ -45,17 +49,18 @@ public final class SkyPacket {
         buffer.writeByte(packet.stage);
         buffer.writeFloat(packet.progress);
         buffer.writeBoolean(packet.restored);
+        buffer.writeBoolean(packet.end);
     }
 
     public static SkyPacket decode(FriendlyByteBuf buffer) {
-        return new SkyPacket(buffer.readByte(), buffer.readFloat(), buffer.readBoolean());
+        return new SkyPacket(buffer.readByte(), buffer.readFloat(), buffer.readBoolean(), buffer.readBoolean());
     }
 
     public static void handle(SkyPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
         NetworkEvent.Context context = contextSupplier.get();
         // 클라이언트에서만 SkyEffects 클래스를 불러온다 (전용 서버 크래시 방지)
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> SkyEffects.update(packet.stage, packet.progress, packet.restored)));
+                () -> () -> SkyEffects.update(packet.stage, packet.progress, packet.restored, packet.end)));
         context.setPacketHandled(true);
     }
 }

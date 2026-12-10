@@ -1,18 +1,42 @@
 package com.neighborsbear.solarapocalypseplus.platform;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
+import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import com.neighborsbear.solarapocalypseplus.world.RelayFlames;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** 성화대 리스폰: 침대 없이 되살아난 플레이어와 처음 접속한 플레이어를 성화대 옆으로. */
+/**
+ * 성화대 리스폰: 침대 없이 되살아난 플레이어와 처음 접속한 플레이어를 성화대 옆으로.
+ * 종말 END: 오버월드에서 죽은 플레이어는 관전 모드로 되살아난다.
+ */
 @Mod.EventBusSubscriber(modid = SolarApocalypsePlus.MODID)
 public final class RespawnEvents {
 
+    /** Forge가 죽음 뒤에도 유지해 주는 플레이어 데이터 영역 */
+    private static final String PERSISTED = "PlayerPersisted";
+    private static final String ENDED = "SolarApocalypsePlusEnded";
+
     private RespawnEvents() {
+    }
+
+    /** 종말 END 중 오버월드에서 죽으면 표시해 둔다 (게임룰은 건드리지 않는다). */
+    @SubscribeEvent
+    public static void onDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.level().dimension() != Level.OVERWORLD
+                || !HeatSystem.endActive(player.server)) {
+            return;
+        }
+        CompoundTag persisted = player.getPersistentData().getCompound(PERSISTED);
+        persisted.putBoolean(ENDED, true);
+        player.getPersistentData().put(PERSISTED, persisted);
     }
 
     /**
@@ -23,6 +47,13 @@ public final class RespawnEvents {
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.isEndConquered() || !(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        CompoundTag persisted = player.getPersistentData().getCompound(PERSISTED);
+        if (persisted.getBoolean(ENDED)) {
+            persisted.remove(ENDED);
+            player.getPersistentData().put(PERSISTED, persisted);
+            player.setGameMode(GameType.SPECTATOR);
             return;
         }
         if (player.getRespawnPosition() == null) {
