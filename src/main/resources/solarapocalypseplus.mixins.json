@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.neighborsbear.solarapocalypseplus.platform.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "solarapocalypseplus.refmap.json",
+  "mixins": [],
+  "client": [
+    "LevelRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

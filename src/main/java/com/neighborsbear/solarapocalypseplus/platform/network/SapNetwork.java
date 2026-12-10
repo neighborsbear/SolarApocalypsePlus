@@ -2,6 +2,7 @@ package com.neighborsbear.solarapocalypseplus.platform.network;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
@@ -26,6 +27,30 @@ public final class SapNetwork {
         int id = 0;
         CHANNEL.registerMessage(id++, FlashPacket.class,
                 FlashPacket::encode, FlashPacket::decode, FlashPacket::handle);
+        CHANNEL.registerMessage(id++, SkyPacket.class,
+                SkyPacket::encode, SkyPacket::decode, SkyPacket::handle);
+    }
+
+    /** 모두에게 마지막으로 보낸 하늘 상태. 서버가 멈추면 지운다. */
+    private static SkyPacket lastSky;
+
+    /** 하늘 상태가 눈에 띄게 바뀌었으면 모든 플레이어에게 보낸다. 서버 틱에서 주기적으로 호출. */
+    public static void syncSky(MinecraftServer server) {
+        SkyPacket packet = SkyPacket.of(server);
+        if (packet.sameAs(lastSky)) {
+            return;
+        }
+        lastSky = packet;
+        CHANNEL.send(PacketDistributor.ALL.noArg(), packet);
+    }
+
+    /** 접속한 플레이어에게 지금 하늘 상태를 보낸다. */
+    public static void sendSky(ServerPlayer player) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), SkyPacket.of(player.server));
+    }
+
+    public static void clearSky() {
+        lastSky = null;
     }
 
     /** 섬광을 보여 주고, 이 플레이어가 봤다고 기록한다. */

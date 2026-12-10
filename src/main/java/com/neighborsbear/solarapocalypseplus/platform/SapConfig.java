@@ -64,6 +64,13 @@ public final class SapConfig {
     public static final class Client {
         public final ForgeConfigSpec.BooleanValue flashEnabled;
         public final ForgeConfigSpec.DoubleValue flashMaxOpacity;
+        public final ForgeConfigSpec.BooleanValue skyEffectsEnabled;
+        public final ForgeConfigSpec.DoubleValue[] sunSizeStart = new ForgeConfigSpec.DoubleValue[Stage.values().length];
+        public final ForgeConfigSpec.DoubleValue[] sunSizeEnd = new ForgeConfigSpec.DoubleValue[Stage.values().length];
+
+        /** 태양 크기 기본값 (유예~종말). 레거시 수치(최대 13배)를 새 단계에 옮긴 것. */
+        private static final double[] DEFAULT_SUN_SIZE_START = {1.0, 1.1, 2.5, 9.5, 10.2, 13.0, 13.0};
+        private static final double[] DEFAULT_SUN_SIZE_END = {1.0, 2.5, 9.5, 10.2, 13.0, 13.0, 13.0};
 
         Client(ForgeConfigSpec.Builder builder) {
             builder.comment("Accessibility settings. PHOTOSENSITIVITY WARNING:",
@@ -76,6 +83,30 @@ public final class SapConfig {
                     .comment("Maximum opacity of the flash (0.0 = invisible, 1.0 = fully white).",
                             "The vanilla 'Hide Lightning Flashes' option further reduces it to 20%.")
                     .defineInRange("flashMaxOpacity", 1.0, 0.0, 1.0);
+            builder.pop();
+
+            builder.comment("Sky effects in the Overworld. Shader packs may ignore them.");
+            builder.push("sky");
+            skyEffectsEnabled = builder
+                    .comment("Change the sun's size and texture as the stages advance.",
+                            "false = vanilla sky.")
+                    .define("skyEffectsEnabled", true);
+            builder.comment("Sun size at the start of each stage (1.0 = vanilla).",
+                    "Within a stage the size moves from the start value to the end value.",
+                    "After restoration the sun returns to vanilla size.");
+            builder.push("sunSizeStart");
+            for (Stage stage : Stage.values()) {
+                int i = stage.ordinal();
+                sunSizeStart[i] = builder.defineInRange(stage.id(), DEFAULT_SUN_SIZE_START[i], 0.1, 50.0);
+            }
+            builder.pop();
+            builder.comment("Sun size at the end of each stage (1.0 = vanilla).");
+            builder.push("sunSizeEnd");
+            for (Stage stage : Stage.values()) {
+                int i = stage.ordinal();
+                sunSizeEnd[i] = builder.defineInRange(stage.id(), DEFAULT_SUN_SIZE_END[i], 0.1, 50.0);
+            }
+            builder.pop();
             builder.pop();
         }
     }

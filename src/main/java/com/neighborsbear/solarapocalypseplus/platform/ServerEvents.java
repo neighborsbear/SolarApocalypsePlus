@@ -42,6 +42,7 @@ public final class ServerEvents {
         Apocalypse.trackHighest(server);
         Apocalypse.updateGenerationStage(server);
         WeatherControl.apply(server);
+        SapNetwork.syncSky(server);
 
         if (Apocalypse.shouldFlash(server)) {
             ApocalypseData.get(server).setFlashShown(true);
@@ -62,14 +63,16 @@ public final class ServerEvents {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         Apocalypse.clearGenerationStage();
+        SapNetwork.clearSky();
     }
 
-    /** 섬광 이후 처음 접속한 플레이어에게 한 번 보여 준다. */
+    /** 하늘 상태를 보내고, 섬광 이후 처음 접속한 플레이어에게는 섬광을 한 번 보여 준다. */
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
+        SapNetwork.sendSky(player);
         ApocalypseData data = ApocalypseData.get(player.server);
         if (data.isFlashShown() && !data.isRestored() && !SapNetwork.hasSeenFlash(player)) {
             SapNetwork.sendFlash(player);

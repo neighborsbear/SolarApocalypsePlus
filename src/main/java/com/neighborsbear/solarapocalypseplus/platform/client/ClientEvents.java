@@ -3,6 +3,7 @@ package com.neighborsbear.solarapocalypseplus.platform.client;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModEntities;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.event.TickEvent;
@@ -35,6 +36,12 @@ public final class ClientEvents {
             if (event.phase == TickEvent.Phase.END) {
                 FlashOverlay.tick();
             }
+        }
+
+        /** 서버에서 나가면 하늘을 바닐라로 되돌린다. */
+        @SubscribeEvent
+        public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+            SkyEffects.reset();
         }
     }
 }
