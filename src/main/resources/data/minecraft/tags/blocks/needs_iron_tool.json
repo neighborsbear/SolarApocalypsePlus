@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "solarapocalypseplus:relay_flame"
+    "solarapocalypseplus:relay_flame",
+    "solarapocalypseplus:high_density_metal",
+    "solarapocalypseplus:redstone_coated_metal"
   ]
 }

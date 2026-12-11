@@ -47,6 +47,9 @@ public final class ModBusEvents {
             event.accept(ModItems.COBBLED_BASALT);
             event.accept(ModItems.BROKEN_TERRACOTTA);
             ModItems.BROKEN_COLORED_TERRACOTTA.values().forEach(event::accept);
+            event.accept(ModItems.HIGH_DENSITY_METAL);
+            event.accept(ModItems.REDSTONE_COATED_METAL);
+            event.accept(ModItems.HEAT_RESISTANT_HIGH_STRENGTH_METAL);
         } else if (event.getTabKey() == CreativeModeTabs.COLORED_BLOCKS) {
             event.accept(ModItems.HEAT_GLASS);
             event.accept(ModItems.HEAT_GLASS_PANE);
@@ -62,6 +65,11 @@ public final class ModBusEvents {
             event.accept(CanteenItem.filled(ModItems.CANTEEN.get()));
         } else if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(ModItems.IRIDIUM);
+            event.accept(ModItems.CERAMIC_PASTE);
+            event.accept(ModItems.HEAT_RESISTANT_CERAMIC);
+            event.accept(ModItems.GOLD_REFLECTOR);
+            event.accept(ModItems.OPTICAL_LENS);
+            event.accept(ModItems.CONTROL_CIRCUIT);
         }
     }
 }

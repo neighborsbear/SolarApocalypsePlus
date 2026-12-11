@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": {
+    "item": "solarapocalypseplus:ceramic_paste"
+  },
+  "result": "solarapocalypseplus:heat_resistant_ceramic",
+  "experience": 0.3,
+  "cookingtime": 200
+}

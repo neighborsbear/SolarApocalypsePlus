@@ -57,6 +57,24 @@ public final class ModItems {
     public static final RegistryObject<Item> IRIDIUM = ITEMS.register("iridium",
             () -> new Item(new Item.Properties().fireResistant()));
 
+    // ── 엔딩 재료 (22-1). 모두 타지 않는다 (떨어진 아이템 발화 제외). 쓰임새는 22-2부터. ──
+    public static final RegistryObject<Item> HIGH_DENSITY_METAL = fireproofBlock("high_density_metal",
+            ModBlocks.HIGH_DENSITY_METAL);
+    public static final RegistryObject<Item> REDSTONE_COATED_METAL = fireproofBlock("redstone_coated_metal",
+            ModBlocks.REDSTONE_COATED_METAL);
+    public static final RegistryObject<Item> HEAT_RESISTANT_HIGH_STRENGTH_METAL = fireproofBlock(
+            "heat_resistant_high_strength_metal", ModBlocks.HEAT_RESISTANT_HIGH_STRENGTH_METAL);
+    /** 세라믹 반죽: 점토 덩이 + 모래. 구우면 내열 세라믹. */
+    public static final RegistryObject<Item> CERAMIC_PASTE = fireproof("ceramic_paste");
+    /** 내열 세라믹: 우주왕복선 내열 타일처럼 실리카 세라믹. */
+    public static final RegistryObject<Item> HEAT_RESISTANT_CERAMIC = fireproof("heat_resistant_ceramic");
+    /** 금 반사판: 우주복 바이저의 금 코팅. */
+    public static final RegistryObject<Item> GOLD_REFLECTOR = fireproof("gold_reflector");
+    /** 광학 렌즈: 태양 관측용 필터·렌즈. */
+    public static final RegistryObject<Item> OPTICAL_LENS = fireproof("optical_lens");
+    /** 제어 회로: 장치의 전자 부품. */
+    public static final RegistryObject<Item> CONTROL_CIRCUIT = fireproof("control_circuit");
+
     /** 메테오 나침반: 가장 가까운 메테오의 이리듐 광석을 가리킨다. */
     public static final RegistryObject<Item> METEOR_COMPASS = ITEMS.register("meteor_compass",
             () -> new MeteorCompassItem(new Item.Properties().stacksTo(1)));
@@ -84,6 +102,15 @@ public final class ModItems {
 
     private static RegistryObject<Item> block(String name, RegistryObject<net.minecraft.world.level.block.Block> block) {
         return ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+    }
+
+    private static RegistryObject<Item> fireproofBlock(String name,
+                                                       RegistryObject<net.minecraft.world.level.block.Block> block) {
+        return ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties().fireResistant()));
+    }
+
+    private static RegistryObject<Item> fireproof(String name) {
+        return ITEMS.register(name, () -> new Item(new Item.Properties().fireResistant()));
     }
 
     private ModItems() {

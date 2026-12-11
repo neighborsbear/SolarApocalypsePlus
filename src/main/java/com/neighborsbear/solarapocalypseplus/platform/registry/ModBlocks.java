@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -90,6 +91,20 @@ public final class ModBlocks {
             () -> new DropExperienceBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
                     .requiresCorrectToolForDrops().strength(50.0f, 1200.0f).sound(SoundType.ANCIENT_DEBRIS),
                     UniformInt.of(4, 8)));
+
+    /** 고밀도 금속: 엔딩 재료(내열 합금) 사슬의 첫 칸. 철 곡괭이 이상 (needs_iron_tool). 타거나 녹지 않는다. */
+    public static final RegistryObject<Block> HIGH_DENSITY_METAL = BLOCKS.register("high_density_metal",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                    .strength(6.0f, 10.0f).requiresCorrectToolForDrops()));
+    /** 레드스톤 코팅 금속: 내열 합금 사슬의 둘째 칸. 철 곡괭이 이상. */
+    public static final RegistryObject<Block> REDSTONE_COATED_METAL = BLOCKS.register("redstone_coated_metal",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                    .strength(7.0f, 15.0f).requiresCorrectToolForDrops()));
+    /** 고강도 내열 금속: 내열 합금 사슬의 마지막 칸. 다이아몬드 곡괭이 이상, 피스톤으로 밀리지 않는다. */
+    public static final RegistryObject<Block> HEAT_RESISTANT_HIGH_STRENGTH_METAL = BLOCKS.register(
+            "heat_resistant_high_strength_metal",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                    .strength(10.0f, 1200.0f).requiresCorrectToolForDrops().pushReaction(PushReaction.BLOCK)));
 
     private static RegistryObject<Block> cobbled(String name) {
         return BLOCKS.register(name, () -> new Block(BlockBehaviour.Properties.copy(Blocks.COBBLESTONE)));

@@ -26,6 +26,9 @@
     "solarapocalypseplus:broken_brown_terracotta",
     "solarapocalypseplus:broken_green_terracotta",
     "solarapocalypseplus:broken_red_terracotta",
-    "solarapocalypseplus:broken_black_terracotta"
+    "solarapocalypseplus:broken_black_terracotta",
+    "solarapocalypseplus:high_density_metal",
+    "solarapocalypseplus:redstone_coated_metal",
+    "solarapocalypseplus:heat_resistant_high_strength_metal"
   ]
 }
