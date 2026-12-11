@@ -280,10 +280,54 @@ public final class DefaultChains {
     /** 덩굴·발광 이끼·이끼 카펫(0) → 소멸(1). */
     public static final ChainDef VINES = moss("vines", "minecraft:vine", "minecraft:air");
 
+    // ── 진흙: 물 옆이 아니면 말라 흙이 된다 (흙부터는 풍화 사슬). 공기에 닿은 면부터 (EXPOSED) ──
+    // 진흙은 #heat/needs_dry 로 6방향에 물이 없을 때만 진행한다. 늪은 물이 증발한 뒤부터 마른다.
+    private static final int[] MUD_SAMPLES = {0, 2, 4, 8, 9, 10, 12};
+
+    /** 단단한 진흙·진흙 벽돌(계단·반 블록·담장 포함, 0) → 진흙(1) → 흙(2). */
+    public static final ChainDef MUD = new ChainDef(
+            "mud",
+            List.of("minecraft:packed_mud", "minecraft:mud", "minecraft:dirt"),
+            ChainMode.EXPOSED,
+            new int[] {-1, -1, -1, -1, -1, 2, 2},                    // floor: 라스트부터 바로 흙
+            new double[][] {
+                    // 단단한→진흙  진흙→흙
+                    {0,      0},      // 유예
+                    {0.002,  0.005},  // 1단계
+                    {0.01,   0.03},   // 2단계
+                    {0.1,    0.5},    // 3단계 (비가 그치고 물이 마르는 시기)
+                    {0.5,    0.95},   // 4단계
+                    {0.95,   1.0},    // 라스트
+                    {1.0,    1.0}     // 종말
+            },
+            new double[] {0, 0, 0, 0, 0, 0, 0},                      // jump
+            new int[] {0, 0, 0, 1, 1, 2, 2},                         // chunkAdvance
+            MUD_SAMPLES, false, 0);
+
+    /** 진흙 묻은 맹그로브 뿌리(0) → 맹그로브 뿌리(1) → 소멸(2). 마르는 시기는 진흙, 사라지는 시기는 잎·식물과 같다. */
+    public static final ChainDef MANGROVE_ROOTS = new ChainDef(
+            "mangrove_roots",
+            List.of("minecraft:muddy_mangrove_roots", "minecraft:mangrove_roots", "minecraft:air"),
+            ChainMode.EXPOSED,
+            new int[] {-1, -1, -1, -1, -1, 1, 2},                    // floor
+            new double[][] {
+                    // 진흙 묻은→뿌리  뿌리→소멸
+                    {0,      0},      // 유예
+                    {0.005,  0},      // 1단계
+                    {0.03,   0},      // 2단계
+                    {0.5,    0.05},   // 3단계
+                    {0.95,   0.3},    // 4단계
+                    {1.0,    0.9},    // 라스트
+                    {1.0,    1.0}     // 종말
+            },
+            new double[] {0, 0, 0, 0, 0, 0, 0},                      // jump
+            new int[] {0, 0, 0, 1, 1, 2, 2},                         // chunkAdvance
+            MUD_SAMPLES, false, 0);
+
     public static final List<ChainDef> ALL = List.of(WEATHERING, SANDSTONE, RED_SANDSTONE, LEAVES, PLANTS, CROPS,
             PLANTS_DROP, PLANTS_BURN, MOSSY_COBBLESTONE, MOSSY_STONE_BRICKS, MOSS_BLOCK, VINES, SNOW, ICE,
             ROCK, GRANITE, DIORITE, ANDESITE, DEEPSLATE, BASALT, TUFF, CARBONATE, POINTED_DRIPSTONE, OBSIDIAN,
-            CLAY, REFRACTORY);
+            CLAY, REFRACTORY, MUD, MANGROVE_ROOTS);
 
     private DefaultChains() {
     }

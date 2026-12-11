@@ -7,6 +7,7 @@ import com.neighborsbear.solarapocalypseplus.world.entity.FallingMeteor;
 import com.neighborsbear.solarapocalypseplus.world.gen.MeteorBody;
 import com.neighborsbear.solarapocalypseplus.world.gen.MeteorSize;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -199,14 +200,15 @@ public final class MeteorFall {
 
     /**
      * 메테오가 멈추지 않고 뚫고 지나가는 블록인가.
-     * 녹지 않는 사슬(풍화·사암·잎·식물·눈·얼음·이끼·탄산염·점토 등)의 블록이나 #meteor/passes_through.
-     * #meteor/stops 가 우선. 녹는 사슬(돌·흑요석·내화 암석)과 사슬에 없는 블록(원목·건물 등)에서는 멈춘다.
+     * 녹지 않는 사슬(풍화·사암·잎·식물·눈·얼음·이끼·탄산염·점토·진흙 등)의 블록, 불에 타는 블록(원목·판자 등),
+     * #meteor/passes_through. #meteor/stops 가 우선. 녹는 사슬(돌·흑요석·내화 암석)과 그 밖의 블록에서는 멈춘다.
      */
-    public static boolean passesThrough(BlockState state) {
+    public static boolean passesThrough(ServerLevel level, BlockPos pos, BlockState state) {
         if (state.is(ModTags.METEOR_STOPS) || state.is(Blocks.BEDROCK)) {
             return false;
         }
-        return state.is(ModTags.METEOR_PASSES_THROUGH) || BlockChains.inNonMeltingChain(state);
+        return state.is(ModTags.METEOR_PASSES_THROUGH) || BlockChains.inNonMeltingChain(state)
+                || state.ignitedByLava() || state.isFlammable(level, pos, Direction.UP);
     }
 
     /**
@@ -221,7 +223,7 @@ public final class MeteorFall {
             if (pos.distSqr(hit) > radius * radius && !pos.equals(hit)) {
                 continue;
             }
-            if (!level.isLoaded(pos) || !passesThrough(level.getBlockState(pos))) {
+            if (!level.isLoaded(pos) || !passesThrough(level, pos, level.getBlockState(pos))) {
                 continue;
             }
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);

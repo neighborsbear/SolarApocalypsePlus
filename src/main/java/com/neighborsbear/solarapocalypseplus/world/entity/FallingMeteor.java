@@ -80,7 +80,7 @@ public class FallingMeteor extends Entity {
         }
         // 아직 월드 위(빌드 높이 밖)면 부딪힐 것이 없다
         if (from.y < level().getMaxBuildHeight() || to.y < level().getMaxBuildHeight()) {
-            // 녹지 않는 블록(풍화·식물·눈 등)은 부수며 뚫고, 녹는 블록이나 사슬에 없는 블록에서 멈춘다
+            // 녹지 않는 블록(풍화·식물·눈 등)과 불에 타는 블록은 부수며 뚫고, 녹는 블록이나 그 밖의 블록에서 멈춘다
             for (int tries = 0; tries < MAX_CARVES_PER_TICK; tries++) {
                 BlockHitResult hit = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
                         ClipContext.Fluid.NONE, this));
@@ -92,7 +92,7 @@ public class FallingMeteor extends Entity {
                     discard();
                     return;
                 }
-                if (MeteorFall.passesThrough(level().getBlockState(pos))) {
+                if (MeteorFall.passesThrough((ServerLevel) level(), pos, level().getBlockState(pos))) {
                     MeteorFall.carve((ServerLevel) level(), pos, getSize());
                     continue;
                 }
