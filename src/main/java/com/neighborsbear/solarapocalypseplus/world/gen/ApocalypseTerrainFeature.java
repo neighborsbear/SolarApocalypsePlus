@@ -15,6 +15,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -72,7 +73,9 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
         // 벌레 먹은 블록은 생성·로드 모두에서 블록마다 단계별 확률로 원래 블록으로 (시작 높이 위)
         double infestedChance = BlockSampler.infestedChance(si);
         boolean infested = infestedChance > 0 && minY < BlockSampler.OFF;
-        boolean anyChange = water || infested;
+        // 라스트부터(설정) 새 청크는 시작 높이 위의 불에 타는 블록이 모두 사라진 채 생성 (하늘에 드러났는지 상관없이)
+        boolean burnAll = withChunkAdvance && minY < BlockSampler.OFF && BlockSampler.chunkBurns(stage);
+        boolean anyChange = water || infested || burnAll;
         // 이번 호출에서 바뀔 수 있는 사슬 (생성: 앞당김·최소 위치, 로드: 최소 위치만)
         boolean[] active = new boolean[chains.size()];
         for (int i = 0; i < chains.size(); i++) {
@@ -106,7 +109,8 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
             if (!section.maybeHas(state -> isActive(BlockChains.lookup(state), active)
                     || (water && WaterEvaporation.dried(state) != null)
                     || (withChunkAdvance && BlockChains.derived(state) != null)
-                    || (infested && BlockSampler.infestedHost(state) != null))) {
+                    || (infested && BlockSampler.infestedHost(state) != null)
+                    || (burnAll && BlockSampler.burnable(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, state)))) {
                 continue;
             }
             for (int y = 15; y >= 0; y--) {
@@ -117,6 +121,15 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                 for (int x = 0; x < 16; x++) {
                     for (int z = 0; z < 16; z++) {
                         BlockState state = section.getBlockState(x, y, z);
+                        if (burnAll && worldY >= minY) {
+                            pos.set(minX + x, worldY, minZ + z);
+                            if (BlockSampler.burnable(chunk, pos, state)) {
+                                write(chunk, pos, Blocks.AIR.defaultBlockState());
+                                SupportCheck.changed(chunk, pos, false);
+                                changed = true;
+                                continue;
+                            }
+                        }
                         int code = BlockChains.lookup(state);
                         if (code == BlockChains.NONE) {
                             BlockState dried = worldY >= waterMinY ? WaterEvaporation.dried(state) : null;

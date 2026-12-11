@@ -60,6 +60,7 @@ public final class BlockConfig {
     public final ForgeConfigSpec.IntValue waterTransitionMaxPerTick;
     public final ForgeConfigSpec.IntValue transitionSeconds;
     public final ForgeConfigSpec.DoubleValue chunkAdvanceThreshold;
+    public final ForgeConfigSpec.EnumValue<Stage> chunkBurnStage;
     public final ForgeConfigSpec.IntValue maxMillisPerTick;
     public final ForgeConfigSpec.DoubleValue transitionStartRatio;
     public final ForgeConfigSpec.IntValue[] waterColumns = new ForgeConfigSpec.IntValue[STAGES];
@@ -102,6 +103,10 @@ public final class BlockConfig {
                         "in the current stage is at least this value (on top of chunkAdvance), so new chunks look",
                         "like the stage. EXPOSED chains still only change blocks touching air. 0 = off.")
                 .defineInRange("chunkAdvanceThreshold", BlockChains.DEFAULT_CHUNK_ADVANCE_THRESHOLD, 0.0, 1.0);
+        chunkBurnStage = builder
+                .comment("From this stage, new chunks are generated with every burnable block above the stage's",
+                        "start height already gone (logs, planks, wool and so on, sky or not).")
+                .defineEnum("chunkBurnStage", Stage.LAST);
         transitionSeconds = builder
                 .comment("After a stage change (and right after the world loads), block work ramps up over this many seconds",
                         "so that many blocks do not change at once (lag spikes). 0 = off.")
@@ -414,6 +419,7 @@ public final class BlockConfig {
         BlockSampler.configureTransition(transitionSeconds.get(), transitionStartRatio.get());
         BlockSampler.configureTimeBudget(maxMillisPerTick.get());
         BlockChains.configureChunkAdvanceThreshold(chunkAdvanceThreshold.get());
+        BlockSampler.configureChunkBurn(chunkBurnStage.get());
         double[] infested = new double[STAGES];
         for (int i = 0; i < STAGES; i++) {
             infested[i] = infestedChance[i].get();

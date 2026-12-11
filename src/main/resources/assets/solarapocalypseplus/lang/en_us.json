@@ -191,6 +191,8 @@
   "solarapocalypseplus.config.key.maxMillisPerTick.tooltip": "Block work (chains, water evaporation) stops for the tick once it has taken this many milliseconds; the rest is done in later ticks.\nA tick is 50 ms. 0 = off.",
   "solarapocalypseplus.config.key.chunkAdvanceThreshold": "New Chunk Auto Advance",
   "solarapocalypseplus.config.key.chunkAdvanceThreshold.tooltip": "New chunks: chain blocks also advance through every position whose chance in this stage is at least this value (on top of each chain's new chunk advance), so new chunks already look like the stage. Chains that start from faces touching air still only change blocks touching air. 0 = off.",
+  "solarapocalypseplus.config.key.chunkBurnStage": "New Chunks Burned From",
+  "solarapocalypseplus.config.key.chunkBurnStage.tooltip": "From this stage, new chunks are generated with every burnable block above the stage's start height already gone (logs, planks, wool and so on), whether under the sky or not.",
   "solarapocalypseplus.config.key.transitionSeconds": "Stage Change Ramp",
   "solarapocalypseplus.config.key.transitionSeconds.tooltip": "After a stage change (and right after the world loads), block work ramps up over this many seconds.\nKeeps many blocks from changing at once (lag spikes). 0 = off.",
   "solarapocalypseplus.config.key.transitionStartRatio": "Ramp Start Share",

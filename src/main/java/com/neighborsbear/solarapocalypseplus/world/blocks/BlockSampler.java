@@ -8,6 +8,7 @@ import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.ApocalypseData;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.MinecraftServer;
@@ -488,10 +489,30 @@ public final class BlockSampler {
      * #heat/ignites. #heat/no_ignition 은 제외.
      */
     private static boolean canIgnite(ServerLevel level, BlockPos pos, BlockState state) {
+        return burnable(level, pos, state);
+    }
+
+    /**
+     * 불에 타는 블록인가 (하늘 아래 발화와 같은 판정). 월드 생성 중 청크(BlockGetter)에서도 쓸 수 있다.
+     * 불 번짐 표는 위치와 상관없으므로 생성 스레드에서도 안전하다.
+     */
+    public static boolean burnable(BlockGetter level, BlockPos pos, BlockState state) {
         if (state.isAir() || state.is(NO_IGNITION)) {
             return false;
         }
         return state.is(IGNITES) || state.ignitedByLava() || state.isFlammable(level, pos, Direction.UP);
+    }
+
+    /** 새 청크에서 불에 타는 블록을 모두 지우기 시작하는 단계 (기본 라스트) */
+    private static volatile Stage chunkBurnStage = Stage.LAST;
+
+    public static void configureChunkBurn(Stage stage) {
+        chunkBurnStage = stage;
+    }
+
+    /** 이 단계의 새 청크에서 불에 타는 블록을 모두 지우는가. 어느 스레드에서도 호출 가능. */
+    public static boolean chunkBurns(Stage stage) {
+        return stage.ordinal() >= chunkBurnStage.ordinal();
     }
 
     /**
