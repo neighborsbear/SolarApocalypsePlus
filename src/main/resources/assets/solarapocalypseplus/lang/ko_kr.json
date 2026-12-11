@@ -313,6 +313,8 @@
   "solarapocalypseplus.config.key.debris.tooltip": "화분·종·가마솥·모루·숫돌·랜턴·쇠사슬·철창·철문·철 다락문·호퍼·장식 도자기 → 사라짐 (아이템 없음). 공기에 닿은 면부터.",
   "solarapocalypseplus.config.key.bone": "뼈 블록",
   "solarapocalypseplus.config.key.bone.tooltip": "뼈 블록 → 재 (뼈가 타서 골회가 됨), 이후 풍화 사슬을 따라 사라짐. 공기에 닿은 면부터.",
+  "solarapocalypseplus.config.key.coral": "산호 블록",
+  "solarapocalypseplus.config.key.coral.tooltip": "죽은 산호 블록 → 모래 (이후 풍화 사슬). 공기에 닿은 면부터라 물에 잠긴 산호는 바다가 마를 때까지 남는다. 죽은 산호·부채 산호는 죽은 덤불처럼 사라진다 (식물 사슬).",
   "solarapocalypseplus.config.key.refractory": "내화 암석",
   "solarapocalypseplus.config.key.refractory.tooltip": "철 광석·심층암 철 광석·벽돌·석영 블록 → 마그마 블록 (이후 돌 사슬). 돌보다 늦게 녹는다.",
   "solarapocalypseplus.config.key.mossy_cobblestone": "이끼 낀 조약돌",

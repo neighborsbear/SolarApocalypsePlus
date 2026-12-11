@@ -353,10 +353,25 @@ public final class DefaultChains {
             new int[] {0, 0, 0, 4, 6, 8, 10},                        // 구간당 검사 수
             false, 0);
 
+    /**
+     * 산호: 죽은 산호 블록(0) → 모래(1). 모래부터는 풍화 사슬을 따라간다.
+     * 공기에 닿은 면부터라 물에 잠긴 산호는 남고, 바다가 마르는 3단계부터 변한다.
+     * 죽은 산호·부채 산호(식물 모양)는 식물 사슬의 죽은 덤불 칸이다.
+     */
+    public static final ChainDef CORAL = new ChainDef(
+            "coral",
+            List.of("minecraft:dead_tube_coral_block", "minecraft:sand"),
+            ChainMode.EXPOSED, ROCK_FLOOR,
+            new double[][] {{0}, {0}, {0}, {0.1}, {0.5}, {0.95}, {1.0}},
+            new double[] {0, 0, 0, 0, 0, 0, 0},                      // jump
+            new int[] {0, 0, 0, 1, 1, 1, 1},                         // chunkAdvance
+            new int[] {0, 0, 0, 8, 9, 10, 12},                       // 구간당 검사 수
+            false, 0);
+
     public static final List<ChainDef> ALL = List.of(WEATHERING, SANDSTONE, RED_SANDSTONE, LEAVES, PLANTS, CROPS,
             PLANTS_DROP, PLANTS_BURN, MOSSY_COBBLESTONE, MOSSY_STONE_BRICKS, MOSS_BLOCK, VINES, SNOW, ICE,
             ROCK, GRANITE, DIORITE, ANDESITE, DEEPSLATE, BASALT, TUFF, CARBONATE, POINTED_DRIPSTONE, OBSIDIAN,
-            CLAY, REFRACTORY, MUD, MANGROVE_ROOTS, DEBRIS, BONE);
+            CLAY, REFRACTORY, MUD, MANGROVE_ROOTS, DEBRIS, BONE, CORAL);
 
     private DefaultChains() {
     }
