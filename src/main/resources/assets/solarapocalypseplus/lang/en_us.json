@@ -311,6 +311,8 @@
   "solarapocalypseplus.config.key.mangrove_roots.tooltip": "Muddy mangrove roots → mangrove roots → removed. Starts from faces touching air.",
   "solarapocalypseplus.config.key.debris": "Debris",
   "solarapocalypseplus.config.key.debris.tooltip": "Flower pots, bells, cauldrons, anvils, grindstones, lanterns, chains, iron bars, iron doors and trapdoors, hoppers, decorated pots → removed (no items). Starts from faces touching air.",
+  "solarapocalypseplus.config.key.bone": "Bone Blocks",
+  "solarapocalypseplus.config.key.bone.tooltip": "Bone block → ash (bone burns to bone ash), then the weathering chain removes it. Starts from faces touching air.",
   "solarapocalypseplus.config.key.refractory": "Refractory Rock",
   "solarapocalypseplus.config.key.refractory.tooltip": "Iron ore, deepslate iron ore, bricks, quartz blocks → magma block (then the stone chain). Melts later than stone.",
   "solarapocalypseplus.config.key.mossy_cobblestone": "Mossy Cobblestone",

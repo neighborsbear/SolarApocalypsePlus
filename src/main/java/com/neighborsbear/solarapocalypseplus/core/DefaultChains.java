@@ -339,10 +339,24 @@ public final class DefaultChains {
             new int[] {0, 0, 0, 8, 9, 10, 12},                       // 구간당 검사 수
             false, 0);
 
+    /**
+     * 뼈 블록(0) → 재(1). 뼈는 열에 타서 골회가 된다. 재부터는 풍화 사슬을 따라 사라진다.
+     * 유기물이 섞여 탄산염보다 조금 이른 3단계부터. 공기에 닿은 면부터 (땅속에 묻힌 화석은 남는다).
+     */
+    public static final ChainDef BONE = new ChainDef(
+            "bone",
+            List.of("minecraft:bone_block", "solarapocalypseplus:ash"),
+            ChainMode.EXPOSED, ROCK_FLOOR,
+            new double[][] {{0}, {0}, {0}, {0.05}, {0.2}, {0.6}, {1.0}},
+            new double[] {0, 0, 0, 0, 0, 0, 0},                      // jump
+            new int[] {0, 0, 0, 0, 1, 1, 1},                         // chunkAdvance
+            new int[] {0, 0, 0, 4, 6, 8, 10},                        // 구간당 검사 수
+            false, 0);
+
     public static final List<ChainDef> ALL = List.of(WEATHERING, SANDSTONE, RED_SANDSTONE, LEAVES, PLANTS, CROPS,
             PLANTS_DROP, PLANTS_BURN, MOSSY_COBBLESTONE, MOSSY_STONE_BRICKS, MOSS_BLOCK, VINES, SNOW, ICE,
             ROCK, GRANITE, DIORITE, ANDESITE, DEEPSLATE, BASALT, TUFF, CARBONATE, POINTED_DRIPSTONE, OBSIDIAN,
-            CLAY, REFRACTORY, MUD, MANGROVE_ROOTS, DEBRIS);
+            CLAY, REFRACTORY, MUD, MANGROVE_ROOTS, DEBRIS, BONE);
 
     private DefaultChains() {
     }
