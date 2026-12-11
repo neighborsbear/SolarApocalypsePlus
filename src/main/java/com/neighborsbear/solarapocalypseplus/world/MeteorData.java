@@ -2,6 +2,8 @@ package com.neighborsbear.solarapocalypseplus.world;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.world.gen.MeteorSize;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -15,7 +17,8 @@ import java.util.List;
 
 /**
  * 하늘에서 떨어진 메테오 기록 (오버월드). 미리 계산하지 않고 실제로 떨어진 순간에만 추가한다.
- * 나침반이 읽는다. 오버월드의 data/solarapocalypseplus_meteors.dat 에 저장된다.
+ * 나침반이 읽는다. 이리듐을 다 캔 메테오(떨어진 것, 구조물)도 기록해 나침반이 다시 훑지 않게 한다.
+ * 오버월드의 data/solarapocalypseplus_meteors.dat 에 저장된다.
  */
 public class MeteorData extends SavedData {
     private static final String FILE_NAME = SolarApocalypsePlus.MODID + "_meteors";
@@ -24,6 +27,10 @@ public class MeteorData extends SavedData {
     }
 
     private final List<Fallen> fallen = new ArrayList<>();
+    /** 이리듐을 다 캔 떨어진 메테오 (중심 BlockPos.asLong) */
+    private final LongSet exhaustedFallen = new LongOpenHashSet();
+    /** 이리듐을 다 캔 메테오 구조물 (시작 청크 ChunkPos.toLong) */
+    private final LongSet exhaustedStructures = new LongOpenHashSet();
 
     public static MeteorData get(MinecraftServer server) {
         return server.overworld().getDataStorage()
@@ -39,6 +46,12 @@ public class MeteorData extends SavedData {
             int ordinal = Math.max(0, Math.min(entry.getInt("Size"), sizes.length - 1));
             data.fallen.add(new Fallen(BlockPos.of(entry.getLong("Pos")), sizes[ordinal], entry.getLong("Time")));
         }
+        for (long key : tag.getLongArray("ExhaustedFallen")) {
+            data.exhaustedFallen.add(key);
+        }
+        for (long key : tag.getLongArray("ExhaustedStructures")) {
+            data.exhaustedStructures.add(key);
+        }
         return data;
     }
 
@@ -53,6 +66,8 @@ public class MeteorData extends SavedData {
             list.add(entry);
         }
         tag.put("Fallen", list);
+        tag.putLongArray("ExhaustedFallen", exhaustedFallen.toLongArray());
+        tag.putLongArray("ExhaustedStructures", exhaustedStructures.toLongArray());
         return tag;
     }
 
@@ -63,6 +78,26 @@ public class MeteorData extends SavedData {
 
     public List<Fallen> fallen() {
         return Collections.unmodifiableList(fallen);
+    }
+
+    public boolean isExhausted(Fallen meteor) {
+        return exhaustedFallen.contains(meteor.pos().asLong());
+    }
+
+    public void markExhausted(Fallen meteor) {
+        if (exhaustedFallen.add(meteor.pos().asLong())) {
+            setDirty();
+        }
+    }
+
+    public boolean isStructureExhausted(long startChunk) {
+        return exhaustedStructures.contains(startChunk);
+    }
+
+    public void markStructureExhausted(long startChunk) {
+        if (exhaustedStructures.add(startChunk)) {
+            setDirty();
+        }
     }
 
     /** 가장 가까운 기록. 없으면 null. */

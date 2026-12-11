@@ -1,15 +1,15 @@
 {
   "structures": [
     {
-      "structure": "solarapocalypseplus:recent_meteor_small",
+      "structure": "solarapocalypseplus:meteor_recent_small",
       "weight": 6
     },
     {
-      "structure": "solarapocalypseplus:recent_meteor_medium",
+      "structure": "solarapocalypseplus:meteor_recent_medium",
       "weight": 3
     },
     {
-      "structure": "solarapocalypseplus:recent_meteor_large",
+      "structure": "solarapocalypseplus:meteor_recent_large",
       "weight": 1
     }
   ],

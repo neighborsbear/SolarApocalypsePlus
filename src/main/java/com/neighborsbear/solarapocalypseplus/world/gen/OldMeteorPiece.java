@@ -35,6 +35,14 @@ public class OldMeteorPiece extends StructurePiece {
         this.size = MeteorSize.values()[Math.max(0, Math.min(ordinal, MeteorSize.values().length - 1))];
     }
 
+    public BlockPos center() {
+        return center;
+    }
+
+    public MeteorSize size() {
+        return size;
+    }
+
     @Override
     protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
         tag.putInt("CX", center.getX());

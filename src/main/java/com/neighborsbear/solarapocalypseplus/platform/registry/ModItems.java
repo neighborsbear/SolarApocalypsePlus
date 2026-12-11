@@ -3,6 +3,7 @@ package com.neighborsbear.solarapocalypseplus.platform.registry;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
 import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
+import com.neighborsbear.solarapocalypseplus.world.item.MeteorCompassItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.common.ForgeSpawnEggItem;
@@ -42,6 +43,10 @@ public final class ModItems {
     /** 이리듐: 메테오의 이리듐 광석에서 바로 나오는 재료. 쓰임새는 엔딩 장치 단계에서. 불에 타지 않는다. */
     public static final RegistryObject<Item> IRIDIUM = ITEMS.register("iridium",
             () -> new Item(new Item.Properties().fireResistant()));
+
+    /** 메테오 나침반: 가장 가까운 메테오의 이리듐 광석을 가리킨다. */
+    public static final RegistryObject<Item> METEOR_COMPASS = ITEMS.register("meteor_compass",
+            () -> new MeteorCompassItem(new Item.Properties().stacksTo(1)));
 
     /** 우산: 손에 들면 햇빛 열기를 막는다 (태그 umbrellas). 효과는 HeatSystem·HeatGear. */
     public static final RegistryObject<Item> CLOTH_UMBRELLA = ITEMS.register("cloth_umbrella",

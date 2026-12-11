@@ -1,8 +1,8 @@
 {
   "replace": false,
   "values": [
-    "solarapocalypseplus:recent_meteor_small",
-    "solarapocalypseplus:recent_meteor_medium",
-    "solarapocalypseplus:recent_meteor_large"
+    "solarapocalypseplus:meteor_recent_small",
+    "solarapocalypseplus:meteor_recent_medium",
+    "solarapocalypseplus:meteor_recent_large"
   ]
 }

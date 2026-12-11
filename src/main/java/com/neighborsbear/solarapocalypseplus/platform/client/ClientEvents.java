@@ -2,6 +2,12 @@ package com.neighborsbear.solarapocalypseplus.platform.client;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModEntities;
+import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
+import com.neighborsbear.solarapocalypseplus.world.item.MeteorCompassItem;
+import net.minecraft.client.renderer.item.CompassItemPropertyFunction;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -22,6 +28,13 @@ public final class ClientEvents {
 
     @Mod.EventBusSubscriber(modid = SolarApocalypsePlus.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
     public static final class ModBus {
+        /** 메테오 나침반 바늘: 바닐라 나침반과 같은 "angle" 속성 (모델이 32방향 그림을 고른다) */
+        @SubscribeEvent
+        public static void onClientSetup(FMLClientSetupEvent event) {
+            event.enqueueWork(() -> ItemProperties.register(ModItems.METEOR_COMPASS.get(), new ResourceLocation("angle"),
+                    new CompassItemPropertyFunction((level, stack, entity) -> MeteorCompassItem.target(stack))));
+        }
+
         @SubscribeEvent
         public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
             event.registerAbove(VanillaGuiOverlay.PLAYER_HEALTH.id(), "heat", HeatHud.OVERLAY);

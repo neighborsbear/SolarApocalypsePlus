@@ -72,6 +72,23 @@ public class RecentMeteorPiece extends StructurePiece {
                 center.getZ() + horizontal);
     }
 
+    public MeteorSize size() {
+        return size;
+    }
+
+    /**
+     * 덩어리 중심. 이미 그렸으면 실제 위치, 아니면 노이즈 지표로 짐작한 위치 (흙·모래가 사라지기 전이라 실제보다 높을 수 있다).
+     */
+    public BlockPos bodyCenter() {
+        int g = ground;
+        return new BlockPos(center.getX(), (g == UNSET ? surface : g) - sink(), center.getZ());
+    }
+
+    /** 지표에서 덩어리 중심까지 내려가는 칸 수: 떨어지는 메테오처럼 절반쯤 묻고 조금 더 */
+    private int sink() {
+        return Math.max(1, Math.round(size.height * 0.5f)) + EXTRA_SINK;
+    }
+
     @Override
     protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
         tag.putInt("CX", center.getX());
@@ -113,8 +130,7 @@ public class RecentMeteorPiece extends StructurePiece {
             }
         }
         // 떨어지는 메테오처럼 덩어리 절반쯤이 땅에 묻히게, 거기서 조금 더 아래로 (테스트 뒤 조정)
-        BlockPos body = new BlockPos(center.getX(),
-                g - Math.max(1, Math.round(size.height * 0.5f)) - EXTRA_SINK, center.getZ());
+        BlockPos body = new BlockPos(center.getX(), g - sink(), center.getZ());
         carveCrater(level, chunkBox, g);
         MeteorBody.place(level, body, seed, size, true, chunkBox, 2);
         MeteorBody.fillBelow(level, body, seed, size, Blocks.BASALT.defaultBlockState(), FILL_DEPTH, chunkBox, 2);

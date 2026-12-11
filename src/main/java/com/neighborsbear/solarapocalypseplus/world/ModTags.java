@@ -6,6 +6,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.levelgen.structure.Structure;
 
 public final class ModTags {
     public static final TagKey<Item> DRINKS_SMALL = item("drinks/small");
@@ -43,6 +44,12 @@ public final class ModTags {
             SolarApocalypsePlus.id("meteor/passes_through"));
     /** 떨어지는 메테오가 반드시 멈추는 블록 (passes_through 보다 우선) */
     public static final TagKey<Block> METEOR_STOPS = TagKey.create(Registries.BLOCK, SolarApocalypsePlus.id("meteor/stops"));
+    /** 메테오 나침반이 가리키는 블록 (기본 #forge:ores/iridium) */
+    public static final TagKey<Block> METEOR_COMPASS_TARGETS = TagKey.create(Registries.BLOCK,
+            SolarApocalypsePlus.id("meteor/compass_targets"));
+    /** 메테오 나침반이 찾는 구조물 (옛날·최근 메테오) */
+    public static final TagKey<Structure> METEOR_STRUCTURES = TagKey.create(Registries.STRUCTURE,
+            SolarApocalypsePlus.id("meteors"));
     public static final TagKey<Block> SUN_SHIELDS = TagKey.create(Registries.BLOCK, SolarApocalypsePlus.id("sun_shields"));
 
     private ModTags() {

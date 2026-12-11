@@ -20,6 +20,7 @@ import com.neighborsbear.solarapocalypseplus.world.gen.MeteorSize;
 import com.neighborsbear.solarapocalypseplus.world.blocks.WaterEvaporation;
 import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
 import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
+import com.neighborsbear.solarapocalypseplus.world.item.MeteorCompassItem;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import com.neighborsbear.solarapocalypseplus.world.RelayFlames;
 import net.minecraftforge.common.ForgeConfigSpec;
@@ -275,6 +276,9 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue[] sizeWeight = new ForgeConfigSpec.IntValue[MeteorSize.values().length];
         public final ForgeConfigSpec.DoubleValue[] explosionPower = new ForgeConfigSpec.DoubleValue[MeteorSize.values().length];
         public final ForgeConfigSpec.IntValue minDistance;
+        public final ForgeConfigSpec.IntValue compassSearchRadius;
+        public final ForgeConfigSpec.IntValue compassCooldown;
+        public final ForgeConfigSpec.IntValue compassFailCooldown;
         public final ForgeConfigSpec.BooleanValue oldMeteors;
         public final ForgeConfigSpec.BooleanValue recentMeteors;
         public final ForgeConfigSpec.DoubleValue[] recentChance = new ForgeConfigSpec.DoubleValue[Stage.values().length];
@@ -503,9 +507,23 @@ public final class SapConfig {
                     .comment("Meteors never land closer than this to any player, in blocks (0 = can hit a player).")
                     .defineInRange("minDistance", 0, 0, 256);
             builder.pop();
+            builder.comment("Meteor compass: points at the nearest iridium ore (block tag #meteor/compass_targets) of the",
+                    "nearest meteor (fallen or #meteors structure, including ungenerated chunks, like explorer maps).",
+                    "Held in either hand it checks every second; right-click searches again from where you stand.");
+            builder.push("compass");
+            compassSearchRadius = builder
+                    .comment("Search radius in chunks. Large values can lag the server like explorer maps.")
+                    .defineInRange("searchRadius", 100, 1, 1000);
+            compassCooldown = builder
+                    .comment("Seconds before the same player can search again.")
+                    .defineInRange("cooldown", 5, 0, 3600);
+            compassFailCooldown = builder
+                    .comment("Seconds before searching again automatically after nothing was found.")
+                    .defineInRange("failCooldown", 30, 0, 3600);
+            builder.pop();
             builder.comment("Meteors generated in new chunks. Positions come from the world seed (/locate structure",
                     "#solarapocalypseplus:meteors). Spacing and size weights: data pack structure_set",
-                    "old_meteors and recent_meteors. Only chunks generated after a change are affected.");
+                    "meteors_old and meteors_recent. Only chunks generated after a change are affected.");
             builder.push("newChunk");
             oldMeteors = builder
                     .comment("Old meteors (cooled: basalt, meteor blocks, iridium ore) buried at Y 16 to -32 from world creation.")
@@ -734,6 +752,8 @@ public final class SapConfig {
         MeteorHeat.configure(SERVER.scorchingDamage.get(), SERVER.scorchingRange.get());
         MeteorFall.configure(SERVER.fallEnabled.get(), SERVER.fallIntervals(), SERVER.sizeWeights(),
                 SERVER.explosionPowers(), SERVER.minDistance.get());
+        MeteorCompassItem.configure(SERVER.compassSearchRadius.get(), SERVER.compassCooldown.get(),
+                SERVER.compassFailCooldown.get());
         MeteorGen.configure(SERVER.oldMeteors.get(), SERVER.recentMeteors.get(), SERVER.recentChances(),
                 SERVER.craterRadii());
         boolean doomBurn = SERVER.doomMode.get() == DoomMode.BURN;
