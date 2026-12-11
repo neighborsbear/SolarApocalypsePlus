@@ -77,7 +77,8 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
         boolean[] active = new boolean[chains.size()];
         for (int i = 0; i < chains.size(); i++) {
             BlockChain chain = chains.get(i);
-            active[i] = (withChunkAdvance && chain.chunkAdvance()[si] > 0) || chain.floor()[si] > 0;
+            active[i] = (withChunkAdvance && (chain.chunkAdvance()[si] > 0 || BlockChains.anyAutoAdvance(chain, si)))
+                    || chain.floor()[si] > 0;
             anyChange |= active[i];
         }
         if (!anyChange) {
@@ -93,7 +94,8 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
         LevelChunkSection[] sections = chunk.getSections();
         boolean changed = false;
 
-        for (int s = 0; s < sections.length; s++) {
+        // 위에서 아래로 돈다: 위의 흙·모래가 먼저 사라져야 그 아래 블록(테라코타 등)이 드러난 것으로 보인다
+        for (int s = sections.length - 1; s >= 0; s--) {
             LevelChunkSection section = sections[s];
             int baseY = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(s));
             if (section.hasOnlyAir() || baseY + 15 < lowest) {
@@ -107,7 +109,7 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                     || (infested && BlockSampler.infestedHost(state) != null))) {
                 continue;
             }
-            for (int y = 0; y < 16; y++) {
+            for (int y = 15; y >= 0; y--) {
                 int worldY = baseY + y;
                 if (worldY < lowest) {
                     continue;
@@ -148,18 +150,21 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                         }
                         BlockChain chain = chains.get(index);
                         int current = code & 0xFF;
-                        int by = withChunkAdvance ? chain.chunkAdvance()[si] : 0;
+                        // 앞당김: 정해진 칸 수와 자동 앞당김(진행 확률이 기준값 이상인 칸까지) 중 큰 쪽
+                        int advanced = withChunkAdvance
+                                ? Math.max(current + chain.chunkAdvance()[si], BlockChains.autoAdvance(chain, current, si))
+                                : current;
                         // EXPOSED 사슬(암석)은 공기·용암에 닿은 블록만 앞당긴다 (최소 위치는 그대로)
-                        if (by > 0 && chain.mode() == ChainMode.EXPOSED
+                        if (advanced > current && chain.mode() == ChainMode.EXPOSED
                                 && !exposedInChunk(chunk, minX, minZ, x, worldY, z, skyOnly, near)) {
-                            by = 0;
+                            advanced = current;
                         }
                         // 물이 닿아 있으면 진행하지 않는 블록 (점토)
-                        if (by > 0 && state.is(BlockChains.NEEDS_DRY)
+                        if (advanced > current && state.is(BlockChains.NEEDS_DRY)
                                 && waterInChunk(chunk, minX, minZ, x, worldY, z, near)) {
-                            by = 0;
+                            advanced = current;
                         }
-                        int target = Math.min(BlockChains.limit(chain), Math.max(current + by, chain.floor()[si]));
+                        int target = Math.min(BlockChains.limit(chain), Math.max(advanced, chain.floor()[si]));
                         // 흐를 수 있는 자리에는 용암을 만들지 않는다 (청크 밖 이웃은 막힌 것으로 본다)
                         if (chain.meltAt() > 0 && target >= chain.meltAt()) {
                             target = BlockChains.capForFlow(chain, target,
@@ -168,7 +173,7 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                         if (target > current) {
                             pos.set(minX + x, worldY, minZ + z);
                             if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
-                                // 두 칸짜리 식물: 아래 칸에 결과, 위 칸은 비운다 (아래에서 위로 돌므로 아래 칸을 먼저 만난다)
+                                // 두 칸짜리 식물: 아래 칸에 결과, 위 칸은 비운다 (위에서 아래로 돌므로 보통 위 칸을 먼저 만난다)
                                 if (state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) {
                                     write(chunk, pos, Blocks.AIR.defaultBlockState());
                                     BlockPos lower = pos.below();
@@ -189,7 +194,7 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                                     < BlockChains.gravelShare(chain, current, target, si)) {
                                 result = BlockChains.gravel();
                             }
-                            // 결과가 다른 사슬의 블록이면(사암 → 모래 등) 그 사슬로 이어서 앞당긴다
+                            // 결과가 다른 사슬의 블록이면(사암 → 모래 등) 그 사슬로 이어서 앞당긴다 (자동 앞당김 포함)
                             for (int hop = 0; hop < 4; hop++) {
                                 int nextCode = BlockChains.lookup(result);
                                 if (!isActive(nextCode, active) || (nextCode >> 8) == chain.index()) {
@@ -200,9 +205,12 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                                     break;
                                 }
                                 int nextPos = nextCode & 0xFF;
-                                int nextTarget = Math.min(BlockChains.limit(nextChain), Math.max(
-                                        nextPos + (withChunkAdvance ? nextChain.chunkAdvance()[si] : 0),
-                                        nextChain.floor()[si]));
+                                int nextAdvanced = withChunkAdvance
+                                        ? Math.max(nextPos + nextChain.chunkAdvance()[si],
+                                        BlockChains.autoAdvance(nextChain, nextPos, si))
+                                        : nextPos;
+                                int nextTarget = Math.min(BlockChains.limit(nextChain),
+                                        Math.max(nextAdvanced, nextChain.floor()[si]));
                                 if (nextTarget <= nextPos) {
                                     break;
                                 }
@@ -275,9 +283,9 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
         }
         BlockChain chain = BlockChains.chains().get(code >> 8);
         int current = code & 0xFF;
-        int by = chain.chunkAdvance()[si];
-        int target = Math.min(BlockChains.limit(chain), current + by);
-        if (by <= 0 || target <= current) {
+        int target = Math.min(BlockChains.limit(chain),
+                Math.max(current + chain.chunkAdvance()[si], BlockChains.autoAdvance(chain, current, si)));
+        if (target <= current) {
             return false;
         }
         BlockState result;

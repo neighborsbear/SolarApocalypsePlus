@@ -28,6 +28,9 @@ public final class BlockChains {
     private static volatile Reference2IntOpenHashMap<Block> table = emptyTable();
     /** 사슬 index 별: 녹는 사슬인가 (결과에 용암이나 마그마 블록이 있음) */
     private static volatile boolean[] melting = new boolean[0];
+    /** 새 청크 자동 앞당김 기준 확률. 0 = 끔 */
+    public static final double DEFAULT_CHUNK_ADVANCE_THRESHOLD = 0.1;
+    private static volatile double chunkAdvanceThreshold = DEFAULT_CHUNK_ADVANCE_THRESHOLD;
     /** 레시피로 녹는 사슬 블록에서 만든 블록 표 (RecipeScan 이 서버 스레드에서 만들고, 이후 읽기만 한다) */
     private static volatile Reference2ObjectOpenHashMap<Block, DerivedBlock> derived = new Reference2ObjectOpenHashMap<>();
     private static volatile boolean rockMelting = true;
@@ -108,6 +111,42 @@ public final class BlockChains {
 
     public static double meltNeighborBonus(int stage) {
         return meltNeighborBonus[stage];
+    }
+
+    /** 새 청크 자동 앞당김 기준 확률 (0 = 끔). */
+    public static void configureChunkAdvanceThreshold(double threshold) {
+        chunkAdvanceThreshold = threshold;
+    }
+
+    /**
+     * 새 청크 자동 앞당김: current 부터, 이 단계의 진행 확률이 기준값 이상인 칸을 연달아 진행한 위치.
+     * 기준값이 0 이면 current. 어느 스레드에서도 호출 가능.
+     */
+    public static int autoAdvance(BlockChain chain, int current, int stage) {
+        double threshold = chunkAdvanceThreshold;
+        if (threshold <= 0) {
+            return current;
+        }
+        double[] steps = chain.step()[stage];
+        int pos = current;
+        while (pos < chain.last() && pos < steps.length && steps[pos] >= threshold) {
+            pos++;
+        }
+        return pos;
+    }
+
+    /** 이 단계에서 자동 앞당김으로 진행할 칸이 하나라도 있는 사슬인가. */
+    public static boolean anyAutoAdvance(BlockChain chain, int stage) {
+        double threshold = chunkAdvanceThreshold;
+        if (threshold <= 0) {
+            return false;
+        }
+        for (double step : chain.step()[stage]) {
+            if (step >= threshold) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** 이 단계에서 EXPOSED 사슬이 하늘빛 드는 면만 진행하는가. */

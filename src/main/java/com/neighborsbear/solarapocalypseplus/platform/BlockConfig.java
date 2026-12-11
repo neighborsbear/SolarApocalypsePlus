@@ -59,6 +59,7 @@ public final class BlockConfig {
     public final ForgeConfigSpec.IntValue waterMaxPending;
     public final ForgeConfigSpec.IntValue waterTransitionMaxPerTick;
     public final ForgeConfigSpec.IntValue transitionSeconds;
+    public final ForgeConfigSpec.DoubleValue chunkAdvanceThreshold;
     public final ForgeConfigSpec.IntValue maxMillisPerTick;
     public final ForgeConfigSpec.DoubleValue transitionStartRatio;
     public final ForgeConfigSpec.IntValue[] waterColumns = new ForgeConfigSpec.IntValue[STAGES];
@@ -96,6 +97,11 @@ public final class BlockConfig {
                 .comment("Block work (chains, water evaporation) stops for the tick once it has taken this many milliseconds;",
                         "the rest is done in later ticks. A tick is 50 ms. 0 = off.")
                 .defineInRange("maxMillisPerTick", 15, 0, 1000);
+        chunkAdvanceThreshold = builder
+                .comment("New chunks: each chain block also advances through every position whose step chance",
+                        "in the current stage is at least this value (on top of chunkAdvance), so new chunks look",
+                        "like the stage. EXPOSED chains still only change blocks touching air. 0 = off.")
+                .defineInRange("chunkAdvanceThreshold", BlockChains.DEFAULT_CHUNK_ADVANCE_THRESHOLD, 0.0, 1.0);
         transitionSeconds = builder
                 .comment("After a stage change (and right after the world loads), block work ramps up over this many seconds",
                         "so that many blocks do not change at once (lag spikes). 0 = off.")
@@ -407,6 +413,7 @@ public final class BlockConfig {
         WitheredLeavesBlock.configure(leaves, witheredLeavesBurnTime.get());
         BlockSampler.configureTransition(transitionSeconds.get(), transitionStartRatio.get());
         BlockSampler.configureTimeBudget(maxMillisPerTick.get());
+        BlockChains.configureChunkAdvanceThreshold(chunkAdvanceThreshold.get());
         double[] infested = new double[STAGES];
         for (int i = 0; i < STAGES; i++) {
             infested[i] = infestedChance[i].get();
