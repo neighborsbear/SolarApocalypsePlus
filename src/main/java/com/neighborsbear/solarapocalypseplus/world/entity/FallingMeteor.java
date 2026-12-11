@@ -1,0 +1,141 @@
+package com.neighborsbear.solarapocalypseplus.world.entity;
+
+import com.neighborsbear.solarapocalypseplus.world.MeteorFall;
+import com.neighborsbear.solarapocalypseplus.world.gen.MeteorSize;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * 하늘에서 떨어지는 메테오. 정해진 속도로 곧게 날아가다 블록에 닿으면
+ * {@link MeteorFall#impact} 로 폭발하고 덩어리를 남긴다. 물은 뚫고 바닥까지 간다.
+ */
+public class FallingMeteor extends Entity {
+    private static final EntityDataAccessor<Integer> SIZE =
+            SynchedEntityData.defineId(FallingMeteor.class, EntityDataSerializers.INT);
+    /** 이 시간(틱)이 지나도 닿지 않으면 사라진다 */
+    private static final int MAX_AGE = 20 * 30;
+
+    private int age;
+
+    public FallingMeteor(EntityType<? extends FallingMeteor> type, Level level) {
+        super(type, level);
+        this.noPhysics = true;
+    }
+
+    public MeteorSize getSize() {
+        MeteorSize[] sizes = MeteorSize.values();
+        int ordinal = entityData.get(SIZE);
+        return sizes[Math.max(0, Math.min(ordinal, sizes.length - 1))];
+    }
+
+    public void setSize(MeteorSize size) {
+        entityData.set(SIZE, size.ordinal());
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        entityData.define(SIZE, 0);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        Vec3 from = position();
+        Vec3 motion = getDeltaMovement();
+        Vec3 to = from.add(motion);
+
+        if (level().isClientSide) {
+            setPos(to);
+            spawnTrail(from, motion);
+            return;
+        }
+
+        if (++age > MAX_AGE || to.y < level().getMinBuildHeight() - 16) {
+            discard();
+            return;
+        }
+        // 날아가는 굉음
+        if (age % 10 == 1) {
+            level().playSound(null, getX(), getY(), getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.WEATHER,
+                    6.0f, 0.5f + random.nextFloat() * 0.2f);
+        }
+        // 아직 월드 위(빌드 높이 밖)면 부딪힐 것이 없다
+        if (from.y < level().getMaxBuildHeight() || to.y < level().getMaxBuildHeight()) {
+            BlockHitResult hit = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, this));
+            if (hit.getType() == HitResult.Type.BLOCK) {
+                BlockPos pos = hit.getBlockPos();
+                if (level().isLoaded(pos)) {
+                    setPos(hit.getLocation());
+                    MeteorFall.impact((ServerLevel) level(), this, pos, getSize());
+                }
+                discard();
+                return;
+            }
+        }
+        if (!level().isLoaded(BlockPos.containing(to))) {
+            discard();
+            return;
+        }
+        setPos(to);
+    }
+
+    /** 지나온 길을 따라 불꽃·연기 꼬리. 멀리서도 보이게 거리 제한 없는 입자로. */
+    private void spawnTrail(Vec3 from, Vec3 motion) {
+        float scale = 0.6f + getSize().ordinal() * 0.4f;
+        for (int i = 0; i < 6; i++) {
+            double t = random.nextDouble();
+            double x = from.x + motion.x * t + (random.nextDouble() - 0.5) * scale;
+            double y = from.y + motion.y * t + (random.nextDouble() - 0.5) * scale;
+            double z = from.z + motion.z * t + (random.nextDouble() - 0.5) * scale;
+            level().addAlwaysVisibleParticle(ParticleTypes.FLAME, true, x, y, z, 0.0, 0.05, 0.0);
+            level().addAlwaysVisibleParticle(ParticleTypes.LARGE_SMOKE, true, x, y, z, 0.0, 0.02, 0.0);
+        }
+        level().addAlwaysVisibleParticle(ParticleTypes.LAVA, true, from.x, from.y, from.z, 0.0, 0.0, 0.0);
+    }
+
+    /** 하늘 멀리서도 보이게 */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        return distance < 512.0 * 512.0;
+    }
+
+    @Override
+    public boolean isPickable() {
+        return false;
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        setSize(MeteorSize.values()[Math.max(0, Math.min(tag.getInt("Size"), MeteorSize.values().length - 1))]);
+        age = tag.getInt("Age");
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        tag.putInt("Size", getSize().ordinal());
+        tag.putInt("Age", age);
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getAddEntityPacket() {
+        return new ClientboundAddEntityPacket(this);
+    }
+}

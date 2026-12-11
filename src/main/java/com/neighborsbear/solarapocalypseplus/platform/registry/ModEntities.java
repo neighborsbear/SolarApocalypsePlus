@@ -2,6 +2,7 @@ package com.neighborsbear.solarapocalypseplus.platform.registry;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.world.entity.Charred;
+import com.neighborsbear.solarapocalypseplus.world.entity.FallingMeteor;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -19,6 +20,15 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .fireImmune()
                     .build(SolarApocalypsePlus.id("charred").toString()));
+
+    /** 하늘 멀리서도 보이게 추적 거리를 넓히고, 빠르게 움직이니 매 틱 위치를 보낸다. */
+    public static final RegistryObject<EntityType<FallingMeteor>> FALLING_METEOR = ENTITIES.register("falling_meteor",
+            () -> EntityType.Builder.<FallingMeteor>of(FallingMeteor::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .clientTrackingRange(16)
+                    .updateInterval(1)
+                    .fireImmune()
+                    .build(SolarApocalypsePlus.id("falling_meteor").toString()));
 
     private ModEntities() {
     }

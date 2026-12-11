@@ -4,6 +4,7 @@ import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.platform.network.SapNetwork;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.ApocalypseData;
+import com.neighborsbear.solarapocalypseplus.world.MeteorFall;
 import com.neighborsbear.solarapocalypseplus.world.WeatherControl;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -44,6 +45,7 @@ public final class ServerEvents {
         WeatherControl.apply(server);
         SapNetwork.syncSky(server);
         SapNetwork.syncHeat(server);
+        MeteorFall.tick(server);
 
         if (Apocalypse.shouldFlash(server)) {
             ApocalypseData.get(server).setFlashShown(true);

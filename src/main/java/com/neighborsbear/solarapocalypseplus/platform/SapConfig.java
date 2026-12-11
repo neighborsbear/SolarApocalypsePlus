@@ -12,8 +12,10 @@ import com.neighborsbear.solarapocalypseplus.world.CharredRules;
 import com.neighborsbear.solarapocalypseplus.world.EntityHeat;
 import com.neighborsbear.solarapocalypseplus.world.DimensionLock;
 import com.neighborsbear.solarapocalypseplus.world.HeatGear;
+import com.neighborsbear.solarapocalypseplus.world.MeteorFall;
 import com.neighborsbear.solarapocalypseplus.world.MeteorHeat;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockSampler;
+import com.neighborsbear.solarapocalypseplus.world.gen.MeteorSize;
 import com.neighborsbear.solarapocalypseplus.world.blocks.WaterEvaporation;
 import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
 import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
@@ -267,6 +269,12 @@ public final class SapConfig {
         public final ForgeConfigSpec.BooleanValue netherEnabled;
         public final ForgeConfigSpec.DoubleValue scorchingDamage;
         public final ForgeConfigSpec.IntValue scorchingRange;
+        public final ForgeConfigSpec.BooleanValue fallEnabled;
+        public final ForgeConfigSpec.DoubleValue[] fallInterval = new ForgeConfigSpec.DoubleValue[Stage.values().length];
+        public final ForgeConfigSpec.IntValue[] sizeWeight = new ForgeConfigSpec.IntValue[MeteorSize.values().length];
+        public final ForgeConfigSpec.DoubleValue[] explosionPower = new ForgeConfigSpec.DoubleValue[MeteorSize.values().length];
+        public final ForgeConfigSpec.IntValue minDistance;
+        public final ForgeConfigSpec.IntValue maxDistance;
         public final ForgeConfigSpec.BooleanValue endEnabled;
 
         public final ForgeConfigSpec.EnumValue<Stage> clothUmbrellaWearStage;
@@ -455,6 +463,44 @@ public final class SapConfig {
             scorchingRange = builder
                     .comment("How close counts as near, in blocks (0 = touching only).")
                     .defineInRange("scorchingRange", 1, 0, 4);
+            builder.comment("Meteors falling from the sky. They explode where they land, set fires,",
+                    "and leave a meteor (magma, meteor blocks, iridium ore) in the crater.");
+            builder.push("fall");
+            fallEnabled = builder
+                    .comment("Meteors fall from the sky.")
+                    .define("fallEnabled", true);
+            builder.comment("Average minutes between meteors near each player in the overworld, per stage.",
+                    "0 = none.");
+            builder.push("fallInterval");
+            double[] defaultIntervals = {0, 0, 0, 0, 20, 8, 3};
+            for (Stage stage : Stage.values()) {
+                int i = stage.ordinal();
+                fallInterval[i] = builder.defineInRange(stage.id(), defaultIntervals[i], 0.0, 10000.0);
+            }
+            builder.pop();
+            builder.comment("How often each size falls, relative to the others.");
+            builder.push("sizeWeight");
+            int[] defaultWeights = {6, 3, 1};
+            for (MeteorSize size : MeteorSize.values()) {
+                int i = size.ordinal();
+                sizeWeight[i] = builder.defineInRange(size.getSerializedName(), defaultWeights[i], 0, 1000);
+            }
+            builder.pop();
+            builder.comment("Explosion power where it lands, per size (TNT = 4). 0 = no explosion.");
+            builder.push("explosionPower");
+            double[] defaultPower = {3.0, 5.0, 7.0};
+            for (MeteorSize size : MeteorSize.values()) {
+                int i = size.ordinal();
+                explosionPower[i] = builder.defineInRange(size.getSerializedName(), defaultPower[i], 0.0, 20.0);
+            }
+            builder.pop();
+            minDistance = builder
+                    .comment("Closest a meteor lands to a player, in blocks (0 = can hit the player).")
+                    .defineInRange("minDistance", 24, 0, 256);
+            maxDistance = builder
+                    .comment("Farthest a meteor lands from a player, in blocks.")
+                    .defineInRange("maxDistance", 128, 0, 256);
+            builder.pop();
             builder.pop();
 
             builder.comment("Survival gear.");
@@ -555,6 +601,30 @@ public final class SapConfig {
             return seconds;
         }
 
+        double[] fallIntervals() {
+            double[] values = new double[fallInterval.length];
+            for (int i = 0; i < values.length; i++) {
+                values[i] = fallInterval[i].get();
+            }
+            return values;
+        }
+
+        int[] sizeWeights() {
+            int[] values = new int[sizeWeight.length];
+            for (int i = 0; i < values.length; i++) {
+                values[i] = sizeWeight[i].get();
+            }
+            return values;
+        }
+
+        double[] explosionPowers() {
+            double[] values = new double[explosionPower.length];
+            for (int i = 0; i < values.length; i++) {
+                values[i] = explosionPower[i].get();
+            }
+            return values;
+        }
+
         double[] charredSpawnChances() {
             double[] chances = new double[Stage.values().length];
             for (int i = 0; i < chances.length; i++) {
@@ -615,6 +685,8 @@ public final class SapConfig {
         RelayFlames.configure(SERVER.relayFlameEnabled.get());
         DimensionLock.configure(SERVER.netherEnabled.get(), SERVER.endEnabled.get());
         MeteorHeat.configure(SERVER.scorchingDamage.get(), SERVER.scorchingRange.get());
+        MeteorFall.configure(SERVER.fallEnabled.get(), SERVER.fallIntervals(), SERVER.sizeWeights(),
+                SERVER.explosionPowers(), SERVER.minDistance.get(), SERVER.maxDistance.get());
         boolean doomBurn = SERVER.doomMode.get() == DoomMode.BURN;
         HeatSystem.configureDoom(SERVER.doomMode.get(), SERVER.endDamage.get());
         BlockSampler.configureDoomBurn(doomBurn);

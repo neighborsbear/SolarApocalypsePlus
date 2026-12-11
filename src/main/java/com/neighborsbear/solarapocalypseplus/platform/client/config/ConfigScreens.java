@@ -2,6 +2,7 @@ package com.neighborsbear.solarapocalypseplus.platform.client.config;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
+import com.neighborsbear.solarapocalypseplus.world.gen.MeteorSize;
 import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
@@ -36,7 +37,7 @@ public final class ConfigScreens {
 
     // ---- 번역 ----
     // 이름:   solarapocalypseplus.config.key.<키>          없으면 단계 이름, 그것도 없으면 키 그대로
-    // 설명:   solarapocalypseplus.config.key.<키>.tooltip  없으면 (단계 이름 키는) 상위 키의 설명, 그다음 spec comment
+    // 설명:   solarapocalypseplus.config.key.<키>.tooltip  없으면 (단계·메테오 크기 이름 키는) 상위 키의 설명, 그다음 spec comment
     // Enum:   solarapocalypseplus.config.enum.<값>
 
     private static final String KEY_PREFIX = SolarApocalypsePlus.MODID + ".config.key.";
@@ -60,7 +61,7 @@ public final class ConfigScreens {
         if (I18n.exists(translated)) {
             return I18n.get(translated);
         }
-        if (parentKey != null && isStageId(key)) {
+        if (parentKey != null && (isStageId(key) || isMeteorSize(key))) {
             String parent = KEY_PREFIX + parentKey + ".tooltip";
             if (I18n.exists(parent)) {
                 return I18n.get(parent);
@@ -83,6 +84,15 @@ public final class ConfigScreens {
             return enumName(e).getString();
         }
         return toText(value);
+    }
+
+    private static boolean isMeteorSize(String key) {
+        for (MeteorSize size : MeteorSize.values()) {
+            if (size.getSerializedName().equals(key)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isStageId(String key) {

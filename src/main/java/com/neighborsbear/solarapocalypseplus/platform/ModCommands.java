@@ -14,6 +14,18 @@ import com.neighborsbear.solarapocalypseplus.platform.network.SapNetwork;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.ApocalypseData;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
+import com.neighborsbear.solarapocalypseplus.world.MeteorData;
+import com.neighborsbear.solarapocalypseplus.world.MeteorFall;
+import com.neighborsbear.solarapocalypseplus.world.gen.MeteorSize;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -55,7 +67,8 @@ public final class ModCommands {
                                         .executes(context -> restore(context, false))))
                         .then(Commands.literal("flash")
                                 .requires(source -> source.hasPermission(2))
-                                .executes(ModCommands::flash)));
+                                .executes(ModCommands::flash))
+                        .then(meteorCommand()));
 
         String alias = SapConfig.COMMON.commandAlias.get();
         if (!alias.isEmpty() && !alias.equals(SolarApocalypsePlus.MODID)) {
@@ -140,6 +153,62 @@ public final class ModCommands {
         source.sendSuccess(() -> Component.translatable(restored
                 ? "commands.solarapocalypseplus.restore.on" : "commands.solarapocalypseplus.restore.off"), true);
         return 1;
+    }
+
+    /** /sap meteor [크기]: 바라보는 곳에 떨어뜨린다. /sap meteor nearest: 가장 가까운 떨어진 메테오 기록. */
+    private static LiteralArgumentBuilder<CommandSourceStack> meteorCommand() {
+        LiteralArgumentBuilder<CommandSourceStack> node = Commands.literal("meteor")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> dropMeteor(context, null))
+                .then(Commands.literal("nearest")
+                        .executes(ModCommands::nearestMeteor));
+        for (MeteorSize size : MeteorSize.values()) {
+            node.then(Commands.literal(size.getSerializedName())
+                    .executes(context -> dropMeteor(context, size)));
+        }
+        return node;
+    }
+
+    private static int dropMeteor(CommandContext<CommandSourceStack> context, MeteorSize size)
+            throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+        if (player.level().dimension() != Level.OVERWORLD) {
+            source.sendFailure(Component.translatable("commands.solarapocalypseplus.meteor.overworld"));
+            return 0;
+        }
+        ServerLevel level = player.serverLevel();
+        MeteorSize chosen = size != null ? size : MeteorFall.randomSize(level.random);
+        // 바라보는 블록 (128칸 안), 없으면 바라보는 쪽 32칸 앞의 지표
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(look.scale(128.0)),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        Vec3 target = hit.getType() == HitResult.Type.BLOCK ? hit.getLocation() : eye.add(look.scale(32.0));
+        if (!MeteorFall.launch(level, Mth.floor(target.x), Mth.floor(target.z), look, chosen)) {
+            source.sendFailure(Component.translatable("commands.solarapocalypseplus.meteor.failed"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable("commands.solarapocalypseplus.meteor.success",
+                Component.translatable("commands.solarapocalypseplus.meteor.size." + chosen.getSerializedName()),
+                Mth.floor(target.x), Mth.floor(target.z)), true);
+        return 1;
+    }
+
+    private static int nearestMeteor(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        MeteorData data = MeteorData.get(source.getServer());
+        MeteorData.Fallen nearest = data.nearest(BlockPos.containing(source.getPosition()));
+        if (nearest == null) {
+            source.sendFailure(Component.translatable("commands.solarapocalypseplus.meteor.none"));
+            return 0;
+        }
+        BlockPos pos = nearest.pos();
+        int count = data.fallen().size();
+        source.sendSuccess(() -> Component.translatable("commands.solarapocalypseplus.meteor.nearest",
+                Component.translatable("commands.solarapocalypseplus.meteor.size." + nearest.size().getSerializedName()),
+                pos.getX(), pos.getY(), pos.getZ(), count), false);
+        return count;
     }
 
     private static int flash(CommandContext<CommandSourceStack> context) {
