@@ -373,8 +373,8 @@ public final class BlockSampler {
                         && burnInSun(level, top, chunk.getBlockState(top), burn, random)) {
                     continue;
                 }
-                if (ignition > 0) {
-                    ignite(level, chunk, random, stageMinY, ignition * speed, top);
+                if (ignition > 0 || BurnAway.active(stage)) {
+                    ignite(level, chunk, random, stage, stageMinY, ignition * speed, top);
                 }
             }
         }
@@ -418,7 +418,9 @@ public final class BlockSampler {
                     continue;
                 }
                 // 불에 탈 수 있는 블록이 하늘빛 드는 공기에 닿아 있으면 확률로 그 칸에 불 (사슬 블록이 아니어도)
-                if (ignition > 0 && random.nextDouble() < ignition * speed) {
+                // 일괄 소멸 단계에는 확률 없이, 불 대신 맞닿은 불에 타는 블록을 통째로 지운다
+                boolean burnAway = BurnAway.active(stage);
+                if ((ignition > 0 && random.nextDouble() < ignition * speed) || burnAway) {
                     BlockPos pos = new BlockPos(minX + x, baseY + y, minZ + z);
                     if (canIgnite(level, pos, state)) {
                         int start = random.nextInt(DIRECTIONS.length);
@@ -426,7 +428,11 @@ public final class BlockSampler {
                             neighbor.setWithOffset(pos, DIRECTIONS[(start + i) % DIRECTIONS.length]);
                             if (level.hasChunkAt(neighbor) && level.isEmptyBlock(neighbor)
                                     && SunShield.sunlit(level, neighbor, minSky)) {
-                                placeFire(level, neighbor.immutable());
+                                if (burnAway) {
+                                    BurnAway.consume(level, pos, stageMinY);
+                                } else {
+                                    placeFire(level, neighbor.immutable());
+                                }
                                 break;
                             }
                         }
@@ -551,9 +557,17 @@ public final class BlockSampler {
     }
 
     /** 하늘에 드러난 맨 위 블록이 발화 대상(canIgnite)이면, 확률로 옆(위·옆·아래) 빈칸 하나에 불을 놓는다. */
-    private static void ignite(ServerLevel level, LevelChunk chunk, RandomSource random, int stageMinY,
+    private static void ignite(ServerLevel level, LevelChunk chunk, RandomSource random, int stage, int stageMinY,
                                double chance, BlockPos pos) {
-        if (pos.getY() < stageMinY || pos.getY() < level.getMinBuildHeight() || random.nextDouble() >= chance) {
+        if (pos.getY() < stageMinY || pos.getY() < level.getMinBuildHeight()) {
+            return;
+        }
+        // 일괄 소멸 단계: 확률 없이, 맞닿은 불에 타는 블록을 통째로 지운다
+        if (BurnAway.active(stage)) {
+            BurnAway.consume(level, pos, stageMinY);
+            return;
+        }
+        if (random.nextDouble() >= chance) {
             return;
         }
         BlockState state = chunk.getBlockState(pos);

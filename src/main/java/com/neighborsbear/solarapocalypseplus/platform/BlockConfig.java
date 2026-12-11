@@ -9,6 +9,7 @@ import com.neighborsbear.solarapocalypseplus.platform.registry.ModBlocks;
 import com.neighborsbear.solarapocalypseplus.world.block.WitheredLeavesBlock;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChain;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChains;
+import com.neighborsbear.solarapocalypseplus.world.blocks.BurnAway;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockSampler;
 import com.neighborsbear.solarapocalypseplus.world.blocks.WaterEvaporation;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -61,6 +62,8 @@ public final class BlockConfig {
     public final ForgeConfigSpec.IntValue transitionSeconds;
     public final ForgeConfigSpec.DoubleValue chunkAdvanceThreshold;
     public final ForgeConfigSpec.EnumValue<Stage> chunkBurnStage;
+    public final ForgeConfigSpec.EnumValue<Stage> burnAwayStage;
+    public final ForgeConfigSpec.IntValue burnAwayMaxBlocks;
     public final ForgeConfigSpec.IntValue maxMillisPerTick;
     public final ForgeConfigSpec.DoubleValue transitionStartRatio;
     public final ForgeConfigSpec.IntValue[] waterColumns = new ForgeConfigSpec.IntValue[STAGES];
@@ -107,6 +110,14 @@ public final class BlockConfig {
                 .comment("From this stage, new chunks are generated with every burnable block above the stage's",
                         "start height already gone (logs, planks, wool and so on, sky or not).")
                 .defineEnum("chunkBurnStage", Stage.LAST);
+        burnAwayStage = builder
+                .comment("From this stage, a burnable block caught by the sky ignition check does not catch fire:",
+                        "it and every burnable block touching it (diagonals too) vanish at once, no items.",
+                        "A whole tree, the trees touching it and wooden houses go together. Not below the stage's start height.")
+                .defineEnum("burnAwayStage", Stage.LAST);
+        burnAwayMaxBlocks = builder
+                .comment("Most blocks removed at once by one burn-away. The rest go at the next check. 0 = off.")
+                .defineInRange("burnAwayMaxBlocks", BurnAway.DEFAULT_MAX_BLOCKS, 0, 65536);
         transitionSeconds = builder
                 .comment("After a stage change (and right after the world loads), block work ramps up over this many seconds",
                         "so that many blocks do not change at once (lag spikes). 0 = off.")
@@ -420,6 +431,7 @@ public final class BlockConfig {
         BlockSampler.configureTimeBudget(maxMillisPerTick.get());
         BlockChains.configureChunkAdvanceThreshold(chunkAdvanceThreshold.get());
         BlockSampler.configureChunkBurn(chunkBurnStage.get());
+        BurnAway.configure(burnAwayStage.get(), burnAwayMaxBlocks.get());
         double[] infested = new double[STAGES];
         for (int i = 0; i < STAGES; i++) {
             infested[i] = infestedChance[i].get();
