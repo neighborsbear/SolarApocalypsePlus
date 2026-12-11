@@ -229,8 +229,14 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
      * 로드 중(LevelChunk, 청크를 FULL 로 올리는 도중)에는 onPlace 없이 구간에 직접 쓴다: onPlace(물·용암)가 로드되지 않은
      * 이웃 청크를 읽으면, 그 청크를 기다리느라 서버 스레드가 영원히 멈춘다 (교착 상태, 스레드 덤프로 확인).
      * 대신 높이 지도를 갱신하고, 빛 재계산을 요청한다 (빛 엔진은 요청을 대기열에 넣는다).
+     * 블록 엔티티가 있던 블록을 바꾸면 블록 엔티티를 먼저 지운다.
      */
     private static void write(ChunkAccess chunk, BlockPos pos, BlockState state) {
+        // 블록 엔티티가 있던 블록(종 등)을 다른 블록으로 바꾸면 블록 엔티티도 지운다 (구간에 직접 쓰면 남기 때문)
+        BlockState previous = chunk.getBlockState(pos);
+        if (previous.hasBlockEntity() && !state.is(previous.getBlock())) {
+            chunk.removeBlockEntity(pos);
+        }
         if (!(chunk instanceof LevelChunk levelChunk)) {
             chunk.setBlockState(pos, state, false);
             return;

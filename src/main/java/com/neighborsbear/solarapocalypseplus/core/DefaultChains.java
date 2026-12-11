@@ -324,10 +324,25 @@ public final class DefaultChains {
             new int[] {0, 0, 0, 1, 1, 2, 2},                         // chunkAdvance
             MUD_SAMPLES, false, 0);
 
+    /**
+     * 잔해: 화분·종·가마솥과 마을·폐광의 금속·도자기 블록(0) → 소멸(1). 아이템은 떨어지지 않는다.
+     * 어느 규칙에도 걸리지 않아 건물이 타 없어진 뒤 공중에 남던 것. 4단계부터 새 청크에서는 이미 사라져 있다.
+     */
+    public static final ChainDef DEBRIS = new ChainDef(
+            "debris",
+            List.of("minecraft:bell", "minecraft:air"),
+            ChainMode.EXPOSED,
+            new int[] {-1, -1, -1, -1, -1, -1, 1},                   // floor: 종말에 바로 사라짐
+            new double[][] {{0}, {0}, {0}, {0.05}, {0.3}, {0.9}, {1.0}},
+            new double[] {0, 0, 0, 0, 0, 0, 0},                      // jump
+            new int[] {0, 0, 0, 0, 1, 1, 1},                         // chunkAdvance
+            new int[] {0, 0, 0, 8, 9, 10, 12},                       // 구간당 검사 수
+            false, 0);
+
     public static final List<ChainDef> ALL = List.of(WEATHERING, SANDSTONE, RED_SANDSTONE, LEAVES, PLANTS, CROPS,
             PLANTS_DROP, PLANTS_BURN, MOSSY_COBBLESTONE, MOSSY_STONE_BRICKS, MOSS_BLOCK, VINES, SNOW, ICE,
             ROCK, GRANITE, DIORITE, ANDESITE, DEEPSLATE, BASALT, TUFF, CARBONATE, POINTED_DRIPSTONE, OBSIDIAN,
-            CLAY, REFRACTORY, MUD, MANGROVE_ROOTS);
+            CLAY, REFRACTORY, MUD, MANGROVE_ROOTS, DEBRIS);
 
     private DefaultChains() {
     }

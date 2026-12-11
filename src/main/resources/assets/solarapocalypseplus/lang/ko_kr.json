@@ -309,6 +309,8 @@
   "solarapocalypseplus.config.key.mud.tooltip": "단단한 진흙·진흙 벽돌(계단·반 블록·담장 포함) → 진흙 → 흙 (이후 풍화 사슬).\n진흙은 옆에 물이 없을 때만 마른다 (#heat/needs_dry). 공기에 닿은 면부터.",
   "solarapocalypseplus.config.key.mangrove_roots": "맹그로브 뿌리",
   "solarapocalypseplus.config.key.mangrove_roots.tooltip": "진흙 묻은 맹그로브 뿌리 → 맹그로브 뿌리 → 사라짐. 공기에 닿은 면부터.",
+  "solarapocalypseplus.config.key.debris": "잔해",
+  "solarapocalypseplus.config.key.debris.tooltip": "화분·종·가마솥·모루·숫돌·랜턴·쇠사슬·철창·철문·철 다락문·호퍼·장식 도자기 → 사라짐 (아이템 없음). 공기에 닿은 면부터.",
   "solarapocalypseplus.config.key.refractory": "내화 암석",
   "solarapocalypseplus.config.key.refractory.tooltip": "철 광석·심층암 철 광석·벽돌·석영 블록 → 마그마 블록 (이후 돌 사슬). 돌보다 늦게 녹는다.",
   "solarapocalypseplus.config.key.mossy_cobblestone": "이끼 낀 조약돌",
