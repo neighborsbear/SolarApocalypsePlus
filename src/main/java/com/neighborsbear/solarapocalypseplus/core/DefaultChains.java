@@ -26,7 +26,7 @@ public final class DefaultChains {
                     {1.0,    1.0,    1.0,      1.0,      1.0,     1.0}     // 종말
             },
             new double[] {0, 0, 0.001, 0.01, 0.03, 0.1, 0.5},       // jump
-            new int[] {0, 0, 0, 1, 3, 6, 6},                         // chunkAdvance (라스트: 새 청크는 이미 갈려 있음)
+            new int[] {0, 0, 0, 1, 6, 6, 6},                         // chunkAdvance (4단계부터: 새 청크는 지표가 이미 사라져 있음)
             SURFACE_COLUMNS, false, 0);
 
     /** 마른 흙 → 모래 칸과 같은 속도. 라스트에서 즉시 모래 */
