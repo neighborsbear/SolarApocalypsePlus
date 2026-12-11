@@ -11,15 +11,21 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 하늘에서 떨어지는 메테오. 서버 스레드에서만.
- * 1초마다 오버월드 플레이어마다 단계별 확률로 주변에 하나를 떨어뜨린다.
+ * 1초마다 로드된(엔티티가 움직이는) 오버월드 청크마다 단계별 확률로 떨어뜨린다.
+ * 확률은 기준 청크 수(렌더 거리 12인 플레이어 한 명)에서 평균 간격이 설정값이 되게 정한다.
  */
 public final class MeteorFall {
     /** 메테오가 나타나는 높이 (목표 지표 위) */
@@ -28,28 +34,29 @@ public final class MeteorFall {
     private static final double SPEED = 2.5;
 
     private static volatile boolean enabled = true;
-    /** 단계별 플레이어당 평균 간격 (분). 0 이하 = 떨어지지 않음 */
-    private static volatile double[] intervalMinutes = new double[Stage.values().length];
+    /** 확률 기준 청크 수: 렌더 거리 12인 플레이어 한 명 (25 × 25) */
+    public static final int REFERENCE_CHUNKS = 625;
+
+    /** 단계별 평균 간격 (초, 기준 청크 수에서). 0 이하 = 떨어지지 않음 */
+    private static volatile double[] intervalSeconds = new double[Stage.values().length];
     private static volatile int[] sizeWeights = {6, 3, 1};
     private static volatile float[] explosionPower = {3.0f, 5.0f, 7.0f};
-    private static volatile int minDistance = 24;
-    private static volatile int maxDistance = 128;
+    private static volatile int minDistance = 0;
 
     private MeteorFall() {
     }
 
     public static void configure(boolean newEnabled, double[] newIntervals, int[] newWeights, double[] newPower,
-                                 int newMin, int newMax) {
+                                 int newMin) {
         enabled = newEnabled;
-        intervalMinutes = newIntervals.clone();
+        intervalSeconds = newIntervals.clone();
         sizeWeights = newWeights.clone();
         float[] power = new float[newPower.length];
         for (int i = 0; i < power.length; i++) {
             power[i] = (float) newPower[i];
         }
         explosionPower = power;
-        minDistance = Math.min(newMin, newMax);
-        maxDistance = Math.max(newMin, newMax);
+        minDistance = newMin;
     }
 
     /** 1초마다 서버 틱에서 부른다. */
@@ -58,18 +65,80 @@ public final class MeteorFall {
             return;
         }
         Stage stage = Apocalypse.current(server).stage();
-        double minutes = intervalMinutes[stage.ordinal()];
-        if (minutes <= 0) {
+        double seconds = intervalSeconds[stage.ordinal()];
+        if (seconds <= 0) {
             return;
         }
-        double chancePerSecond = 1.0 / (minutes * 60.0);
         ServerLevel level = server.overworld();
-        for (ServerPlayer player : level.players()) {
-            if (player.isSpectator() || level.random.nextDouble() >= chancePerSecond) {
+        List<ChunkPos> chunks = tickingChunks(level, server.getPlayerList().getViewDistance());
+        if (chunks.isEmpty()) {
+            return;
+        }
+        // 기준 청크 수에서 평균 seconds 초마다 하나 → 청크당 초당 1 / (seconds × 기준)
+        double expected = chunks.size() / (seconds * REFERENCE_CHUNKS);
+        int count = poisson(level.random, expected);
+        for (int i = 0; i < count; i++) {
+            ChunkPos chunk = chunks.get(level.random.nextInt(chunks.size()));
+            int x = chunk.getMinBlockX() + level.random.nextInt(16);
+            int z = chunk.getMinBlockZ() + level.random.nextInt(16);
+            if (nearPlayer(level, x, z)) {
                 continue;
             }
-            spawnNear(level, player, randomSize(level.random));
+            double angle = level.random.nextDouble() * Math.PI * 2.0;
+            Vec3 direction = new Vec3(Math.cos(angle), 0.0, Math.sin(angle));
+            // 출발 지점이 로드된 곳 밖이면 반대쪽에서 날아오게
+            if (!launch(level, x, z, direction, randomSize(level.random))) {
+                launch(level, x, z, direction.reverse(), randomSize(level.random));
+            }
         }
+    }
+
+    /** 오버월드 플레이어들의 시야 거리 안에서 엔티티가 움직이는 청크 (겹치지 않게). */
+    private static List<ChunkPos> tickingChunks(ServerLevel level, int viewDistance) {
+        LongSet seen = new LongOpenHashSet();
+        List<ChunkPos> chunks = new ArrayList<>();
+        for (ServerPlayer player : level.players()) {
+            ChunkPos center = player.chunkPosition();
+            for (int dx = -viewDistance; dx <= viewDistance; dx++) {
+                for (int dz = -viewDistance; dz <= viewDistance; dz++) {
+                    ChunkPos pos = new ChunkPos(center.x + dx, center.z + dz);
+                    if (!seen.add(pos.toLong())) {
+                        continue;
+                    }
+                    if (level.isPositionEntityTicking(pos.getWorldPosition())) {
+                        chunks.add(pos);
+                    }
+                }
+            }
+        }
+        return chunks;
+    }
+
+    private static boolean nearPlayer(ServerLevel level, int x, int z) {
+        double limit = (double) minDistance * minDistance;
+        for (ServerPlayer player : level.players()) {
+            double dx = player.getX() - (x + 0.5);
+            double dz = player.getZ() - (z + 0.5);
+            if (dx * dx + dz * dz < limit) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 평균 mean 인 포아송 분포에서 뽑기 (mean 이 작을 때용, 넉넉히 상한) */
+    private static int poisson(RandomSource random, double mean) {
+        if (mean <= 0) {
+            return 0;
+        }
+        double limit = Math.exp(-Math.min(mean, 50.0));
+        double product = random.nextDouble();
+        int count = 0;
+        while (product > limit && count < 100) {
+            count++;
+            product *= random.nextDouble();
+        }
+        return count;
     }
 
     public static MeteorSize randomSize(RandomSource random) {
@@ -90,18 +159,6 @@ public final class MeteorFall {
             }
         }
         return MeteorSize.SMALL;
-    }
-
-    /** 플레이어 주변 무작위 지표에 떨어뜨린다. 플레이어 쪽에서 바깥으로 날아간다. 실패하면 false. */
-    public static boolean spawnNear(ServerLevel level, ServerPlayer player, MeteorSize size) {
-        RandomSource random = level.random;
-        double angle = random.nextDouble() * Math.PI * 2.0;
-        double distance = minDistance + random.nextDouble() * (maxDistance - minDistance);
-        double dx = Math.cos(angle);
-        double dz = Math.sin(angle);
-        int x = Mth.floor(player.getX() + dx * distance);
-        int z = Mth.floor(player.getZ() + dz * distance);
-        return launch(level, x, z, new Vec3(dx, 0.0, dz), size);
     }
 
     /**

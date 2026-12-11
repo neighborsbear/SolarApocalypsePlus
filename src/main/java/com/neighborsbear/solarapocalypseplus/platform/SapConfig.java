@@ -274,7 +274,6 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue[] sizeWeight = new ForgeConfigSpec.IntValue[MeteorSize.values().length];
         public final ForgeConfigSpec.DoubleValue[] explosionPower = new ForgeConfigSpec.DoubleValue[MeteorSize.values().length];
         public final ForgeConfigSpec.IntValue minDistance;
-        public final ForgeConfigSpec.IntValue maxDistance;
         public final ForgeConfigSpec.BooleanValue endEnabled;
 
         public final ForgeConfigSpec.EnumValue<Stage> clothUmbrellaWearStage;
@@ -469,13 +468,14 @@ public final class SapConfig {
             fallEnabled = builder
                     .comment("Meteors fall from the sky.")
                     .define("fallEnabled", true);
-            builder.comment("Average minutes between meteors near each player in the overworld, per stage.",
-                    "0 = none.");
+            builder.comment("Average seconds between meteors, per stage, measured over 625 loaded chunks",
+                    "(one player with render distance 12). Every loaded overworld chunk rolls on its own,",
+                    "so a larger loaded area gets more meteors. 0 = none.");
             builder.push("fallInterval");
-            double[] defaultIntervals = {0, 0, 0, 0, 20, 8, 3};
+            double[] defaultIntervals = {0, 0, 0, 0, 600, 60, 1};
             for (Stage stage : Stage.values()) {
                 int i = stage.ordinal();
-                fallInterval[i] = builder.defineInRange(stage.id(), defaultIntervals[i], 0.0, 10000.0);
+                fallInterval[i] = builder.defineInRange(stage.id(), defaultIntervals[i], 0.0, 1000000.0);
             }
             builder.pop();
             builder.comment("How often each size falls, relative to the others.");
@@ -495,11 +495,8 @@ public final class SapConfig {
             }
             builder.pop();
             minDistance = builder
-                    .comment("Closest a meteor lands to a player, in blocks (0 = can hit the player).")
-                    .defineInRange("minDistance", 24, 0, 256);
-            maxDistance = builder
-                    .comment("Farthest a meteor lands from a player, in blocks.")
-                    .defineInRange("maxDistance", 128, 0, 256);
+                    .comment("Meteors never land closer than this to any player, in blocks (0 = can hit a player).")
+                    .defineInRange("minDistance", 0, 0, 256);
             builder.pop();
             builder.pop();
 
@@ -686,7 +683,7 @@ public final class SapConfig {
         DimensionLock.configure(SERVER.netherEnabled.get(), SERVER.endEnabled.get());
         MeteorHeat.configure(SERVER.scorchingDamage.get(), SERVER.scorchingRange.get());
         MeteorFall.configure(SERVER.fallEnabled.get(), SERVER.fallIntervals(), SERVER.sizeWeights(),
-                SERVER.explosionPowers(), SERVER.minDistance.get(), SERVER.maxDistance.get());
+                SERVER.explosionPowers(), SERVER.minDistance.get());
         boolean doomBurn = SERVER.doomMode.get() == DoomMode.BURN;
         HeatSystem.configureDoom(SERVER.doomMode.get(), SERVER.endDamage.get());
         BlockSampler.configureDoomBurn(doomBurn);
