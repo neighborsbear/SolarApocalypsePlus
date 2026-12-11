@@ -2,6 +2,7 @@ package com.neighborsbear.solarapocalypseplus.world;
 
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModEntities;
+import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChains;
 import com.neighborsbear.solarapocalypseplus.world.entity.FallingMeteor;
 import com.neighborsbear.solarapocalypseplus.world.gen.MeteorBody;
 import com.neighborsbear.solarapocalypseplus.world.gen.MeteorSize;
@@ -14,6 +15,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -191,6 +195,46 @@ public final class MeteorFall {
         meteor.setDeltaMovement(target.subtract(start).normalize().scale(SPEED));
         level.addFreshEntity(meteor);
         return true;
+    }
+
+    /**
+     * 메테오가 멈추지 않고 뚫고 지나가는 블록인가.
+     * 녹지 않는 사슬(풍화·사암·잎·식물·눈·얼음·이끼·탄산염·점토 등)의 블록이나 #meteor/passes_through.
+     * #meteor/stops 가 우선. 녹는 사슬(돌·흑요석·내화 암석)과 사슬에 없는 블록(원목·건물 등)에서는 멈춘다.
+     */
+    public static boolean passesThrough(BlockState state) {
+        if (state.is(ModTags.METEOR_STOPS) || state.is(Blocks.BEDROCK)) {
+            return false;
+        }
+        return state.is(ModTags.METEOR_PASSES_THROUGH) || BlockChains.inNonMeltingChain(state);
+    }
+
+    /**
+     * 뚫고 지나간 자리: 크기만큼(반지름 1·1.5·2) 뚫고 지나갈 수 있는 블록을 공기로 만들고,
+     * 가장자리 몇 곳에 불을 붙인다.
+     */
+    public static void carve(ServerLevel level, BlockPos hit, MeteorSize size) {
+        double radius = 1.0 + 0.5 * size.ordinal();
+        int r = (int) Math.ceil(radius);
+        List<BlockPos> carved = new ArrayList<>();
+        for (BlockPos pos : BlockPos.betweenClosed(hit.offset(-r, -r, -r), hit.offset(r, r, r))) {
+            if (pos.distSqr(hit) > radius * radius && !pos.equals(hit)) {
+                continue;
+            }
+            if (!level.isLoaded(pos) || !passesThrough(level.getBlockState(pos))) {
+                continue;
+            }
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            carved.add(pos.immutable());
+        }
+        for (BlockPos pos : carved) {
+            if (level.random.nextFloat() < 0.3f && level.getBlockState(pos).isAir()) {
+                BlockState fire = BaseFireBlock.getState(level, pos);
+                if (fire.canSurvive(level, pos)) {
+                    level.setBlock(pos, fire, 3);
+                }
+            }
+        }
     }
 
     /** 메테오가 블록에 닿았을 때: 불붙는 폭발, 구덩이 바닥에 최근 메테오 덩어리, 위치 기록. */

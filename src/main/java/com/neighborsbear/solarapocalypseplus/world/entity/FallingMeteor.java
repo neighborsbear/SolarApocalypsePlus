@@ -24,13 +24,15 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * 하늘에서 떨어지는 메테오. 정해진 속도로 곧게 날아가다 블록에 닿으면
- * {@link MeteorFall#impact} 로 폭발하고 덩어리를 남긴다. 물은 뚫고 바닥까지 간다.
+ * {@link MeteorFall#impact} 로 폭발하고 덩어리를 남긴다. 물과 녹지 않는 블록은 뚫고 지나간다.
  */
 public class FallingMeteor extends Entity {
     private static final EntityDataAccessor<Integer> SIZE =
             SynchedEntityData.defineId(FallingMeteor.class, EntityDataSerializers.INT);
     /** 이 시간(틱)이 지나도 닿지 않으면 사라진다 */
     private static final int MAX_AGE = 20 * 30;
+    /** 한 틱에 뚫고 지나갈 수 있는 블록 수 (틱당 2.5블록이라 넉넉하다) */
+    private static final int MAX_CARVES_PER_TICK = 16;
 
     private int age;
 
@@ -78,14 +80,24 @@ public class FallingMeteor extends Entity {
         }
         // 아직 월드 위(빌드 높이 밖)면 부딪힐 것이 없다
         if (from.y < level().getMaxBuildHeight() || to.y < level().getMaxBuildHeight()) {
-            BlockHitResult hit = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
-                    ClipContext.Fluid.NONE, this));
-            if (hit.getType() == HitResult.Type.BLOCK) {
-                BlockPos pos = hit.getBlockPos();
-                if (level().isLoaded(pos)) {
-                    setPos(hit.getLocation());
-                    MeteorFall.impact((ServerLevel) level(), this, pos, getSize());
+            // 녹지 않는 블록(풍화·식물·눈 등)은 부수며 뚫고, 녹는 블록이나 사슬에 없는 블록에서 멈춘다
+            for (int tries = 0; tries < MAX_CARVES_PER_TICK; tries++) {
+                BlockHitResult hit = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
+                        ClipContext.Fluid.NONE, this));
+                if (hit.getType() != HitResult.Type.BLOCK) {
+                    break;
                 }
+                BlockPos pos = hit.getBlockPos();
+                if (!level().isLoaded(pos)) {
+                    discard();
+                    return;
+                }
+                if (MeteorFall.passesThrough(level().getBlockState(pos))) {
+                    MeteorFall.carve((ServerLevel) level(), pos, getSize());
+                    continue;
+                }
+                setPos(hit.getLocation());
+                MeteorFall.impact((ServerLevel) level(), this, pos, getSize());
                 discard();
                 return;
             }

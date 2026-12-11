@@ -26,6 +26,8 @@ public final class BlockChains {
 
     private static volatile List<BlockChain> chains = List.of();
     private static volatile Reference2IntOpenHashMap<Block> table = emptyTable();
+    /** 사슬 index 별: 녹는 사슬인가 (결과에 용암이나 마그마 블록이 있음) */
+    private static volatile boolean[] melting = new boolean[0];
     /** 레시피로 녹는 사슬 블록에서 만든 블록 표 (RecipeScan 이 서버 스레드에서 만들고, 이후 읽기만 한다) */
     private static volatile Reference2ObjectOpenHashMap<Block, DerivedBlock> derived = new Reference2ObjectOpenHashMap<>();
     private static volatile boolean rockMelting = true;
@@ -152,6 +154,33 @@ public final class BlockChains {
             }
         }
         table = next;
+
+        int size = 0;
+        for (BlockChain chain : current) {
+            size = Math.max(size, chain.index() + 1);
+        }
+        boolean[] meltingNext = new boolean[size];
+        for (BlockChain chain : current) {
+            boolean melts = chain.meltAt() >= 0;
+            for (BlockState result : chain.results()) {
+                if (result.is(Blocks.MAGMA_BLOCK)) {
+                    melts = true;
+                }
+            }
+            meltingNext[chain.index()] = melts;
+        }
+        melting = meltingNext;
+    }
+
+    /** 녹는 사슬(결과에 용암이나 마그마 블록이 있는 사슬)이 아닌 사슬의 블록이면 true. 어느 스레드에서도 호출 가능. */
+    public static boolean inNonMeltingChain(BlockState state) {
+        int found = lookup(state);
+        if (found == NONE) {
+            return false;
+        }
+        int index = found >> 8;
+        boolean[] current = melting;
+        return index < current.length && !current[index];
     }
 
     /** 레시피로 만든 블록 표를 바꾼다. */

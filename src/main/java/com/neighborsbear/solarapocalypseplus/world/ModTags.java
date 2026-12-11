@@ -38,6 +38,11 @@ public final class ModTags {
     /** 햇빛 가림 지붕 (차열 유리 등): 그 아래의 노출면 블록 변화·햇빛 물 증발을 막는다 (SunShield). */
     /** 가까이만 있어도 피해를 주는 뜨거운 블록 (MeteorHeat). 기본 메테오 블록 */
     public static final TagKey<Block> SCORCHING = TagKey.create(Registries.BLOCK, SolarApocalypsePlus.id("heat/scorching"));
+    /** 떨어지는 메테오가 부수며 뚫고 지나가는 블록 (녹지 않는 사슬의 블록은 태그 없이도 해당) */
+    public static final TagKey<Block> METEOR_PASSES_THROUGH = TagKey.create(Registries.BLOCK,
+            SolarApocalypsePlus.id("meteor/passes_through"));
+    /** 떨어지는 메테오가 반드시 멈추는 블록 (passes_through 보다 우선) */
+    public static final TagKey<Block> METEOR_STOPS = TagKey.create(Registries.BLOCK, SolarApocalypsePlus.id("meteor/stops"));
     public static final TagKey<Block> SUN_SHIELDS = TagKey.create(Registries.BLOCK, SolarApocalypsePlus.id("sun_shields"));
 
     private ModTags() {
