@@ -1,6 +1,7 @@
 package com.neighborsbear.solarapocalypseplus.platform.registry;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
+import com.neighborsbear.solarapocalypseplus.core.DefaultChains;
 import com.neighborsbear.solarapocalypseplus.world.block.AshBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.CrushedDirtBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.HeatGlassBlock;
@@ -11,6 +12,8 @@ import com.neighborsbear.solarapocalypseplus.world.block.RelayFlameBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.TerracottaPowderBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.SteamBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.WitheredLeavesBlock;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DropExperienceBlock;
@@ -21,6 +24,9 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public final class ModBlocks {
     public static final DeferredRegister<Block> BLOCKS =
@@ -50,6 +56,20 @@ public final class ModBlocks {
     /** 테라코타 가루: 점토 사슬의 마지막 칸 전. 떨어지는 가루 */
     public static final RegistryObject<Block> TERRACOTTA_POWDER = BLOCKS.register("terracotta_powder",
             TerracottaPowderBlock::new);
+    /** 부서진 색 테라코타: 색 테라코타 사슬의 1칸. 키는 색 이름 (DefaultChains.TERRACOTTA_COLORS 순서). */
+    public static final Map<String, RegistryObject<Block>> BROKEN_COLORED_TERRACOTTA = new LinkedHashMap<>();
+    /** 색 테라코타 가루: 색 테라코타 사슬의 2칸. */
+    public static final Map<String, RegistryObject<Block>> COLORED_TERRACOTTA_POWDER = new LinkedHashMap<>();
+
+    static {
+        for (String color : DefaultChains.TERRACOTTA_COLORS) {
+            ResourceLocation vanilla = new ResourceLocation("minecraft", color + "_terracotta");
+            BROKEN_COLORED_TERRACOTTA.put(color, BLOCKS.register("broken_" + color + "_terracotta",
+                    () -> new Block(BlockBehaviour.Properties.copy(BuiltInRegistries.BLOCK.get(vanilla)))));
+            COLORED_TERRACOTTA_POWDER.put(color, BLOCKS.register(color + "_terracotta_powder",
+                    () -> new TerracottaPowderBlock(BuiltInRegistries.BLOCK.get(vanilla).defaultMapColor())));
+        }
+    }
 
     /** 성화대: 높이 2칸의 공용 리스폰 블록. 타거나 녹지 않는다. */
     public static final RegistryObject<Block> RELAY_FLAME = BLOCKS.register("relay_flame", RelayFlameBlock::new);

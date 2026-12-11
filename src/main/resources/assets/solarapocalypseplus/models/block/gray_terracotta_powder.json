@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "solarapocalypseplus:block/gray_terracotta_powder"
+  }
+}

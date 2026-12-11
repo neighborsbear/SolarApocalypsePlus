@@ -36,6 +36,7 @@ public final class ModBusEvents {
             event.accept(ModItems.QUICKLIME);
             event.accept(ModItems.OBSIDIAN_MAGMA);
             event.accept(ModItems.TERRACOTTA_POWDER);
+            ModItems.COLORED_TERRACOTTA_POWDER.values().forEach(event::accept);
             event.accept(ModItems.METEOR_BLOCK);
             event.accept(ModItems.IRIDIUM_ORE);
         } else if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
@@ -45,6 +46,7 @@ public final class ModBusEvents {
             event.accept(ModItems.COBBLED_TUFF);
             event.accept(ModItems.COBBLED_BASALT);
             event.accept(ModItems.BROKEN_TERRACOTTA);
+            ModItems.BROKEN_COLORED_TERRACOTTA.values().forEach(event::accept);
         } else if (event.getTabKey() == CreativeModeTabs.COLORED_BLOCKS) {
             event.accept(ModItems.HEAT_GLASS);
             event.accept(ModItems.HEAT_GLASS_PANE);

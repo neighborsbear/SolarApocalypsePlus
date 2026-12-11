@@ -1,6 +1,7 @@
 package com.neighborsbear.solarapocalypseplus.core;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 /** 기본 블록 사슬 목록. 단계 순서: 유예, 1, 2, 3, 4, 라스트, 종말 */
 public final class DefaultChains {
@@ -239,12 +240,41 @@ public final class DefaultChains {
     /** 구간당 검사 수: 2단계부터 */
     private static final int[] CLAY_SAMPLES = {0, 0, 4, 8, 9, 10, 12};
 
-    /** 점토(0) → 테라코타(1, 색·유약 포함) → 부서진 테라코타(2) → 테라코타 가루(3) → 소멸(4). */
+    /** 점토(0) → 테라코타(1, 무색만) → 부서진 테라코타(2) → 테라코타 가루(3) → 소멸(4). 색 테라코타는 COLORED_TERRACOTTA. */
     public static final ChainDef CLAY = new ChainDef(
             "clay",
             List.of("minecraft:clay", "minecraft:terracotta", "solarapocalypseplus:broken_terracotta",
                     "solarapocalypseplus:terracotta_powder", "minecraft:air"),
             ChainMode.EXPOSED, ROCK_FLOOR, CLAY_STEP, CLAY_JUMP, CLAY_ADVANCE, CLAY_SAMPLES, false, 0);
+
+    /** 염료 16색 이름 (바닐라 순서). 색 테라코타 사슬과 블록 등록이 같이 쓴다. */
+    public static final List<String> TERRACOTTA_COLORS = List.of("white", "orange", "magenta", "light_blue",
+            "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red",
+            "black");
+
+    /** 점토 사슬의 테라코타 이후 칸과 같은 확률: [단계][테라코타→부서짐, 부서짐→가루, 가루→소멸] */
+    private static final double[][] COLORED_TERRACOTTA_STEP = {
+            {0, 0, 0}, {0, 0, 0}, {0, 0, 0},
+            {0.1, 0, 0},             // 3단계: 테라코타가 부서짐
+            {0.6, 0.1, 0},           // 4단계: 가루가 됨
+            {1.0, 0.6, 0.2},         // 라스트
+            {1.0, 1.0, 0.6}          // 종말
+    };
+    private static final int[] COLORED_TERRACOTTA_SAMPLES = {0, 0, 0, 8, 9, 10, 12};
+
+    /** 색 테라코타(0, 같은 색 유약 테라코타 포함) → 부서진 색 테라코타(1) → 색 테라코타 가루(2) → 소멸(3). */
+    private static ChainDef coloredTerracotta(String color) {
+        return new ChainDef(color + "_terracotta",
+                List.of("minecraft:" + color + "_terracotta",
+                        "solarapocalypseplus:broken_" + color + "_terracotta",
+                        "solarapocalypseplus:" + color + "_terracotta_powder", "minecraft:air"),
+                ChainMode.EXPOSED, ROCK_FLOOR, COLORED_TERRACOTTA_STEP, CLAY_JUMP, CLAY_ADVANCE,
+                COLORED_TERRACOTTA_SAMPLES, false, 0);
+    }
+
+    /** 색마다 하나씩, TERRACOTTA_COLORS 순서. */
+    public static final List<ChainDef> COLORED_TERRACOTTA =
+            TERRACOTTA_COLORS.stream().map(DefaultChains::coloredTerracotta).toList();
 
     /** 내화(T4, 약 1700°C): [단계][0→마그마]. 돌(라스트 0.6)보다 늦다. */
     private static final double[][] REFRACTORY_STEP = {{0}, {0}, {0}, {0}, {0}, {0.2}, {0.6}};
@@ -368,10 +398,11 @@ public final class DefaultChains {
             new int[] {0, 0, 0, 8, 9, 10, 12},                       // 구간당 검사 수
             false, 0);
 
-    public static final List<ChainDef> ALL = List.of(WEATHERING, SANDSTONE, RED_SANDSTONE, LEAVES, PLANTS, CROPS,
-            PLANTS_DROP, PLANTS_BURN, MOSSY_COBBLESTONE, MOSSY_STONE_BRICKS, MOSS_BLOCK, VINES, SNOW, ICE,
-            ROCK, GRANITE, DIORITE, ANDESITE, DEEPSLATE, BASALT, TUFF, CARBONATE, POINTED_DRIPSTONE, OBSIDIAN,
-            CLAY, REFRACTORY, MUD, MANGROVE_ROOTS, DEBRIS, BONE, CORAL);
+    public static final List<ChainDef> ALL = Stream.concat(Stream.of(WEATHERING, SANDSTONE, RED_SANDSTONE, LEAVES,
+            PLANTS, CROPS, PLANTS_DROP, PLANTS_BURN, MOSSY_COBBLESTONE, MOSSY_STONE_BRICKS, MOSS_BLOCK, VINES,
+            SNOW, ICE, ROCK, GRANITE, DIORITE, ANDESITE, DEEPSLATE, BASALT, TUFF, CARBONATE, POINTED_DRIPSTONE,
+            OBSIDIAN, CLAY), Stream.concat(COLORED_TERRACOTTA.stream(), Stream.of(REFRACTORY, MUD,
+            MANGROVE_ROOTS, DEBRIS, BONE, CORAL))).toList();
 
     private DefaultChains() {
     }

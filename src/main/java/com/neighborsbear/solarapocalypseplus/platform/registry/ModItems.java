@@ -11,6 +11,9 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 public final class ModItems {
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, SolarApocalypsePlus.MODID);
@@ -35,6 +38,16 @@ public final class ModItems {
     public static final RegistryObject<Item> OBSIDIAN_MAGMA = block("obsidian_magma", ModBlocks.OBSIDIAN_MAGMA);
     public static final RegistryObject<Item> BROKEN_TERRACOTTA = block("broken_terracotta", ModBlocks.BROKEN_TERRACOTTA);
     public static final RegistryObject<Item> TERRACOTTA_POWDER = block("terracotta_powder", ModBlocks.TERRACOTTA_POWDER);
+    /** 부서진 색 테라코타·색 테라코타 가루 아이템. 키는 색 이름. */
+    public static final Map<String, RegistryObject<Item>> BROKEN_COLORED_TERRACOTTA = new LinkedHashMap<>();
+    public static final Map<String, RegistryObject<Item>> COLORED_TERRACOTTA_POWDER = new LinkedHashMap<>();
+
+    static {
+        ModBlocks.BROKEN_COLORED_TERRACOTTA.forEach((color, b) ->
+                BROKEN_COLORED_TERRACOTTA.put(color, block("broken_" + color + "_terracotta", b)));
+        ModBlocks.COLORED_TERRACOTTA_POWDER.forEach((color, b) ->
+                COLORED_TERRACOTTA_POWDER.put(color, block(color + "_terracotta_powder", b)));
+    }
     public static final RegistryObject<Item> RELAY_FLAME = block("relay_flame", ModBlocks.RELAY_FLAME);
     public static final RegistryObject<Item> HEAT_GLASS = block("heat_glass", ModBlocks.HEAT_GLASS);
     public static final RegistryObject<Item> HEAT_GLASS_PANE = block("heat_glass_pane", ModBlocks.HEAT_GLASS_PANE);
