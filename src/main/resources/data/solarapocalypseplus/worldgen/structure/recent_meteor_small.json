@@ -1,0 +1,8 @@
+{
+  "type": "solarapocalypseplus:recent_meteor",
+  "size": "small",
+  "biomes": "#minecraft:is_overworld",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

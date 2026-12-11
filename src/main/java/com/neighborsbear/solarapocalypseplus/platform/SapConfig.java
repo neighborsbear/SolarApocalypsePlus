@@ -15,6 +15,7 @@ import com.neighborsbear.solarapocalypseplus.world.HeatGear;
 import com.neighborsbear.solarapocalypseplus.world.MeteorFall;
 import com.neighborsbear.solarapocalypseplus.world.MeteorHeat;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockSampler;
+import com.neighborsbear.solarapocalypseplus.world.gen.MeteorGen;
 import com.neighborsbear.solarapocalypseplus.world.gen.MeteorSize;
 import com.neighborsbear.solarapocalypseplus.world.blocks.WaterEvaporation;
 import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
@@ -274,6 +275,10 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue[] sizeWeight = new ForgeConfigSpec.IntValue[MeteorSize.values().length];
         public final ForgeConfigSpec.DoubleValue[] explosionPower = new ForgeConfigSpec.DoubleValue[MeteorSize.values().length];
         public final ForgeConfigSpec.IntValue minDistance;
+        public final ForgeConfigSpec.BooleanValue oldMeteors;
+        public final ForgeConfigSpec.BooleanValue recentMeteors;
+        public final ForgeConfigSpec.DoubleValue[] recentChance = new ForgeConfigSpec.DoubleValue[Stage.values().length];
+        public final ForgeConfigSpec.IntValue[] craterRadius = new ForgeConfigSpec.IntValue[MeteorSize.values().length];
         public final ForgeConfigSpec.BooleanValue endEnabled;
 
         public final ForgeConfigSpec.EnumValue<Stage> clothUmbrellaWearStage;
@@ -498,6 +503,35 @@ public final class SapConfig {
                     .comment("Meteors never land closer than this to any player, in blocks (0 = can hit a player).")
                     .defineInRange("minDistance", 0, 0, 256);
             builder.pop();
+            builder.comment("Meteors generated in new chunks. Positions come from the world seed (/locate structure",
+                    "#solarapocalypseplus:meteors). Spacing and size weights: data pack structure_set",
+                    "old_meteors and recent_meteors. Only chunks generated after a change are affected.");
+            builder.push("newChunk");
+            oldMeteors = builder
+                    .comment("Old meteors (cooled: basalt, meteor blocks, iridium ore) buried at Y 16 to -32 from world creation.")
+                    .define("oldMeteors", true);
+            recentMeteors = builder
+                    .comment("Recent meteors (magma shell, meteor blocks, iridium ore) in a surface crater,",
+                            "in chunks generated during the apocalypse (stages with a chance above 0).")
+                    .define("recentMeteors", true);
+            builder.comment("Chance that a recent meteor spot really has one, by the stage when the chunk is generated.",
+                    "0 = none. Chunks generated earlier keep nothing there.");
+            builder.push("recentChance");
+            double[] defaultRecent = {0, 0, 0, 0, 0.3, 0.6, 1.0};
+            for (Stage stage : Stage.values()) {
+                int i = stage.ordinal();
+                recentChance[i] = builder.defineInRange(stage.id(), defaultRecent[i], 0.0, 1.0);
+            }
+            builder.pop();
+            builder.comment("Crater radius of a recent meteor, per size, in blocks. 0 = no crater.");
+            builder.push("craterRadius");
+            int[] defaultCrater = {4, 6, 8};
+            for (MeteorSize size : MeteorSize.values()) {
+                int i = size.ordinal();
+                craterRadius[i] = builder.defineInRange(size.getSerializedName(), defaultCrater[i], 0, 20);
+            }
+            builder.pop();
+            builder.pop();
             builder.pop();
 
             builder.comment("Survival gear.");
@@ -622,6 +656,22 @@ public final class SapConfig {
             return values;
         }
 
+        double[] recentChances() {
+            double[] values = new double[recentChance.length];
+            for (int i = 0; i < values.length; i++) {
+                values[i] = recentChance[i].get();
+            }
+            return values;
+        }
+
+        int[] craterRadii() {
+            int[] values = new int[craterRadius.length];
+            for (int i = 0; i < values.length; i++) {
+                values[i] = craterRadius[i].get();
+            }
+            return values;
+        }
+
         double[] charredSpawnChances() {
             double[] chances = new double[Stage.values().length];
             for (int i = 0; i < chances.length; i++) {
@@ -684,6 +734,8 @@ public final class SapConfig {
         MeteorHeat.configure(SERVER.scorchingDamage.get(), SERVER.scorchingRange.get());
         MeteorFall.configure(SERVER.fallEnabled.get(), SERVER.fallIntervals(), SERVER.sizeWeights(),
                 SERVER.explosionPowers(), SERVER.minDistance.get());
+        MeteorGen.configure(SERVER.oldMeteors.get(), SERVER.recentMeteors.get(), SERVER.recentChances(),
+                SERVER.craterRadii());
         boolean doomBurn = SERVER.doomMode.get() == DoomMode.BURN;
         HeatSystem.configureDoom(SERVER.doomMode.get(), SERVER.endDamage.get());
         BlockSampler.configureDoomBurn(doomBurn);

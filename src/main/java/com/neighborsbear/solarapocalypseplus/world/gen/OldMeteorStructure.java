@@ -33,6 +33,9 @@ public class OldMeteorStructure extends Structure {
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+        if (!MeteorGen.settings().oldEnabled()) {
+            return Optional.empty();
+        }
         var random = context.random();
         // 청크 가운데: /locate 와 나침반이 가리키는 x, z 바로 아래에 묻힌다
         int x = context.chunkPos().getMiddleBlockX();

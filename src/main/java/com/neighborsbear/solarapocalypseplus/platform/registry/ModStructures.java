@@ -3,6 +3,8 @@ package com.neighborsbear.solarapocalypseplus.platform.registry;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.world.gen.OldMeteorPiece;
 import com.neighborsbear.solarapocalypseplus.world.gen.OldMeteorStructure;
+import com.neighborsbear.solarapocalypseplus.world.gen.RecentMeteorPiece;
+import com.neighborsbear.solarapocalypseplus.world.gen.RecentMeteorStructure;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
@@ -20,6 +22,10 @@ public final class ModStructures {
             TYPES.register("old_meteor", () -> () -> OldMeteorStructure.CODEC);
     public static final RegistryObject<StructurePieceType> OLD_METEOR_PIECE =
             PIECES.register("old_meteor", () -> (StructurePieceType.ContextlessType) OldMeteorPiece::new);
+    public static final RegistryObject<StructureType<RecentMeteorStructure>> RECENT_METEOR =
+            TYPES.register("recent_meteor", () -> () -> RecentMeteorStructure.CODEC);
+    public static final RegistryObject<StructurePieceType> RECENT_METEOR_PIECE =
+            PIECES.register("recent_meteor", () -> (StructurePieceType.ContextlessType) RecentMeteorPiece::new);
 
     private ModStructures() {
     }

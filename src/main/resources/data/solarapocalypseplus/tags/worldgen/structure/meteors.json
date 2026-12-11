@@ -3,6 +3,9 @@
   "values": [
     "solarapocalypseplus:old_meteor_small",
     "solarapocalypseplus:old_meteor_medium",
-    "solarapocalypseplus:old_meteor_large"
+    "solarapocalypseplus:old_meteor_large",
+    "solarapocalypseplus:recent_meteor_small",
+    "solarapocalypseplus:recent_meteor_medium",
+    "solarapocalypseplus:recent_meteor_large"
   ]
 }

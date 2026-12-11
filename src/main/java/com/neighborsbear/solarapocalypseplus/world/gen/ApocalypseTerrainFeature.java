@@ -246,6 +246,59 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
     }
 
     /**
+     * 이 단계의 새 청크 처리가 이 블록을 지우는지 (최근 메테오의 지표 높이용).
+     * {@link #advance} 와 같은 사슬 계산이지만 노출·물·흐름 조건은 보지 않는다.
+     * EXPOSED 사슬(암석·점토 등)은 남는 것으로 본다 (공기에 닿은 면만 변하므로).
+     * 이미 처리된 블록(공기·남은 블록)에도 같은 답이 나오도록, 결과가 자기 자신인 블록은 남는 것으로 본다.
+     */
+    public static boolean removedInNewChunk(BlockState state, Stage stage, int y) {
+        int si = stage.ordinal();
+        int minY = BlockSampler.minY(stage);
+        if (minY >= BlockSampler.OFF || y < minY) {
+            return false;
+        }
+        if (BlockSampler.chunkBurns(stage) && BlockSampler.burnable(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, state)) {
+            return true;
+        }
+        int code = BlockChains.lookup(state);
+        if (code == BlockChains.NONE) {
+            return false;
+        }
+        List<BlockChain> chains = BlockChains.chains();
+        BlockChain chain = chains.get(code >> 8);
+        if (chain.mode() == ChainMode.EXPOSED) {
+            return false;
+        }
+        int current = code & 0xFF;
+        int advanced = Math.max(current + chain.chunkAdvance()[si], BlockChains.autoAdvance(chain, current, si));
+        int target = Math.min(BlockChains.limit(chain), Math.max(advanced, chain.floor()[si]));
+        if (target <= current) {
+            return false;
+        }
+        BlockState result = chain.results()[target];
+        for (int hop = 0; hop < 4; hop++) {
+            int nextCode = BlockChains.lookup(result);
+            if (nextCode == BlockChains.NONE || (nextCode >> 8) == chain.index()) {
+                break;
+            }
+            BlockChain nextChain = chains.get(nextCode >> 8);
+            if (nextChain.mode() == ChainMode.EXPOSED) {
+                break;
+            }
+            int nextPos = nextCode & 0xFF;
+            int nextAdvanced = Math.max(nextPos + nextChain.chunkAdvance()[si],
+                    BlockChains.autoAdvance(nextChain, nextPos, si));
+            int nextTarget = Math.min(BlockChains.limit(nextChain), Math.max(nextAdvanced, nextChain.floor()[si]));
+            if (nextTarget <= nextPos) {
+                break;
+            }
+            chain = nextChain;
+            result = nextChain.results()[nextTarget];
+        }
+        return result.isAir() || result.getBlock() instanceof BaseFireBlock;
+    }
+
+    /**
      * 블록 하나를 쓴다. 생성 중(ProtoChunk)에는 그대로 setBlockState.
      * 로드 중(LevelChunk, 청크를 FULL 로 올리는 도중)에는 onPlace 없이 구간에 직접 쓴다: onPlace(물·용암)가 로드되지 않은
      * 이웃 청크를 읽으면, 그 청크를 기다리느라 서버 스레드가 영원히 멈춘다 (교착 상태, 스레드 덤프로 확인).

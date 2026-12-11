@@ -1,6 +1,9 @@
 {
   "type": "forge:add_features",
   "biomes": "#minecraft:is_overworld",
-  "features": "solarapocalypseplus:apocalypse_terrain",
+  "features": [
+    "solarapocalypseplus:apocalypse_terrain",
+    "solarapocalypseplus:recent_meteor"
+  ],
   "step": "top_layer_modification"
 }

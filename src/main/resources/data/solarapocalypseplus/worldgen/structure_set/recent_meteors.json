@@ -1,0 +1,27 @@
+{
+  "structures": [
+    {
+      "structure": "solarapocalypseplus:recent_meteor_small",
+      "weight": 6
+    },
+    {
+      "structure": "solarapocalypseplus:recent_meteor_medium",
+      "weight": 3
+    },
+    {
+      "structure": "solarapocalypseplus:recent_meteor_large",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 16,
+    "separation": 6,
+    "salt": 1950731847,
+    "locate_offset": [
+      8,
+      0,
+      8
+    ]
+  }
+}
