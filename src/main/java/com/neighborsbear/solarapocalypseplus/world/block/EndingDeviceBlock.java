@@ -1,6 +1,6 @@
 package com.neighborsbear.solarapocalypseplus.world.block;
 
-import com.neighborsbear.solarapocalypseplus.world.block.entity.CoordinateDeviceBlockEntity;
+import com.neighborsbear.solarapocalypseplus.world.block.entity.EndingDevice;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -23,15 +23,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 좌표 장치(태양 관측기·중력 측정기) 블록의 공통 부분. 동작은 CoordinateDeviceBlockEntity.
- * 재료는 손에 들고 오른쪽 클릭으로 넣고, 빈손 오른쪽 클릭은 결과물을 받거나 상태를 본다.
- * 웅크리고 빈손 오른쪽 클릭은 넣은 재료를 꺼낸다.
+ * 엔딩 장치(태양 관측기·중력 측정기·태양 집열기) 블록의 공통 부분. 동작은 블록 엔티티(EndingDevice)가 한다.
+ * 아이템을 손에 들고 오른쪽 클릭으로 넣고, 빈손 오른쪽 클릭은 꺼내거나 상태를 본다 (GUI 없음).
  * 레거시 측정기처럼 하늘빛을 그대로 통과시킨다. 타거나 녹지 않게 heat/not_derived · heat/not_flammable 태그에 넣는다.
  */
-public abstract class CoordinateDeviceBlock extends BaseEntityBlock {
+public abstract class EndingDeviceBlock extends BaseEntityBlock {
     private static final VoxelShape SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 15.0, 15.0);
 
-    protected CoordinateDeviceBlock() {
+    protected EndingDeviceBlock() {
         super(Properties.of()
                 .mapColor(MapColor.METAL)
                 .sound(SoundType.METAL)
@@ -41,9 +40,6 @@ public abstract class CoordinateDeviceBlock extends BaseEntityBlock {
                 .isRedstoneConductor((state, level, pos) -> false)
                 .pushReaction(PushReaction.BLOCK));
     }
-
-    /** 이 블록의 블록 엔티티 종류. */
-    protected abstract BlockEntityType<? extends CoordinateDeviceBlockEntity> blockEntityType();
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
@@ -64,13 +60,11 @@ public abstract class CoordinateDeviceBlock extends BaseEntityBlock {
     @Nullable
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state,
                                                                   BlockEntityType<T> type) {
-        return level.isClientSide ? null : ticker(type, blockEntityType());
-    }
-
-    @Nullable
-    private static <T extends BlockEntity, E extends CoordinateDeviceBlockEntity> BlockEntityTicker<T> ticker(
-            BlockEntityType<T> given, BlockEntityType<E> expected) {
-        return createTickerHelper(given, expected, CoordinateDeviceBlockEntity::serverTick);
+        return level.isClientSide ? null : (lvl, pos, st, blockEntity) -> {
+            if (blockEntity instanceof EndingDevice device) {
+                device.tickServer();
+            }
+        };
     }
 
     @Override
@@ -79,16 +73,16 @@ public abstract class CoordinateDeviceBlock extends BaseEntityBlock {
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
-        if (level.getBlockEntity(pos) instanceof CoordinateDeviceBlockEntity device) {
+        if (level.getBlockEntity(pos) instanceof EndingDevice device) {
             return device.use(player, hand);
         }
         return InteractionResult.PASS;
     }
 
-    /** 부서지면 넣은 재료와 결과물을 떨어뜨린다. 측정 기록은 사라진다. */
+    /** 부서지면 안에 든 아이템을 떨어뜨린다. 측정 기록 등 블록 엔티티의 상태는 사라진다. */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof CoordinateDeviceBlockEntity device) {
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof EndingDevice device) {
             device.dropContents();
         }
         super.onRemove(state, level, pos, newState, moved);

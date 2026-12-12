@@ -3,6 +3,7 @@ package com.neighborsbear.solarapocalypseplus.platform.registry;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
 import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
+import com.neighborsbear.solarapocalypseplus.world.item.SolarCellItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -31,6 +32,9 @@ public final class ModTabs {
                         output.accept(item);
                         if (item instanceof CanteenItem) {
                             output.accept(CanteenItem.filled(item));
+                        }
+                        if (item instanceof SolarCellItem) {
+                            output.accept(SolarCellItem.full(item));
                         }
                     }
                 }

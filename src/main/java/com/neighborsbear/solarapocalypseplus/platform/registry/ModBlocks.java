@@ -10,6 +10,7 @@ import com.neighborsbear.solarapocalypseplus.world.block.HeatGlassPaneBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.ObsidianMagmaBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.QuicklimeBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.RelayFlameBlock;
+import com.neighborsbear.solarapocalypseplus.world.block.SolarCollectorBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.TerracottaPowderBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.SteamBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.SunObserverBlock;
@@ -112,6 +113,9 @@ public final class ModBlocks {
     public static final RegistryObject<Block> SUN_OBSERVER = BLOCKS.register("sun_observer", SunObserverBlock::new);
     /** 중력 측정기 (22-3): 오버월드 최심층에서 지구 좌표를 만든다. 타거나 녹지 않는다. */
     public static final RegistryObject<Block> GRAVITY_METER = BLOCKS.register("gravity_meter", GravityMeterBlock::new);
+    /** 태양 집열기 (22-4): 낮 동안 태양 전지를 충전한다. 타거나 녹지 않는다. */
+    public static final RegistryObject<Block> SOLAR_COLLECTOR = BLOCKS.register("solar_collector",
+            SolarCollectorBlock::new);
 
     private static RegistryObject<Block> cobbled(String name) {
         return BLOCKS.register(name, () -> new Block(BlockBehaviour.Properties.copy(Blocks.COBBLESTONE)));

@@ -132,6 +132,16 @@ repositories {
     flatDir {
         dir 'devmods'
     }
+
+    // Jade API (컴파일 전용, platform/compat/JadePlugin). 배포 jar에는 들어가지 않는다.
+    // exclusiveContent는 ForgeGradle의 fg.deobf 변환 저장소까지 막으므로 쓰지 않는다
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content {
+            includeGroup 'maven.modrinth'
+        }
+    }
 }
 
 dependencies {
@@ -153,6 +163,9 @@ dependencies {
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar
     // The group id is ignored when searching -- in this case, it is "blank"
     // implementation fg.deobf("blank:coolmod-${mc_version}:${coolmod_version}")
+
+    // Jade 표시 (선택 연동): 컴파일에만 쓴다. Jade가 없으면 플러그인 클래스는 로드되지 않는다.
+    compileOnly fg.deobf("maven.modrinth:jade:11.13.3+forge")
 
     // 개발용 모드: devmods/ 의 jar를 개발 이름으로 바꿔(fg.deobf) runClient·runServer 때만 함께 실행한다.
     // 배포 jar와 mods.toml에는 들어가지 않는다. 폴더는 git에 올리지 않는다.

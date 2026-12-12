@@ -22,14 +22,14 @@ import org.jetbrains.annotations.Nullable;
  * 좌표 장치(태양 관측기·중력 측정기)의 공통 부분.
  * <p>
  * 빈 좌표 결정과 장치별 재료를 손에 들고 오른쪽 클릭으로 하나씩 넣는다 (GUI 없음).
- * 빈손 오른쪽 클릭은 결과물을 받거나 상태를 액션바에 보여 주고, 웅크리고 빈손 오른쪽 클릭은 넣은 재료를 꺼낸다.
+ * 빈손 오른쪽 클릭은 상태를 액션바에 보여 주고, 웅크리고 빈손 오른쪽 클릭은 결과물을, 없으면 넣은 재료를 꺼낸다.
  * <p>
  * 재료가 다 들어가면 검사(interval()틱마다)마다 지난 검사부터 지금까지(dayTime 기준) 장치가 정한 만큼 시간을 쌓고,
  * required()만큼 쌓이면 "측정됨"이 되어 재료를 써서 좌표 1개를 만든다. 측정된 장치는 재료를 넣는 즉시 좌표를 만든다.
  * 측정 기록은 블록 엔티티에만 있어 부수면 사라진다. dayTime 기준이라 침대·/time으로 건너뛴 시간도 쌓인다 (사용자 결정).
  * 시간이 뒤로 가면 쌓지 않고 기준만 옮긴다. 청크가 로드되지 않은 동안의 시간도 다시 로드되면 쌓인다.
  */
-public abstract class CoordinateDeviceBlockEntity extends BlockEntity {
+public abstract class CoordinateDeviceBlockEntity extends BlockEntity implements EndingDevice {
     /** 게임 시간 1200틱 = 실제 1분 */
     protected static final long TICKS_PER_MINUTE = 1200L;
 
@@ -75,9 +75,10 @@ public abstract class CoordinateDeviceBlockEntity extends BlockEntity {
     /** 재료가 다 들어가 측정 중일 때의 상태 문구. */
     protected abstract Component progressText(long time, int percent);
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, CoordinateDeviceBlockEntity device) {
-        if (level.getGameTime() % device.interval() == 0) {
-            device.check();
+    @Override
+    public void tickServer() {
+        if (level.getGameTime() % interval() == 0) {
+            check();
         }
     }
 
@@ -131,6 +132,7 @@ public abstract class CoordinateDeviceBlockEntity extends BlockEntity {
         level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0f, 1.0f);
     }
 
+    @Override
     public InteractionResult use(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
         if (held.is(ModItems.BLANK_COORDINATE_CRYSTAL.get())) {
@@ -154,7 +156,7 @@ public abstract class CoordinateDeviceBlockEntity extends BlockEntity {
         if (hand != InteractionHand.MAIN_HAND) {
             return InteractionResult.PASS;
         }
-        if (!result.isEmpty()) {
+        if (held.isEmpty() && player.isShiftKeyDown() && !result.isEmpty()) {
             give(player, result);
             result = ItemStack.EMPTY;
             setChanged();
@@ -198,7 +200,24 @@ public abstract class CoordinateDeviceBlockEntity extends BlockEntity {
         player.displayClientMessage(statusText(), true);
     }
 
-    private Component statusText() {
+    @Override
+    @Nullable
+    public Component shortStatus() {
+        if (!result.isEmpty()) {
+            return Component.translatable("solarapocalypseplus.jade.coordinates_ready");
+        }
+        if (calibrated) {
+            return Component.translatable("solarapocalypseplus.jade.calibrated");
+        }
+        if (crystal.isEmpty() || material.isEmpty()) {
+            return null;
+        }
+        int percent = (int) Math.min(99, tracked * 100 / Math.max(1, required()));
+        return Component.translatable("solarapocalypseplus.jade.progress", percent);
+    }
+
+    @Override
+    public Component statusText() {
         if (!result.isEmpty()) {
             return Component.translatable(key() + "done");
         }
@@ -216,6 +235,7 @@ public abstract class CoordinateDeviceBlockEntity extends BlockEntity {
         return progressText(level.getDayTime(), percent);
     }
 
+    @Override
     public void dropContents() {
         if (level == null) {
             return;

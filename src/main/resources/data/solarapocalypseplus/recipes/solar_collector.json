@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RLR",
+    "SCS",
+    "SHS"
+  ],
+  "key": {
+    "R": {
+      "item": "solarapocalypseplus:gold_reflector"
+    },
+    "L": {
+      "item": "solarapocalypseplus:optical_lens"
+    },
+    "S": {
+      "item": "solarapocalypseplus:heat_resistant_ceramic"
+    },
+    "C": {
+      "item": "solarapocalypseplus:control_circuit"
+    },
+    "H": {
+      "item": "solarapocalypseplus:heat_resistant_high_strength_metal"
+    }
+  },
+  "result": {
+    "item": "solarapocalypseplus:solar_collector",
+    "count": 1
+  }
+}

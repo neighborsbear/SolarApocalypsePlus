@@ -7,6 +7,7 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.CreativeModeTabs;
 import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
 import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
+import com.neighborsbear.solarapocalypseplus.world.item.SolarCellItem;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -57,6 +58,7 @@ public final class ModBusEvents {
             event.accept(ModItems.RELAY_FLAME);
             event.accept(ModItems.SUN_OBSERVER);
             event.accept(ModItems.GRAVITY_METER);
+            event.accept(ModItems.SOLAR_COLLECTOR);
         } else if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(ModItems.CLOTH_UMBRELLA);
             event.accept(ModItems.REFLECTIVE_UMBRELLA);
@@ -77,6 +79,8 @@ public final class ModBusEvents {
             event.accept(ModItems.SUN_COORDINATES);
             event.accept(ModItems.REFERENCE_WEIGHT);
             event.accept(ModItems.EARTH_COORDINATES);
+            event.accept(ModItems.SOLAR_CELL);
+            event.accept(SolarCellItem.full(ModItems.SOLAR_CELL.get()));
         }
     }
 }

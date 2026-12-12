@@ -22,6 +22,7 @@ import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
 import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
 import com.neighborsbear.solarapocalypseplus.world.item.MeteorCompassItem;
 import com.neighborsbear.solarapocalypseplus.world.block.entity.GravityMeterBlockEntity;
+import com.neighborsbear.solarapocalypseplus.world.block.entity.SolarCollectorBlockEntity;
 import com.neighborsbear.solarapocalypseplus.world.block.entity.SunObserverBlockEntity;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import com.neighborsbear.solarapocalypseplus.world.RelayFlames;
@@ -302,6 +303,9 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue gravityMaxY;
         public final ForgeConfigSpec.IntValue gravityMeasureTime;
         public final ForgeConfigSpec.IntValue gravityCheckInterval;
+        public final ForgeConfigSpec.IntValue collectorChargeTime;
+        public final ForgeConfigSpec.DoubleValue[] collectorChargeRate = new ForgeConfigSpec.DoubleValue[Stage.values().length];
+        public final ForgeConfigSpec.IntValue collectorCheckInterval;
 
         public final BlockConfig blocks;
 
@@ -640,6 +644,26 @@ public final class SapConfig {
                     .comment("Ticks between checks.")
                     .defineInRange("gravityCheckInterval", 20, 1, 1200);
             builder.pop();
+            builder.comment("Solar collector: charges one solar cell under the sky during the day (the sun observer's",
+                    "trackStart to trackEnd). Daylight time times the stage's chargeRate is added; chargeTime fills the cell.",
+                    "Day time skipped by sleeping or /time counts. While the sun is hidden (or it rains, if the sun observer's",
+                    "rainObscures is on) it only stops charging; the charge stays in the cell.");
+            builder.push("solarCollector");
+            collectorChargeTime = builder
+                    .comment("Daylight ticks to fill a cell at chargeRate 1 (12000 = one day).")
+                    .defineInRange("chargeTime", 12000, 1, 2400000);
+            collectorCheckInterval = builder
+                    .comment("Ticks between checks.")
+                    .defineInRange("collectorCheckInterval", 20, 1, 1200);
+            builder.comment("Charge speed by stage. Default: stage 4 = 1 (one day fills a cell); later stages are faster.");
+            builder.push("chargeRate");
+            double[] defaultRate = {0.333, 0.333, 0.5, 0.667, 1.0, 1.333, 1.667};
+            for (Stage stage : Stage.values()) {
+                int i = stage.ordinal();
+                collectorChargeRate[i] = builder.defineInRange(stage.id(), defaultRate[i], 0.0, 100.0);
+            }
+            builder.pop();
+            builder.pop();
             builder.pop();
 
             blocks = new BlockConfig(builder);
@@ -822,6 +846,12 @@ public final class SapConfig {
         }
         SunObserverBlockEntity.configure(trackStart, trackEnd, SERVER.observerCheckInterval.get(),
                 SERVER.observerRainObscures.get());
+        double[] chargeRates = new double[Stage.values().length];
+        for (int i = 0; i < chargeRates.length; i++) {
+            chargeRates[i] = SERVER.collectorChargeRate[i].get();
+        }
+        SolarCollectorBlockEntity.configure(SERVER.collectorChargeTime.get(), chargeRates,
+                SERVER.collectorCheckInterval.get());
         GravityMeterBlockEntity.configure(SERVER.gravityMaxY.get(), SERVER.gravityMeasureTime.get(),
                 SERVER.gravityCheckInterval.get());
 

@@ -38,17 +38,28 @@ public class SunObserverBlockEntity extends CoordinateDeviceBlockEntity {
         rainObscures = rain;
     }
 
+    /** 해 뜨는 시각 (태양 집열기도 쓴다). */
+    static int trackStart() {
+        return trackStart;
+    }
+
+    /** 비가 태양을 가리는지 (태양 집열기도 쓴다). */
+    static boolean rainObscures() {
+        return rainObscures;
+    }
+
     private static long dayLength() {
         return trackEnd - trackStart;
     }
 
-    private static boolean isDay(long time) {
+    /** 낮인지 (태양 집열기도 쓴다). */
+    static boolean isDay(long time) {
         long tod = Math.floorMod(time, DAY);
         return tod >= trackStart && tod < trackEnd;
     }
 
-    /** 시각 0부터 time까지 낮에 든 틱 수. 두 시각의 차가 그 사이의 낮 시간이다. */
-    private static long daylightUntil(long time) {
+    /** 시각 0부터 time까지 낮에 든 틱 수. 두 시각의 차가 그 사이의 낮 시간이다 (태양 집열기도 쓴다). */
+    static long daylightUntil(long time) {
         long tod = Math.floorMod(time, DAY);
         return Math.floorDiv(time, DAY) * dayLength() + Math.max(0, Math.min(tod, trackEnd) - trackStart);
     }

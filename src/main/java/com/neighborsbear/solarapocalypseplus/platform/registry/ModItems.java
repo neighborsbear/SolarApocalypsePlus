@@ -4,6 +4,7 @@ import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
 import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
 import com.neighborsbear.solarapocalypseplus.world.item.MeteorCompassItem;
+import com.neighborsbear.solarapocalypseplus.world.item.SolarCellItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.common.ForgeSpawnEggItem;
@@ -90,6 +91,12 @@ public final class ModItems {
     public static final RegistryObject<Item> REFERENCE_WEIGHT = fireproof("reference_weight");
     /** 지구 좌표: 중력 측정기가 만든다. 항성 안정화 장치에 쓴다. */
     public static final RegistryObject<Item> EARTH_COORDINATES = fireproof("earth_coordinates");
+
+    // ── 태양 에너지 (22-4). 모두 타지 않는다. ──
+    public static final RegistryObject<Item> SOLAR_COLLECTOR = fireproofBlock("solar_collector", ModBlocks.SOLAR_COLLECTOR);
+    /** 태양 전지: 태양 집열기에서 충전해 항성 안정화 장치에 넣는다. 충전량은 NBT. */
+    public static final RegistryObject<Item> SOLAR_CELL = ITEMS.register("solar_cell",
+            () -> new SolarCellItem(new Item.Properties().stacksTo(1).fireResistant()));
 
     /** 메테오 나침반: 가장 가까운 메테오의 이리듐 광석을 가리킨다. */
     public static final RegistryObject<Item> METEOR_COMPASS = ITEMS.register("meteor_compass",
