@@ -3,6 +3,7 @@
   "values": [
     "solarapocalypseplus:relay_flame",
     "solarapocalypseplus:heat_glass",
-    "solarapocalypseplus:heat_glass_pane"
+    "solarapocalypseplus:heat_glass_pane",
+    "solarapocalypseplus:sun_observer"
   ]
 }

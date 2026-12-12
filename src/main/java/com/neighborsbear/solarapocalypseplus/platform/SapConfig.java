@@ -21,6 +21,7 @@ import com.neighborsbear.solarapocalypseplus.world.blocks.WaterEvaporation;
 import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
 import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
 import com.neighborsbear.solarapocalypseplus.world.item.MeteorCompassItem;
+import com.neighborsbear.solarapocalypseplus.world.block.entity.SunObserverBlockEntity;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import com.neighborsbear.solarapocalypseplus.world.RelayFlames;
 import net.minecraftforge.common.ForgeConfigSpec;
@@ -293,6 +294,10 @@ public final class SapConfig {
         public final ForgeConfigSpec.DoubleValue wetHoodSun;
         public final ForgeConfigSpec.DoubleValue wetHoodAmbient;
         public final ForgeConfigSpec.IntValue wetHoodSeconds;
+        public final ForgeConfigSpec.IntValue observerTrackStart;
+        public final ForgeConfigSpec.IntValue observerTrackEnd;
+        public final ForgeConfigSpec.IntValue observerCheckInterval;
+        public final ForgeConfigSpec.BooleanValue observerRainObscures;
 
         public final BlockConfig blocks;
 
@@ -595,6 +600,29 @@ public final class SapConfig {
             builder.pop();
             builder.pop();
 
+            builder.comment("Ending devices.");
+            builder.push("ending");
+            builder.comment("Sun observer: with a blank coordinate crystal and a photosensitive plate inside, it tracks the sun",
+                    "during the day and adds up the time; at night it only pauses. When one full day (trackEnd - trackStart)",
+                    "is tracked it makes sun coordinates. If the sun is hidden in the day, the tracked time goes back to 0.",
+                    "Measured once per device: after that, new materials give coordinates at once.",
+                    "Times are world day time (0 = sunrise, 6000 = noon, 12000 = sunset); skipped day time (sleeping, /time) counts.");
+            builder.push("sunObserver");
+            observerTrackStart = builder
+                    .comment("Day time when the day (tracking) starts. Must be less than trackEnd.")
+                    .defineInRange("trackStart", 0, 0, 23999);
+            observerTrackEnd = builder
+                    .comment("Day time when the day (tracking) ends.")
+                    .defineInRange("trackEnd", 12000, 1, 24000);
+            observerCheckInterval = builder
+                    .comment("Ticks between checks that the sun is visible.")
+                    .defineInRange("observerCheckInterval", 20, 1, 1200);
+            observerRainObscures = builder
+                    .comment("Rain counts as hiding the sun.")
+                    .define("rainObscures", true);
+            builder.pop();
+            builder.pop();
+
             blocks = new BlockConfig(builder);
         }
 
@@ -765,6 +793,16 @@ public final class SapConfig {
         CanteenItem.configure(SERVER.canteenCapacity.get());
         HeatGear.configureHood(SERVER.wetHoodSun.get(), SERVER.wetHoodAmbient.get());
         HoodItem.configure(SERVER.wetHoodSeconds.get());
+        int trackStart = SERVER.observerTrackStart.get();
+        int trackEnd = SERVER.observerTrackEnd.get();
+        if (trackStart >= trackEnd) {
+            SolarApocalypsePlus.LOGGER.warn("Sun observer trackStart ({}) must be less than trackEnd ({}). Using 0 and 12000.",
+                    trackStart, trackEnd);
+            trackStart = 0;
+            trackEnd = 12000;
+        }
+        SunObserverBlockEntity.configure(trackStart, trackEnd, SERVER.observerCheckInterval.get(),
+                SERVER.observerRainObscures.get());
 
         SERVER.blocks.apply();
 

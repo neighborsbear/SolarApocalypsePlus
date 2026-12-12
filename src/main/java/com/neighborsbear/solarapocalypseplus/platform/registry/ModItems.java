@@ -75,6 +75,15 @@ public final class ModItems {
     /** 제어 회로: 장치의 전자 부품. */
     public static final RegistryObject<Item> CONTROL_CIRCUIT = fireproof("control_circuit");
 
+    // ── 태양 관측기 (22-2). 모두 타지 않는다. ──
+    public static final RegistryObject<Item> SUN_OBSERVER = fireproofBlock("sun_observer", ModBlocks.SUN_OBSERVER);
+    /** 빈 좌표 결정: 태양 관측기·중력 측정기에 넣는 공통 재료. */
+    public static final RegistryObject<Item> BLANK_COORDINATE_CRYSTAL = fireproof("blank_coordinate_crystal");
+    /** 감광판: 태양 관측기에 넣는 재료. */
+    public static final RegistryObject<Item> PHOTOSENSITIVE_PLATE = fireproof("photosensitive_plate");
+    /** 태양 좌표: 태양 관측기가 만든다. 항성 안정화 장치에 쓴다. */
+    public static final RegistryObject<Item> SUN_COORDINATES = fireproof("sun_coordinates");
+
     /** 메테오 나침반: 가장 가까운 메테오의 이리듐 광석을 가리킨다. */
     public static final RegistryObject<Item> METEOR_COMPASS = ITEMS.register("meteor_compass",
             () -> new MeteorCompassItem(new Item.Properties().stacksTo(1)));

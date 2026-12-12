@@ -11,6 +11,7 @@ import com.neighborsbear.solarapocalypseplus.world.block.QuicklimeBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.RelayFlameBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.TerracottaPowderBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.SteamBlock;
+import com.neighborsbear.solarapocalypseplus.world.block.SunObserverBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.WitheredLeavesBlock;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -105,6 +106,9 @@ public final class ModBlocks {
             "heat_resistant_high_strength_metal",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
                     .strength(10.0f, 1200.0f).requiresCorrectToolForDrops().pushReaction(PushReaction.BLOCK)));
+
+    /** 태양 관측기 (22-2): 해 뜰 때부터 질 때까지 태양을 추적해 태양 좌표를 만든다. 타거나 녹지 않는다. */
+    public static final RegistryObject<Block> SUN_OBSERVER = BLOCKS.register("sun_observer", SunObserverBlock::new);
 
     private static RegistryObject<Block> cobbled(String name) {
         return BLOCKS.register(name, () -> new Block(BlockBehaviour.Properties.copy(Blocks.COBBLESTONE)));

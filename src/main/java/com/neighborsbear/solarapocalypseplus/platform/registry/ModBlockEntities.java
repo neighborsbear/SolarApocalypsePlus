@@ -1,0 +1,22 @@
+package com.neighborsbear.solarapocalypseplus.platform.registry;
+
+import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
+import com.neighborsbear.solarapocalypseplus.world.block.entity.SunObserverBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public final class ModBlockEntities {
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, SolarApocalypsePlus.MODID);
+
+    /** 태양 관측기: 재료·결과물과 측정 상태를 가진다. */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<SunObserverBlockEntity>> SUN_OBSERVER =
+            BLOCK_ENTITIES.register("sun_observer", () -> BlockEntityType.Builder
+                    .of(SunObserverBlockEntity::new, ModBlocks.SUN_OBSERVER.get()).build(null));
+
+    private ModBlockEntities() {
+    }
+}

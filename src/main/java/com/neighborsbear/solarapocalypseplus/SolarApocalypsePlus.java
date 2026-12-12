@@ -5,6 +5,7 @@ import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
 import com.neighborsbear.solarapocalypseplus.platform.client.config.ConfigScreens;
 import com.neighborsbear.solarapocalypseplus.platform.network.SapNetwork;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModBlocks;
+import com.neighborsbear.solarapocalypseplus.platform.registry.ModBlockEntities;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModEffects;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModEntities;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModFeatures;
@@ -35,6 +36,7 @@ public class SolarApocalypsePlus {
 
         ModBlocks.BLOCKS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
+        ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         ModTabs.TABS.register(modEventBus);
         ModEffects.EFFECTS.register(modEventBus);
         ModEntities.ENTITIES.register(modEventBus);
