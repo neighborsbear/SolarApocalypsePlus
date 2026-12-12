@@ -3,7 +3,6 @@ package com.neighborsbear.solarapocalypseplus.world.menu;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModMenus;
 import com.neighborsbear.solarapocalypseplus.world.ModTags;
-import com.neighborsbear.solarapocalypseplus.world.item.SolarCellItem;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -18,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.function.Predicate;
 
 /**
- * 항성 안정화 장치 GUI (22-5). 칸: 0 태양 좌표, 1 지구 좌표, 2~ 가득 찬 태양 전지(cellCount칸, 최대 9).
+ * 항성 안정화 장치 GUI (22-5). 칸: 0 태양 좌표, 1 지구 좌표, 2~ 태양 전지(cellCount칸, 최대 9, 덜 찬 것도 됨).
  * 진행 값은 ContainerData로 보낸다: 0 충전 천분율, 1 상태(STATE_*), 2 남은 분.
  */
 public class StellarStabilizerMenu extends AbstractContainerMenu {
@@ -29,6 +28,8 @@ public class StellarStabilizerMenu extends AbstractContainerMenu {
     public static final int STATE_BLOCKED = 2;
     public static final int STATE_CHARGING = 3;
     public static final int STATE_RESTORED = 4;
+    /** 전지 에너지가 없어 진행도가 줄고 있다 (22-7). */
+    public static final int STATE_NO_ENERGY = 5;
 
     /** 화면 크기와 칸 위치 (Screen도 같은 값을 쓴다). */
     public static final int WIDTH = 176;
@@ -61,7 +62,7 @@ public class StellarStabilizerMenu extends AbstractContainerMenu {
         addSlot(new FilteredSlot(container, 1, EARTH_X, COORD_Y, stack -> stack.is(ModItems.EARTH_COORDINATES.get())));
         for (int i = 0; i < this.cellCount; i++) {
             addSlot(new FilteredSlot(container, 2 + i, cellX(i, this.cellCount), CELL_Y,
-                    stack -> stack.is(ModItems.SOLAR_CELL.get()) && SolarCellItem.isFull(stack)));
+                    stack -> stack.is(ModItems.SOLAR_CELL.get())));
         }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {

@@ -4,6 +4,9 @@ import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
@@ -36,6 +39,8 @@ public final class SapNetwork {
                 SkyPacket::encode, SkyPacket::decode, SkyPacket::handle);
         CHANNEL.registerMessage(id++, HeatPacket.class,
                 HeatPacket::encode, HeatPacket::decode, HeatPacket::handle);
+        CHANNEL.registerMessage(id++, RestoreFlashPacket.class,
+                RestoreFlashPacket::encode, RestoreFlashPacket::decode, RestoreFlashPacket::handle);
     }
 
     /** 모두에게 마지막으로 보낸 하늘 상태. 서버가 멈추면 지운다. */
@@ -86,6 +91,16 @@ public final class SapNetwork {
         CompoundTag persisted = player.getPersistentData().getCompound(PERSISTED);
         persisted.putBoolean(FLASH_SEEN, true);
         player.getPersistentData().put(PERSISTED, persisted);
+    }
+
+    /** 항성 안정화 장치 복원 섬광 (22-7): 장치가 있는 차원과 오버월드의 모든 플레이어에게 보낸다. */
+    public static void sendRestoreFlash(ServerLevel deviceLevel) {
+        for (ServerPlayer player : deviceLevel.getServer().getPlayerList().getPlayers()) {
+            ResourceKey<Level> dimension = player.level().dimension();
+            if (dimension == deviceLevel.dimension() || dimension == Level.OVERWORLD) {
+                CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new RestoreFlashPacket());
+            }
+        }
     }
 
     public static boolean hasSeenFlash(ServerPlayer player) {

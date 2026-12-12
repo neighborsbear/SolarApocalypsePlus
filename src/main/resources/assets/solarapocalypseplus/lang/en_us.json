@@ -628,16 +628,20 @@
   "block.solarapocalypseplus.stellar_stabilizer.restored": "The sun is already stable",
   "solarapocalypseplus.jade.restored": "Restored",
   "solarapocalypseplus.config.key.stabilizer": "Stellar Stabilizer",
-  "solarapocalypseplus.config.key.stabilizer.tooltip": "With sun coordinates, Earth coordinates and full solar cells inside, it charges for the charge time (Overworld time, including time skipped by sleeping or /time) and then restores the sun (same as /sap restore). The apocalypse goes on while it charges. It works in every dimension except the excluded ones; while the beam path above is blocked (like a beacon, bedrock lets it through) it only stops charging.",
+  "solarapocalypseplus.config.key.stabilizer.tooltip": "With sun and Earth coordinates inside, it spends solar cell energy to charge for the charge time (Overworld time, including time skipped by sleeping or /time) and then restores the sun (same as /sap restore). The apocalypse goes on while it charges. Progress stays when cells or coordinates are swapped, but drains while no cell energy is left. It works in every dimension except the excluded ones; while the beam path above is blocked (like a beacon, bedrock lets it through) it neither charges nor drains.",
   "solarapocalypseplus.config.key.excludedDimensions": "Excluded Dimensions",
   "solarapocalypseplus.config.key.excludedDimensions.tooltip": "Dimensions where the stabilizer does not work.",
   "solarapocalypseplus.config.key.requiredCells": "Solar Cells Needed",
-  "solarapocalypseplus.config.key.requiredCells.tooltip": "Number of full solar cells (1-9, one row in the GUI).",
+  "solarapocalypseplus.config.key.requiredCells.tooltip": "Full solar cells of energy needed for a full charge, and the number of cell slots (1-9). Cells drain left to right; one partly charged cell still charges as much as it holds.",
   "solarapocalypseplus.config.key.stabilizerChargeTime": "Charge Time",
   "solarapocalypseplus.config.key.stabilizerChargeTime.tooltip": "Ticks of charging needed (72000 = three Minecraft days).",
   "solarapocalypseplus.config.key.stabilizerCheckInterval": "Charge Check Interval",
   "solarapocalypseplus.config.key.stabilizerCheckInterval.tooltip": "Ticks between checks.",
   "solarapocalypseplus.config.key.needsOpenSky": "Needs Clear Beam Path",
   "solarapocalypseplus.config.key.needsOpenSky.tooltip": "The beam path above must be clear to charge.",
-  "block.solarapocalypseplus.stellar_stabilizer.gui_blocked": "Blocked above: not working"
+  "block.solarapocalypseplus.stellar_stabilizer.gui_blocked": "Blocked above: not working",
+  "block.solarapocalypseplus.stellar_stabilizer.no_energy": "Out of cell energy: progress draining (%s%%)",
+  "block.solarapocalypseplus.stellar_stabilizer.gui_no_energy": "Out of cell energy: draining",
+  "solarapocalypseplus.config.key.decayPerDay": "Drain per Day",
+  "solarapocalypseplus.config.key.decayPerDay.tooltip": "Share of the full charge lost per Minecraft day while no cell energy is left (0.5 = 50%)."
 }

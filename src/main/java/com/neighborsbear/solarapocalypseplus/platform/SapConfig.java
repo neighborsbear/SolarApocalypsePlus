@@ -314,6 +314,7 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue stabilizerChargeTime;
         public final ForgeConfigSpec.IntValue stabilizerCheckInterval;
         public final ForgeConfigSpec.BooleanValue stabilizerNeedsOpenSky;
+        public final ForgeConfigSpec.DoubleValue stabilizerDecayPerDay;
 
         public final BlockConfig blocks;
 
@@ -672,18 +673,20 @@ public final class SapConfig {
             }
             builder.pop();
             builder.pop();
-            builder.comment("Stellar stabilizer: with sun coordinates, Earth coordinates and requiredCells full solar cells",
-                    "inside, it charges for chargeTime (Overworld day time, so sleeping or /time counts) and then restores",
-                    "the sun (same as /sap restore). The apocalypse goes on while it charges. It works in every dimension",
-                    "except excludedDimensions. While something blocks the beam above it (like a beacon; bedrock lets it",
-                    "through) it only stops charging.");
+            builder.comment("Stellar stabilizer: with sun and Earth coordinates inside, it spends solar cell energy to charge",
+                    "for chargeTime (Overworld day time, so sleeping or /time counts) and then restores the sun (same as",
+                    "/sap restore). The apocalypse goes on while it charges. Progress stays when cells or coordinates are",
+                    "swapped, but drains by decayPerDay while no cell energy is left. It works in every dimension except",
+                    "excludedDimensions. While something blocks the beam above it (like a beacon; bedrock lets it through)",
+                    "it neither charges nor drains.");
             builder.push("stabilizer");
             stabilizerExcludedDimensions = builder
                     .comment("Dimensions where it does not work.")
                     .defineListAllowEmpty(List.of("excludedDimensions"), () -> List.of("minecraft:overworld"),
                             o -> o instanceof String);
             stabilizerRequiredCells = builder
-                    .comment("Full solar cells needed (1-9, one row in the GUI).")
+                    .comment("Full solar cells of energy needed for a full charge, and the number of cell slots (1-9).",
+                            "Cells drain left to right; one partly charged cell still charges as much as it holds.")
                     .defineInRange("requiredCells", 4, 1, 9);
             stabilizerChargeTime = builder
                     .comment("Ticks of charging needed (72000 = three Minecraft days).")
@@ -694,6 +697,9 @@ public final class SapConfig {
             stabilizerNeedsOpenSky = builder
                     .comment("The beam path above must be clear to charge.")
                     .define("needsOpenSky", true);
+            stabilizerDecayPerDay = builder
+                    .comment("Share of the full charge lost per Minecraft day while no solar cell energy is left (0.5 = 50%).")
+                    .defineInRange("decayPerDay", 0.5, 0.0, 1.0);
             builder.pop();
             builder.pop();
 
@@ -883,7 +889,8 @@ public final class SapConfig {
         }
         StellarStabilizerBlockEntity.configure(new HashSet<>(SERVER.stabilizerExcludedDimensions.get()),
                 SERVER.stabilizerRequiredCells.get(), SERVER.stabilizerChargeTime.get(),
-                SERVER.stabilizerCheckInterval.get(), SERVER.stabilizerNeedsOpenSky.get());
+                SERVER.stabilizerCheckInterval.get(), SERVER.stabilizerNeedsOpenSky.get(),
+                SERVER.stabilizerDecayPerDay.get());
         SolarCollectorBlockEntity.configure(SERVER.collectorChargeTime.get(), chargeRates,
                 SERVER.collectorCheckInterval.get());
         GravityMeterBlockEntity.configure(SERVER.gravityMaxY.get(), SERVER.gravityMeasureTime.get(),

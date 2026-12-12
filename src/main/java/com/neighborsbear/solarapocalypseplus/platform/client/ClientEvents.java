@@ -1,6 +1,7 @@
 package com.neighborsbear.solarapocalypseplus.platform.client;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
+import com.neighborsbear.solarapocalypseplus.platform.registry.ModBlockEntities;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModEntities;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModMenus;
@@ -50,6 +51,8 @@ public final class ClientEvents {
 
         @SubscribeEvent
         public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+            // 항성 안정화 장치 레이저 빔 (22-6)
+            event.registerBlockEntityRenderer(ModBlockEntities.STELLAR_STABILIZER.get(), StellarStabilizerRenderer::new);
             event.registerEntityRenderer(ModEntities.CHARRED.get(), CharredRenderer::new);
             event.registerEntityRenderer(ModEntities.FALLING_METEOR.get(), FallingMeteorRenderer::new);
         }

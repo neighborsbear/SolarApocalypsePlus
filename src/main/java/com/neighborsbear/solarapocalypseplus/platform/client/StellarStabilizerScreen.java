@@ -94,13 +94,15 @@ public class StellarStabilizerScreen extends AbstractContainerScreen<StellarStab
             case StellarStabilizerMenu.STATE_RESTORED -> Component.translatable(KEY + "restored");
             case StellarStabilizerMenu.STATE_WRONG_DIMENSION -> Component.translatable(KEY + "wrong_dimension");
             case StellarStabilizerMenu.STATE_BLOCKED -> Component.translatable(KEY + "gui_blocked");
+            case StellarStabilizerMenu.STATE_NO_ENERGY -> Component.translatable(KEY + "gui_no_energy");
             default -> null;
         };
     }
 
     private int statusColor() {
         return switch (menu.state()) {
-            case StellarStabilizerMenu.STATE_WRONG_DIMENSION, StellarStabilizerMenu.STATE_BLOCKED -> 0xA02020;
+            case StellarStabilizerMenu.STATE_WRONG_DIMENSION, StellarStabilizerMenu.STATE_BLOCKED,
+                 StellarStabilizerMenu.STATE_NO_ENERGY -> 0xA02020;
             case StellarStabilizerMenu.STATE_RESTORED -> 0x2050B0;
             default -> 0x404040;
         };
