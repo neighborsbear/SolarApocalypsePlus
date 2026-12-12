@@ -11,6 +11,7 @@ import com.neighborsbear.solarapocalypseplus.world.block.ObsidianMagmaBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.QuicklimeBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.RelayFlameBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.SolarCollectorBlock;
+import com.neighborsbear.solarapocalypseplus.world.block.StellarStabilizerBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.TerracottaPowderBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.SteamBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.SunObserverBlock;
@@ -116,6 +117,9 @@ public final class ModBlocks {
     /** 태양 집열기 (22-4): 낮 동안 태양 전지를 충전한다. 타거나 녹지 않는다. */
     public static final RegistryObject<Block> SOLAR_COLLECTOR = BLOCKS.register("solar_collector",
             SolarCollectorBlock::new);
+    /** 항성 안정화 장치 (22-5): 오버월드 밖에서 충전을 마치면 복원 상태가 된다. 타거나 녹지 않는다. */
+    public static final RegistryObject<Block> STELLAR_STABILIZER = BLOCKS.register("stellar_stabilizer",
+            StellarStabilizerBlock::new);
 
     private static RegistryObject<Block> cobbled(String name) {
         return BLOCKS.register(name, () -> new Block(BlockBehaviour.Properties.copy(Blocks.COBBLESTONE)));

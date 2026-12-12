@@ -23,6 +23,7 @@ import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
 import com.neighborsbear.solarapocalypseplus.world.item.MeteorCompassItem;
 import com.neighborsbear.solarapocalypseplus.world.block.entity.GravityMeterBlockEntity;
 import com.neighborsbear.solarapocalypseplus.world.block.entity.SolarCollectorBlockEntity;
+import com.neighborsbear.solarapocalypseplus.world.block.entity.StellarStabilizerBlockEntity;
 import com.neighborsbear.solarapocalypseplus.world.block.entity.SunObserverBlockEntity;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import com.neighborsbear.solarapocalypseplus.world.RelayFlames;
@@ -31,6 +32,8 @@ import net.minecraftforge.fml.event.config.ModConfigEvent;
 import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
 
 /**
  * config 파일 정의.
@@ -306,6 +309,11 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue collectorChargeTime;
         public final ForgeConfigSpec.DoubleValue[] collectorChargeRate = new ForgeConfigSpec.DoubleValue[Stage.values().length];
         public final ForgeConfigSpec.IntValue collectorCheckInterval;
+        public final ForgeConfigSpec.ConfigValue<List<? extends String>> stabilizerExcludedDimensions;
+        public final ForgeConfigSpec.IntValue stabilizerRequiredCells;
+        public final ForgeConfigSpec.IntValue stabilizerChargeTime;
+        public final ForgeConfigSpec.IntValue stabilizerCheckInterval;
+        public final ForgeConfigSpec.BooleanValue stabilizerNeedsOpenSky;
 
         public final BlockConfig blocks;
 
@@ -664,6 +672,29 @@ public final class SapConfig {
             }
             builder.pop();
             builder.pop();
+            builder.comment("Stellar stabilizer: with sun coordinates, Earth coordinates and requiredCells full solar cells",
+                    "inside, it charges for chargeTime (Overworld day time, so sleeping or /time counts) and then restores",
+                    "the sun (same as /sap restore). The apocalypse goes on while it charges. It works in every dimension",
+                    "except excludedDimensions. While something blocks the beam above it (like a beacon; bedrock lets it",
+                    "through) it only stops charging.");
+            builder.push("stabilizer");
+            stabilizerExcludedDimensions = builder
+                    .comment("Dimensions where it does not work.")
+                    .defineListAllowEmpty(List.of("excludedDimensions"), () -> List.of("minecraft:overworld"),
+                            o -> o instanceof String);
+            stabilizerRequiredCells = builder
+                    .comment("Full solar cells needed (1-9, one row in the GUI).")
+                    .defineInRange("requiredCells", 4, 1, 9);
+            stabilizerChargeTime = builder
+                    .comment("Ticks of charging needed (72000 = three Minecraft days).")
+                    .defineInRange("stabilizerChargeTime", 72000, 1, 2400000);
+            stabilizerCheckInterval = builder
+                    .comment("Ticks between checks.")
+                    .defineInRange("stabilizerCheckInterval", 20, 1, 1200);
+            stabilizerNeedsOpenSky = builder
+                    .comment("The beam path above must be clear to charge.")
+                    .define("needsOpenSky", true);
+            builder.pop();
             builder.pop();
 
             blocks = new BlockConfig(builder);
@@ -850,6 +881,9 @@ public final class SapConfig {
         for (int i = 0; i < chargeRates.length; i++) {
             chargeRates[i] = SERVER.collectorChargeRate[i].get();
         }
+        StellarStabilizerBlockEntity.configure(new HashSet<>(SERVER.stabilizerExcludedDimensions.get()),
+                SERVER.stabilizerRequiredCells.get(), SERVER.stabilizerChargeTime.get(),
+                SERVER.stabilizerCheckInterval.get(), SERVER.stabilizerNeedsOpenSky.get());
         SolarCollectorBlockEntity.configure(SERVER.collectorChargeTime.get(), chargeRates,
                 SERVER.collectorCheckInterval.get());
         GravityMeterBlockEntity.configure(SERVER.gravityMaxY.get(), SERVER.gravityMeasureTime.get(),

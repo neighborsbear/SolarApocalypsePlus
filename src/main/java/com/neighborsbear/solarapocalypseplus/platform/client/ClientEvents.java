@@ -3,7 +3,9 @@ package com.neighborsbear.solarapocalypseplus.platform.client;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModEntities;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
+import com.neighborsbear.solarapocalypseplus.platform.registry.ModMenus;
 import com.neighborsbear.solarapocalypseplus.world.item.MeteorCompassItem;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.item.CompassItemPropertyFunction;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
@@ -31,8 +33,12 @@ public final class ClientEvents {
         /** 메테오 나침반 바늘: 바닐라 나침반과 같은 "angle" 속성 (모델이 32방향 그림을 고른다) */
         @SubscribeEvent
         public static void onClientSetup(FMLClientSetupEvent event) {
-            event.enqueueWork(() -> ItemProperties.register(ModItems.METEOR_COMPASS.get(), new ResourceLocation("angle"),
-                    new CompassItemPropertyFunction((level, stack, entity) -> MeteorCompassItem.target(stack))));
+            event.enqueueWork(() -> {
+                ItemProperties.register(ModItems.METEOR_COMPASS.get(), new ResourceLocation("angle"),
+                        new CompassItemPropertyFunction((level, stack, entity) -> MeteorCompassItem.target(stack)));
+                // 항성 안정화 장치 GUI
+                MenuScreens.register(ModMenus.STELLAR_STABILIZER.get(), StellarStabilizerScreen::new);
+            });
         }
 
         @SubscribeEvent

@@ -59,6 +59,7 @@ public final class ModBusEvents {
             event.accept(ModItems.SUN_OBSERVER);
             event.accept(ModItems.GRAVITY_METER);
             event.accept(ModItems.SOLAR_COLLECTOR);
+            event.accept(ModItems.STELLAR_STABILIZER);
         } else if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(ModItems.CLOTH_UMBRELLA);
             event.accept(ModItems.REFLECTIVE_UMBRELLA);

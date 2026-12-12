@@ -9,6 +9,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.structure.Structure;
 
 public final class ModTags {
+    /** 항성 안정화 장치의 태양 좌표 칸에 들어가는 아이템 (기본: 태양 좌표, 이스터에그로 네더의 별). */
+    public static final TagKey<Item> STABILIZER_SUN_COORDINATES = item("stabilizer/sun_coordinates");
     public static final TagKey<Item> DRINKS_SMALL = item("drinks/small");
     public static final TagKey<Item> DRINKS_MEDIUM = item("drinks/medium");
     public static final TagKey<Item> DRINKS_LARGE = item("drinks/large");

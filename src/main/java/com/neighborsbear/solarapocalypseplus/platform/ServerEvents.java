@@ -47,10 +47,13 @@ public final class ServerEvents {
         SapNetwork.syncHeat(server);
         MeteorFall.tick(server);
 
+        // 섬광은 오버월드에서만 보인다. 다른 차원에 있던 플레이어는 나중에 오버월드에 들어올 때 한 번 본다.
         if (Apocalypse.shouldFlash(server)) {
             ApocalypseData.get(server).setFlashShown(true);
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                SapNetwork.sendFlash(player);
+                if (player.level().dimension() == Level.OVERWORLD) {
+                    SapNetwork.sendFlash(player);
+                }
             }
         }
     }
@@ -76,7 +79,7 @@ public final class ServerEvents {
         }
     }
 
-    /** 하늘 상태를 보내고, 섬광 이후 처음 접속한 플레이어에게는 섬광을 한 번 보여 준다. */
+    /** 하늘 상태를 보내고, 섬광 이후 오버월드에서 처음 접속한 플레이어에게는 섬광을 한 번 보여 준다. */
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
@@ -84,6 +87,22 @@ public final class ServerEvents {
         }
         SapNetwork.sendSky(player);
         SapNetwork.forgetHeat(player);
+        showMissedFlash(player);
+    }
+
+    /** 다른 차원에서 오버월드로 들어오면, 섬광을 아직 못 본 플레이어에게 한 번 보여 준다. */
+    @SubscribeEvent
+    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            showMissedFlash(player);
+        }
+    }
+
+    /** 섬광이 이미 지났고 복원 전이며 이 플레이어가 오버월드에 있는데 아직 못 봤으면 보여 준다. */
+    private static void showMissedFlash(ServerPlayer player) {
+        if (player.level().dimension() != Level.OVERWORLD) {
+            return;
+        }
         ApocalypseData data = ApocalypseData.get(player.server);
         if (data.isFlashShown() && !data.isRestored() && !SapNetwork.hasSeenFlash(player)) {
             SapNetwork.sendFlash(player);

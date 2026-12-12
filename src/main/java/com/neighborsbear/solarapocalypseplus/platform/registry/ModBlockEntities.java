@@ -3,6 +3,7 @@ package com.neighborsbear.solarapocalypseplus.platform.registry;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.world.block.entity.GravityMeterBlockEntity;
 import com.neighborsbear.solarapocalypseplus.world.block.entity.SolarCollectorBlockEntity;
+import com.neighborsbear.solarapocalypseplus.world.block.entity.StellarStabilizerBlockEntity;
 import com.neighborsbear.solarapocalypseplus.world.block.entity.SunObserverBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.registries.DeferredRegister;
@@ -30,6 +31,12 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<SolarCollectorBlockEntity>> SOLAR_COLLECTOR =
             BLOCK_ENTITIES.register("solar_collector", () -> BlockEntityType.Builder
                     .of(SolarCollectorBlockEntity::new, ModBlocks.SOLAR_COLLECTOR.get()).build(null));
+
+    /** 항성 안정화 장치: 두 좌표·태양 전지와 충전 상태를 가진다. */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<StellarStabilizerBlockEntity>> STELLAR_STABILIZER =
+            BLOCK_ENTITIES.register("stellar_stabilizer", () -> BlockEntityType.Builder
+                    .of(StellarStabilizerBlockEntity::new, ModBlocks.STELLAR_STABILIZER.get()).build(null));
 
     private ModBlockEntities() {
     }

@@ -7,6 +7,8 @@ import com.neighborsbear.solarapocalypseplus.world.item.MeteorCompassItem;
 import com.neighborsbear.solarapocalypseplus.world.item.SolarCellItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SimpleFoiledItem;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -82,18 +84,21 @@ public final class ModItems {
     public static final RegistryObject<Item> BLANK_COORDINATE_CRYSTAL = fireproof("blank_coordinate_crystal");
     /** 감광판: 태양 관측기에 넣는 재료. */
     public static final RegistryObject<Item> PHOTOSENSITIVE_PLATE = fireproof("photosensitive_plate");
-    /** 태양 좌표: 태양 관측기가 만든다. 항성 안정화 장치에 쓴다. */
-    public static final RegistryObject<Item> SUN_COORDINATES = fireproof("sun_coordinates");
+    /** 태양 좌표: 태양 관측기가 만든다. 항성 안정화 장치에 쓴다. 네더의 별처럼 등급(노랑)과 반짝임. */
+    public static final RegistryObject<Item> SUN_COORDINATES = coordinates("sun_coordinates");
 
     // ── 중력 측정기 (22-3). 모두 타지 않는다. ──
     public static final RegistryObject<Item> GRAVITY_METER = fireproofBlock("gravity_meter", ModBlocks.GRAVITY_METER);
     /** 기준 추: 중력 측정기에 넣는 재료. */
     public static final RegistryObject<Item> REFERENCE_WEIGHT = fireproof("reference_weight");
-    /** 지구 좌표: 중력 측정기가 만든다. 항성 안정화 장치에 쓴다. */
-    public static final RegistryObject<Item> EARTH_COORDINATES = fireproof("earth_coordinates");
+    /** 지구 좌표: 중력 측정기가 만든다. 항성 안정화 장치에 쓴다. 네더의 별처럼 등급(노랑)과 반짝임. */
+    public static final RegistryObject<Item> EARTH_COORDINATES = coordinates("earth_coordinates");
 
     // ── 태양 에너지 (22-4). 모두 타지 않는다. ──
     public static final RegistryObject<Item> SOLAR_COLLECTOR = fireproofBlock("solar_collector", ModBlocks.SOLAR_COLLECTOR);
+    /** 항성 안정화 장치 (22-5). */
+    public static final RegistryObject<Item> STELLAR_STABILIZER = fireproofBlock("stellar_stabilizer",
+            ModBlocks.STELLAR_STABILIZER);
     /** 태양 전지: 태양 집열기에서 충전해 항성 안정화 장치에 넣는다. 충전량은 NBT. */
     public static final RegistryObject<Item> SOLAR_CELL = ITEMS.register("solar_cell",
             () -> new SolarCellItem(new Item.Properties().stacksTo(1).fireResistant()));
@@ -130,6 +135,11 @@ public final class ModItems {
     private static RegistryObject<Item> fireproofBlock(String name,
                                                        RegistryObject<net.minecraft.world.level.block.Block> block) {
         return ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties().fireResistant()));
+    }
+
+    /** 좌표 아이템: 네더의 별과 같이 UNCOMMON 등급, 늘 반짝이고, 타지 않는다. */
+    private static RegistryObject<Item> coordinates(String name) {
+        return ITEMS.register(name, () -> new SimpleFoiledItem(new Item.Properties().fireResistant().rarity(Rarity.UNCOMMON)));
     }
 
     private static RegistryObject<Item> fireproof(String name) {

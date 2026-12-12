@@ -5,6 +5,7 @@ import com.neighborsbear.solarapocalypseplus.world.block.EndingDeviceBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.entity.CoordinateDeviceBlockEntity;
 import com.neighborsbear.solarapocalypseplus.world.block.entity.EndingDevice;
 import com.neighborsbear.solarapocalypseplus.world.block.entity.SolarCollectorBlockEntity;
+import com.neighborsbear.solarapocalypseplus.world.block.entity.StellarStabilizerBlockEntity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -19,7 +20,7 @@ import snownee.jade.api.WailaPlugin;
 import snownee.jade.api.config.IPluginConfig;
 
 /**
- * Jade 연동 (선택). 엔딩 장치(관측기·측정기·집열기)를 바라보면 짧은 상태(진행 %, 측정됨, 가득 참 등)만 보여 준다.
+ * Jade 연동 (선택). 엔딩 장치(관측기·측정기·집열기·안정화 장치)를 바라보면 짧은 상태(진행 %, 측정됨, 가득 참 등)만 보여 준다.
  * 진행 값은 서버에만 있어 서버가 상태를 JSON으로 보내고, 클라이언트가 Jade 창에 붙인다.
  * Jade가 @WailaPlugin을 찾아 부를 때만 로드되므로 Jade가 없으면 이 클래스는 쓰이지 않는다.
  */
@@ -32,6 +33,7 @@ public class JadePlugin implements IWailaPlugin {
     public void register(IWailaCommonRegistration registration) {
         registration.registerBlockDataProvider(EndingDeviceProvider.INSTANCE, CoordinateDeviceBlockEntity.class);
         registration.registerBlockDataProvider(EndingDeviceProvider.INSTANCE, SolarCollectorBlockEntity.class);
+        registration.registerBlockDataProvider(EndingDeviceProvider.INSTANCE, StellarStabilizerBlockEntity.class);
     }
 
     @Override
