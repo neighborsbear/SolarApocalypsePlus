@@ -1,6 +1,7 @@
 package com.neighborsbear.solarapocalypseplus.platform.registry;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
+import com.neighborsbear.solarapocalypseplus.world.block.entity.GravityMeterBlockEntity;
 import com.neighborsbear.solarapocalypseplus.world.block.entity.SunObserverBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.registries.DeferredRegister;
@@ -16,6 +17,12 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<SunObserverBlockEntity>> SUN_OBSERVER =
             BLOCK_ENTITIES.register("sun_observer", () -> BlockEntityType.Builder
                     .of(SunObserverBlockEntity::new, ModBlocks.SUN_OBSERVER.get()).build(null));
+
+    /** 중력 측정기: 재료·결과물과 측정 상태를 가진다. */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<GravityMeterBlockEntity>> GRAVITY_METER =
+            BLOCK_ENTITIES.register("gravity_meter", () -> BlockEntityType.Builder
+                    .of(GravityMeterBlockEntity::new, ModBlocks.GRAVITY_METER.get()).build(null));
 
     private ModBlockEntities() {
     }

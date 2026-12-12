@@ -84,6 +84,13 @@ public final class ModItems {
     /** 태양 좌표: 태양 관측기가 만든다. 항성 안정화 장치에 쓴다. */
     public static final RegistryObject<Item> SUN_COORDINATES = fireproof("sun_coordinates");
 
+    // ── 중력 측정기 (22-3). 모두 타지 않는다. ──
+    public static final RegistryObject<Item> GRAVITY_METER = fireproofBlock("gravity_meter", ModBlocks.GRAVITY_METER);
+    /** 기준 추: 중력 측정기에 넣는 재료. */
+    public static final RegistryObject<Item> REFERENCE_WEIGHT = fireproof("reference_weight");
+    /** 지구 좌표: 중력 측정기가 만든다. 항성 안정화 장치에 쓴다. */
+    public static final RegistryObject<Item> EARTH_COORDINATES = fireproof("earth_coordinates");
+
     /** 메테오 나침반: 가장 가까운 메테오의 이리듐 광석을 가리킨다. */
     public static final RegistryObject<Item> METEOR_COMPASS = ITEMS.register("meteor_compass",
             () -> new MeteorCompassItem(new Item.Properties().stacksTo(1)));

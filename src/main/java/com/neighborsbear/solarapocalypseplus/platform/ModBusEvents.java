@@ -56,6 +56,7 @@ public final class ModBusEvents {
         } else if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(ModItems.RELAY_FLAME);
             event.accept(ModItems.SUN_OBSERVER);
+            event.accept(ModItems.GRAVITY_METER);
         } else if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(ModItems.CLOTH_UMBRELLA);
             event.accept(ModItems.REFLECTIVE_UMBRELLA);
@@ -74,6 +75,8 @@ public final class ModBusEvents {
             event.accept(ModItems.BLANK_COORDINATE_CRYSTAL);
             event.accept(ModItems.PHOTOSENSITIVE_PLATE);
             event.accept(ModItems.SUN_COORDINATES);
+            event.accept(ModItems.REFERENCE_WEIGHT);
+            event.accept(ModItems.EARTH_COORDINATES);
         }
     }
 }

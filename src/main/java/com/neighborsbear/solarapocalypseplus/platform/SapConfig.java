@@ -21,6 +21,7 @@ import com.neighborsbear.solarapocalypseplus.world.blocks.WaterEvaporation;
 import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
 import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
 import com.neighborsbear.solarapocalypseplus.world.item.MeteorCompassItem;
+import com.neighborsbear.solarapocalypseplus.world.block.entity.GravityMeterBlockEntity;
 import com.neighborsbear.solarapocalypseplus.world.block.entity.SunObserverBlockEntity;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import com.neighborsbear.solarapocalypseplus.world.RelayFlames;
@@ -298,6 +299,9 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue observerTrackEnd;
         public final ForgeConfigSpec.IntValue observerCheckInterval;
         public final ForgeConfigSpec.BooleanValue observerRainObscures;
+        public final ForgeConfigSpec.IntValue gravityMaxY;
+        public final ForgeConfigSpec.IntValue gravityMeasureTime;
+        public final ForgeConfigSpec.IntValue gravityCheckInterval;
 
         public final BlockConfig blocks;
 
@@ -621,6 +625,21 @@ public final class SapConfig {
                     .comment("Rain counts as hiding the sun.")
                     .define("rainObscures", true);
             builder.pop();
+            builder.comment("Gravity meter: in the Overworld at or below maxY, with a blank coordinate crystal and a reference",
+                    "weight inside, it adds up time (day and night) and makes Earth coordinates after measureTime.",
+                    "Nothing disturbs it. Measured once per device: after that, new materials give coordinates at once.",
+                    "Time is world day time, so time skipped by sleeping or /time counts.");
+            builder.push("gravityMeter");
+            gravityMaxY = builder
+                    .comment("Highest Y where the gravity meter works.")
+                    .defineInRange("maxY", -50, -2048, 2048);
+            gravityMeasureTime = builder
+                    .comment("Ticks of measuring needed (24000 = one Minecraft day).")
+                    .defineInRange("measureTime", 24000, 1, 2400000);
+            gravityCheckInterval = builder
+                    .comment("Ticks between checks.")
+                    .defineInRange("gravityCheckInterval", 20, 1, 1200);
+            builder.pop();
             builder.pop();
 
             blocks = new BlockConfig(builder);
@@ -803,6 +822,8 @@ public final class SapConfig {
         }
         SunObserverBlockEntity.configure(trackStart, trackEnd, SERVER.observerCheckInterval.get(),
                 SERVER.observerRainObscures.get());
+        GravityMeterBlockEntity.configure(SERVER.gravityMaxY.get(), SERVER.gravityMeasureTime.get(),
+                SERVER.gravityCheckInterval.get());
 
         SERVER.blocks.apply();
 

@@ -4,6 +4,7 @@ import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.core.DefaultChains;
 import com.neighborsbear.solarapocalypseplus.world.block.AshBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.CrushedDirtBlock;
+import com.neighborsbear.solarapocalypseplus.world.block.GravityMeterBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.HeatGlassBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.HeatGlassPaneBlock;
 import com.neighborsbear.solarapocalypseplus.world.block.ObsidianMagmaBlock;
@@ -109,6 +110,8 @@ public final class ModBlocks {
 
     /** 태양 관측기 (22-2): 해 뜰 때부터 질 때까지 태양을 추적해 태양 좌표를 만든다. 타거나 녹지 않는다. */
     public static final RegistryObject<Block> SUN_OBSERVER = BLOCKS.register("sun_observer", SunObserverBlock::new);
+    /** 중력 측정기 (22-3): 오버월드 최심층에서 지구 좌표를 만든다. 타거나 녹지 않는다. */
+    public static final RegistryObject<Block> GRAVITY_METER = BLOCKS.register("gravity_meter", GravityMeterBlock::new);
 
     private static RegistryObject<Block> cobbled(String name) {
         return BLOCKS.register(name, () -> new Block(BlockBehaviour.Properties.copy(Blocks.COBBLESTONE)));
