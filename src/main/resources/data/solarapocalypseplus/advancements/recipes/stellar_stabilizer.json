@@ -1,0 +1,85 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_gold_reflector": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "solarapocalypseplus:gold_reflector"
+            ]
+          }
+        ]
+      }
+    },
+    "has_optical_lens": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "solarapocalypseplus:optical_lens"
+            ]
+          }
+        ]
+      }
+    },
+    "has_ingots_iridium": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "tag": "forge:ingots/iridium"
+          }
+        ]
+      }
+    },
+    "has_control_circuit": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "solarapocalypseplus:control_circuit"
+            ]
+          }
+        ]
+      }
+    },
+    "has_heat_resistant_high_strength_metal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "solarapocalypseplus:heat_resistant_high_strength_metal"
+            ]
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "solarapocalypseplus:stellar_stabilizer"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_gold_reflector",
+      "has_optical_lens",
+      "has_ingots_iridium",
+      "has_control_circuit",
+      "has_heat_resistant_high_strength_metal",
+      "has_the_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "solarapocalypseplus:stellar_stabilizer"
+    ]
+  },
+  "sends_telemetry_event": false
+}

@@ -12,6 +12,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
@@ -69,7 +70,7 @@ public final class SapAdvancements {
         }
     }
 
-    /** 1초마다: "아직 살아 있다"(섬광 뒤 하루), "몰록"(종말 단계에 위험선 아래 오버월드). */
+    /** 1초마다: "아직 살아 있다"(섬광 뒤 하루), "젖은 머리", "몰록"(종말 단계에 위험선 아래 오버월드). 게임 모드 제한 없음. */
     public static void tick(MinecraftServer server) {
         long now = server.overworld().getDayTime();
         boolean restored = ApocalypseData.get(server).isRestored();
@@ -87,8 +88,10 @@ public final class SapAdvancements {
                 persisted.putLong(FLASH_TIME, now);
                 player.getPersistentData().put(PERSISTED, persisted);
             }
-            if (doomSurvive && player.isAlive() && !player.isSpectator() && !player.isCreative()
-                    && player.level().dimension() == Level.OVERWORLD
+            if (player.getItemBySlot(EquipmentSlot.HEAD).is(ModTags.WET_HOODS)) {
+                award(player, WET_HOOD);
+            }
+            if (doomSurvive && player.isAlive() && player.level().dimension() == Level.OVERWORLD
                     && player.getY() < doomLine.fireMinY()) {
                 award(player, MORLOCK);
             }

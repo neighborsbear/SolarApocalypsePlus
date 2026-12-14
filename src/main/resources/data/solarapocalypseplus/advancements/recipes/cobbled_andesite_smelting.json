@@ -1,0 +1,35 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_cobbled_andesite": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "solarapocalypseplus:cobbled_andesite"
+            ]
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "solarapocalypseplus:cobbled_andesite_smelting"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_cobbled_andesite",
+      "has_the_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "solarapocalypseplus:cobbled_andesite_smelting"
+    ]
+  },
+  "sends_telemetry_event": false
+}

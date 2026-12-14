@@ -1,0 +1,87 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_gold_reflector": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "solarapocalypseplus:gold_reflector"
+            ]
+          }
+        ]
+      }
+    },
+    "has_optical_lens": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "solarapocalypseplus:optical_lens"
+            ]
+          }
+        ]
+      }
+    },
+    "has_heat_resistant_ceramic": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "solarapocalypseplus:heat_resistant_ceramic"
+            ]
+          }
+        ]
+      }
+    },
+    "has_control_circuit": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "solarapocalypseplus:control_circuit"
+            ]
+          }
+        ]
+      }
+    },
+    "has_heat_resistant_high_strength_metal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "solarapocalypseplus:heat_resistant_high_strength_metal"
+            ]
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "solarapocalypseplus:solar_collector"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_gold_reflector",
+      "has_optical_lens",
+      "has_heat_resistant_ceramic",
+      "has_control_circuit",
+      "has_heat_resistant_high_strength_metal",
+      "has_the_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "solarapocalypseplus:solar_collector"
+    ]
+  },
+  "sends_telemetry_event": false
+}

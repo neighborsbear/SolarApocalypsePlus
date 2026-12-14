@@ -11,6 +11,7 @@
   "entity.solarapocalypseplus.falling_meteor": "떨어지는 메테오",
   "itemGroup.solarapocalypseplus": "Solar Apocalypse Plus",
   "item.solarapocalypseplus.tab_icon": "종말의 태양",
+  "item.solarapocalypseplus.blue_sun_icon": "푸른 태양",
   "item.solarapocalypseplus.charred_spawn_egg": "차드 생성 알",
   "block.solarapocalypseplus.crushed_dirt": "마른 흙",
   "block.solarapocalypseplus.ash": "재",
@@ -655,9 +656,9 @@
   "advancements.solarapocalypseplus.thirst_quenched.title": "갈증 해결",
   "advancements.solarapocalypseplus.thirst_quenched.description": "마실 것으로 더위를 식히세요",
   "advancements.solarapocalypseplus.cloth_umbrella.title": "휴대용 그늘",
-  "advancements.solarapocalypseplus.cloth_umbrella.description": "천 우산을 만드세요",
+  "advancements.solarapocalypseplus.cloth_umbrella.description": "천 우산을 얻으세요",
   "advancements.solarapocalypseplus.reflective_umbrella.title": "빛을 되돌려라",
-  "advancements.solarapocalypseplus.reflective_umbrella.description": "반사 우산을 만드세요",
+  "advancements.solarapocalypseplus.reflective_umbrella.description": "반사 우산을 얻으세요",
   "advancements.solarapocalypseplus.wet_hood.title": "젖은 머리",
   "advancements.solarapocalypseplus.wet_hood.description": "젖은 두건을 쓰세요",
   "advancements.solarapocalypseplus.heat_glass.title": "유리 너머의 태양",
@@ -681,5 +682,7 @@
   "advancements.solarapocalypseplus.hold_the_star.title": "별을 붙잡다",
   "advancements.solarapocalypseplus.hold_the_star.description": "오버월드 밖에서 항성 안정화 장치를 가동하세요",
   "advancements.solarapocalypseplus.blue_sun.title": "푸른 태양",
-  "advancements.solarapocalypseplus.blue_sun.description": "태양을 안정시켜 푸른 태양으로 되돌리세요"
+  "advancements.solarapocalypseplus.blue_sun.description": "태양을 안정시켜 푸른 태양으로 되돌리세요",
+  "advancements.solarapocalypseplus.root_pfo.title": "Solar Apocalypse Plus",
+  "advancements.solarapocalypseplus.root_pfo.description": "붉게 부푼 태양 아래에서 살아남으세요"
 }

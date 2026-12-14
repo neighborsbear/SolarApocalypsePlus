@@ -13,10 +13,16 @@
     "frame": "task"
   },
   "criteria": {
-    "crafted": {
-      "trigger": "minecraft:recipe_crafted",
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
       "conditions": {
-        "recipe_id": "solarapocalypseplus:cloth_umbrella"
+        "items": [
+          {
+            "items": [
+              "solarapocalypseplus:cloth_umbrella"
+            ]
+          }
+        ]
       }
     }
   }

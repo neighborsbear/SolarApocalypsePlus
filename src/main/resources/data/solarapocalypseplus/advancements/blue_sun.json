@@ -2,7 +2,7 @@
   "parent": "solarapocalypseplus:hold_the_star",
   "display": {
     "icon": {
-      "item": "minecraft:beacon"
+      "item": "solarapocalypseplus:blue_sun_icon"
     },
     "title": {
       "translate": "advancements.solarapocalypseplus.blue_sun.title"

@@ -11,6 +11,7 @@
   "entity.solarapocalypseplus.falling_meteor": "Falling Meteor",
   "itemGroup.solarapocalypseplus": "Solar Apocalypse Plus",
   "item.solarapocalypseplus.tab_icon": "Doom Sun",
+  "item.solarapocalypseplus.blue_sun_icon": "Blue Sun",
   "item.solarapocalypseplus.charred_spawn_egg": "Charred Spawn Egg",
   "block.solarapocalypseplus.crushed_dirt": "Crushed Dirt",
   "block.solarapocalypseplus.ash": "Ash",
@@ -655,9 +656,9 @@
   "advancements.solarapocalypseplus.thirst_quenched.title": "Thirst Quenched",
   "advancements.solarapocalypseplus.thirst_quenched.description": "Cool off with a drink",
   "advancements.solarapocalypseplus.cloth_umbrella.title": "Portable Shade",
-  "advancements.solarapocalypseplus.cloth_umbrella.description": "Craft a Cloth Umbrella",
+  "advancements.solarapocalypseplus.cloth_umbrella.description": "Obtain a Cloth Umbrella",
   "advancements.solarapocalypseplus.reflective_umbrella.title": "Send the Light Back",
-  "advancements.solarapocalypseplus.reflective_umbrella.description": "Craft a Reflective Umbrella",
+  "advancements.solarapocalypseplus.reflective_umbrella.description": "Obtain a Reflective Umbrella",
   "advancements.solarapocalypseplus.wet_hood.title": "Wet Head",
   "advancements.solarapocalypseplus.wet_hood.description": "Wear a Wet Hood",
   "advancements.solarapocalypseplus.heat_glass.title": "Sun Behind Glass",
@@ -681,5 +682,7 @@
   "advancements.solarapocalypseplus.hold_the_star.title": "Hold the Star",
   "advancements.solarapocalypseplus.hold_the_star.description": "Start a Stellar Stabilizer outside the Overworld",
   "advancements.solarapocalypseplus.blue_sun.title": "Blue Sun",
-  "advancements.solarapocalypseplus.blue_sun.description": "Stabilize the sun into a blue star"
+  "advancements.solarapocalypseplus.blue_sun.description": "Stabilize the sun into a blue star",
+  "advancements.solarapocalypseplus.root_pfo.title": "Solar Apocalypse Plus",
+  "advancements.solarapocalypseplus.root_pfo.description": "Survive under the swelling red sun"
 }
