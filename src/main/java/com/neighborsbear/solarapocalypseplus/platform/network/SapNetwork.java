@@ -5,6 +5,7 @@ import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import com.neighborsbear.solarapocalypseplus.world.SapAdvancements;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerPlayer;
@@ -91,6 +92,7 @@ public final class SapNetwork {
         CompoundTag persisted = player.getPersistentData().getCompound(PERSISTED);
         persisted.putBoolean(FLASH_SEEN, true);
         player.getPersistentData().put(PERSISTED, persisted);
+        SapAdvancements.onFlashSeen(player);
     }
 
     /** 항성 안정화 장치 복원 섬광 (22-7): 장치가 있는 차원과 오버월드의 모든 플레이어에게 보낸다. */

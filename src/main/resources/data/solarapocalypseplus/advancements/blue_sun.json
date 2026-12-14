@@ -1,0 +1,20 @@
+{
+  "parent": "solarapocalypseplus:hold_the_star",
+  "display": {
+    "icon": {
+      "item": "minecraft:beacon"
+    },
+    "title": {
+      "translate": "advancements.solarapocalypseplus.blue_sun.title"
+    },
+    "description": {
+      "translate": "advancements.solarapocalypseplus.blue_sun.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

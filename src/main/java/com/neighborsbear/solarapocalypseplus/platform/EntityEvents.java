@@ -3,8 +3,11 @@ package com.neighborsbear.solarapocalypseplus.platform;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.world.EntityHeat;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
+import com.neighborsbear.solarapocalypseplus.world.SapAdvancements;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
@@ -27,6 +30,14 @@ public final class EntityEvents {
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level) {
             EntityHeat.tick(level);
+        }
+    }
+
+    /** 도전과제 "다 탔다": 위험 구역에서 불이 붙은 떨어진 아이템이 타서 사라짐 */
+    @SubscribeEvent
+    public static void onEntityLeave(EntityLeaveLevelEvent event) {
+        if (event.getEntity() instanceof ItemEntity item && EntityHeat.burnedAway(item)) {
+            SapAdvancements.onItemBurned(item);
         }
     }
 

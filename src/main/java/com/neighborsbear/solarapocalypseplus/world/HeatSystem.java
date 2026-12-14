@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffect;
@@ -64,6 +65,10 @@ public final class HeatSystem {
 
     public static DangerTable danger() {
         return danger;
+    }
+
+    public static DoomMode doomMode() {
+        return doomMode;
     }
 
     public static void setHeatEffect(Supplier<MobEffect> effect) {
@@ -173,7 +178,12 @@ public final class HeatSystem {
         double heat = model.next(getHeatValue(entity), sunRate, ambientRate, inWater, inRain, seconds);
         setHeat(entity, heat);
         int maxAmplifier = strokeAllowed ? HeatModel.STROKE_AMPLIFIER : NO_STROKE_MAX;
+        boolean hadHeat = entity.hasEffect(heatEffect.get());
         int amplifier = applyEffect(entity, heat, inWater, period, maxAmplifier);
+        // 도전과제 "물속으로 피신": 더위 상태이상이 물속에서 풀림
+        if (hadHeat && amplifier < 0 && inWater && entity instanceof ServerPlayer player) {
+            SapAdvancements.award(player, SapAdvancements.WATER_REFUGE);
+        }
 
         // 발화: 물·비·거품 속이거나 불 면역이면 붙지 않는다. 화염 저항은 바닐라가 피해를 막는다.
         if (fire && !entity.isInWaterRainOrBubble() && !entity.fireImmune()) {
@@ -206,8 +216,13 @@ public final class HeatSystem {
         }
         double heat = HeatModel.clamp(getHeatValue(entity) - amount);
         setHeat(entity, heat);
+        boolean hadHeat = entity.hasEffect(heatEffect.get());
         // 마신 직후에는 Ⅳ 를 새로 만들지 않는다. 다음 계산에서 단계에 맞게 다시 정해진다.
-        applyEffect(entity, heat, false, PLAYER_PERIOD, NO_STROKE_MAX);
+        int amplifier = applyEffect(entity, heat, false, PLAYER_PERIOD, NO_STROKE_MAX);
+        // 도전과제 "갈증 해결": 마셔서 더위 상태이상이 풀림
+        if (hadHeat && amplifier < 0 && entity instanceof ServerPlayer player) {
+            SapAdvancements.award(player, SapAdvancements.THIRST_QUENCHED);
+        }
     }
 
     /** 상태이상을 걸거나 지우고, 적용된 증폭값을 돌려준다 (없으면 -1). */

@@ -3,6 +3,7 @@ package com.neighborsbear.solarapocalypseplus.platform;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.world.DimensionLock;
 import net.minecraft.server.level.ServerLevel;
+import com.neighborsbear.solarapocalypseplus.world.SapAdvancements;
 import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -24,7 +25,9 @@ public final class DimensionEvents {
         }
         if (DimensionLock.isClosed(level.getServer(), event.getDimension())) {
             event.setCanceled(true);
-            DimensionLock.erasePortalAt(event.getEntity());
+            if (DimensionLock.erasePortalAt(event.getEntity())) {
+                SapAdvancements.onPortalBroken(event.getEntity());
+            }
         }
     }
 }

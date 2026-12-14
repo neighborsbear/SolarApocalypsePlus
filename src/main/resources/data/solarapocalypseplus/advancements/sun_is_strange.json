@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:sunflower"
+    },
+    "title": {
+      "translate": "advancements.solarapocalypseplus.sun_is_strange.title"
+    },
+    "description": {
+      "translate": "advancements.solarapocalypseplus.sun_is_strange.description"
+    },
+    "frame": "task",
+    "background": "minecraft:textures/block/orange_terracotta.png",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

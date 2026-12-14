@@ -3,6 +3,7 @@ package com.neighborsbear.solarapocalypseplus.world;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -68,7 +69,11 @@ public final class HeatGear {
                 head = next;
             }
         }
-        return head.is(ModTags.WET_HOODS);
+        boolean wet = head.is(ModTags.WET_HOODS);
+        if (wet && entity instanceof ServerPlayer player) {
+            SapAdvancements.award(player, SapAdvancements.WET_HOOD);
+        }
+        return wet;
     }
 
     /** 손에 든 우산. 반사 우산을 먼저 본다 (오른손 → 왼손). 없으면 null. */

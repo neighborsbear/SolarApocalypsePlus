@@ -48,8 +48,8 @@ public final class DimensionLock {
         return (dimension == Level.NETHER && !netherEnabled) || (dimension == Level.END && !endEnabled);
     }
 
-    /** 막힌 이동: 엔티티가 서 있던 차원문을 지운다. */
-    public static void erasePortalAt(Entity entity) {
+    /** 막힌 이동: 엔티티가 서 있던 차원문을 지운다. 지웠으면 true. */
+    public static boolean erasePortalAt(Entity entity) {
         Level level = entity.level();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos min = BlockPos.containing(entity.getBoundingBox().minX - 1, entity.getBoundingBox().minY - 1,
@@ -63,11 +63,12 @@ public final class DimensionLock {
                     BlockState state = level.getBlockState(pos);
                     if (state.is(Blocks.NETHER_PORTAL) || state.is(Blocks.END_PORTAL)) {
                         erasePortal(level, pos.immutable(), state.getBlock());
-                        return;
+                        return true;
                     }
                 }
             }
         }
+        return false;
     }
 
     /** 이어진 차원문 블록을 모두 깨뜨린다 (깨지는 입자·소리). 엔드 포털이면 둘레 틀의 눈을 빼서 떨어뜨린다. */

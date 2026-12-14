@@ -1,0 +1,25 @@
+{
+  "parent": "solarapocalypseplus:still_alive",
+  "display": {
+    "icon": {
+      "item": "minecraft:blaze_powder"
+    },
+    "title": {
+      "translate": "advancements.solarapocalypseplus.overheated.title"
+    },
+    "description": {
+      "translate": "advancements.solarapocalypseplus.overheated.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "heat": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "solarapocalypseplus:heat": {}
+        }
+      }
+    }
+  }
+}

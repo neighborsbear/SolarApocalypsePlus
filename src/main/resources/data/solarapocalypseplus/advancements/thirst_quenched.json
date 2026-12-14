@@ -1,0 +1,20 @@
+{
+  "parent": "solarapocalypseplus:overheated",
+  "display": {
+    "icon": {
+      "item": "solarapocalypseplus:canteen"
+    },
+    "title": {
+      "translate": "advancements.solarapocalypseplus.thirst_quenched.title"
+    },
+    "description": {
+      "translate": "advancements.solarapocalypseplus.thirst_quenched.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

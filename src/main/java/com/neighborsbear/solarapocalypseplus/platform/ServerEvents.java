@@ -5,6 +5,7 @@ import com.neighborsbear.solarapocalypseplus.platform.network.SapNetwork;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.ApocalypseData;
 import com.neighborsbear.solarapocalypseplus.world.MeteorFall;
+import com.neighborsbear.solarapocalypseplus.world.SapAdvancements;
 import com.neighborsbear.solarapocalypseplus.world.WeatherControl;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -12,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerSetSpawnEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -46,6 +48,7 @@ public final class ServerEvents {
         SapNetwork.syncSky(server);
         SapNetwork.syncHeat(server);
         MeteorFall.tick(server);
+        SapAdvancements.tick(server);
 
         // 섬광은 오버월드에서만 보인다. 다른 차원에 있던 플레이어는 나중에 오버월드에 들어올 때 한 번 본다.
         if (Apocalypse.shouldFlash(server)) {
@@ -95,6 +98,18 @@ public final class ServerEvents {
     public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             showMissedFlash(player);
+            SapAdvancements.onChangedDimension(player);
+        }
+    }
+
+    /** 도전과제 "땅 밑의 보금자리": 깊은 곳의 침대로 리스폰 지점을 정함 */
+    @SubscribeEvent
+    public static void onSetSpawn(PlayerSetSpawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getNewSpawn() != null) {
+            ServerLevel level = player.server.getLevel(event.getSpawnLevel());
+            if (level != null) {
+                SapAdvancements.onSetSpawn(player, level, event.getNewSpawn());
+            }
         }
     }
 

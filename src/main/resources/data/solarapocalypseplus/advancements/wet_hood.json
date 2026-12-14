@@ -1,0 +1,20 @@
+{
+  "parent": "solarapocalypseplus:overheated",
+  "display": {
+    "icon": {
+      "item": "solarapocalypseplus:wet_hood"
+    },
+    "title": {
+      "translate": "advancements.solarapocalypseplus.wet_hood.title"
+    },
+    "description": {
+      "translate": "advancements.solarapocalypseplus.wet_hood.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

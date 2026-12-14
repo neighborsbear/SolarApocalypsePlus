@@ -1,0 +1,23 @@
+{
+  "parent": "solarapocalypseplus:overheated",
+  "display": {
+    "icon": {
+      "item": "solarapocalypseplus:cloth_umbrella"
+    },
+    "title": {
+      "translate": "advancements.solarapocalypseplus.cloth_umbrella.title"
+    },
+    "description": {
+      "translate": "advancements.solarapocalypseplus.cloth_umbrella.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "crafted": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "solarapocalypseplus:cloth_umbrella"
+      }
+    }
+  }
+}

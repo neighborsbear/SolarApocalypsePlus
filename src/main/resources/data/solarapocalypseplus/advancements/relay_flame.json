@@ -1,0 +1,28 @@
+{
+  "parent": "solarapocalypseplus:still_alive",
+  "display": {
+    "icon": {
+      "item": "solarapocalypseplus:relay_flame"
+    },
+    "title": {
+      "translate": "advancements.solarapocalypseplus.relay_flame.title"
+    },
+    "description": {
+      "translate": "advancements.solarapocalypseplus.relay_flame.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "placed_relay_flame": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "solarapocalypseplus:relay_flame"
+          }
+        ]
+      }
+    }
+  }
+}

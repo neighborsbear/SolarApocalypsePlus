@@ -1,0 +1,23 @@
+{
+  "parent": "solarapocalypseplus:cloth_umbrella",
+  "display": {
+    "icon": {
+      "item": "solarapocalypseplus:reflective_umbrella"
+    },
+    "title": {
+      "translate": "advancements.solarapocalypseplus.reflective_umbrella.title"
+    },
+    "description": {
+      "translate": "advancements.solarapocalypseplus.reflective_umbrella.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "crafted": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "solarapocalypseplus:reflective_umbrella"
+      }
+    }
+  }
+}

@@ -236,6 +236,16 @@ public final class EntityHeat {
         }
     }
 
+    /**
+     * 위험 구역에서 불이 붙었던 아이템이 불에 타 사라졌는가 (도전과제용). 주워지거나 합쳐지면 아이템이 비어 있고,
+     * 청크가 내려가면 DISCARDED가 아니므로 걸리지 않는다.
+     */
+    public static boolean burnedAway(ItemEntity item) {
+        return !item.level().isClientSide && item.getRemovalReason() == Entity.RemovalReason.DISCARDED
+                && !item.getItem().isEmpty() && item.isOnFire()
+                && item.getPersistentData().contains(EXPOSED_KEY);
+    }
+
     /** 내화성 아이템(네더라이트 등)과 immune_items 태그는 타지 않는다. */
     private static boolean immune(ItemEntity item) {
         return item.fireImmune() || item.getItem().is(ModTags.HEAT_IMMUNE_ITEMS);

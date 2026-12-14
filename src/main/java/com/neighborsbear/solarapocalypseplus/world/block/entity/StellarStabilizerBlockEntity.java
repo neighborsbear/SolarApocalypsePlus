@@ -7,6 +7,7 @@ import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.ApocalypseData;
 import com.neighborsbear.solarapocalypseplus.world.ModTags;
+import com.neighborsbear.solarapocalypseplus.world.SapAdvancements;
 import com.neighborsbear.solarapocalypseplus.world.item.SolarCellItem;
 import com.neighborsbear.solarapocalypseplus.world.menu.StellarStabilizerMenu;
 import net.minecraft.core.BlockPos;
@@ -269,6 +270,9 @@ public class StellarStabilizerBlockEntity extends BlockEntity implements EndingD
             lastAmbient = level.getGameTime();
             level.playSound(null, worldPosition, SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 1.0f, 1.0f);
         }
+        if (beam && level instanceof ServerLevel serverLevel) {
+            SapAdvancements.onStabilizerCharging(serverLevel, worldPosition);
+        }
         syncBeam(beam);
     }
 
@@ -297,6 +301,7 @@ public class StellarStabilizerBlockEntity extends BlockEntity implements EndingD
         level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 3.0f, 1.25f);
         if (level instanceof ServerLevel serverLevel) {
             SapNetwork.sendRestoreFlash(serverLevel);
+            SapAdvancements.onRestored(serverLevel);
         }
         Apocalypse.setRestored(server(), true);
     }
