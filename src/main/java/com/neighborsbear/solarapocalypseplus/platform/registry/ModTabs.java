@@ -23,7 +23,8 @@ public final class ModTabs {
             .displayItems((parameters, output) -> {
                 for (RegistryObject<Item> entry : ModItems.ITEMS.getEntries()) {
                     Item item = entry.get();
-                    if (item == ModItems.TAB_ICON.get() || item == ModItems.BLUE_SUN_ICON.get()) {
+                    if (item == ModItems.TAB_ICON.get() || item == ModItems.BLUE_SUN_ICON.get()
+                            || item == ModItems.STRANGE_SUN_ICON.get() || item == ModItems.HEAT_ICON.get()) {
                         continue;
                     }
                     if (item instanceof HoodItem hood && hood.isWet()) {

@@ -2,7 +2,7 @@
   "parent": "solarapocalypseplus:still_alive",
   "display": {
     "icon": {
-      "item": "minecraft:blaze_powder"
+      "item": "solarapocalypseplus:heat_icon"
     },
     "title": {
       "translate": "advancements.solarapocalypseplus.overheated.title"

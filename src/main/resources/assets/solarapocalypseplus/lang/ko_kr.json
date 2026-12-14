@@ -11,6 +11,8 @@
   "entity.solarapocalypseplus.falling_meteor": "떨어지는 메테오",
   "itemGroup.solarapocalypseplus": "Solar Apocalypse Plus",
   "item.solarapocalypseplus.tab_icon": "종말의 태양",
+  "item.solarapocalypseplus.strange_sun_icon": "이상한 태양",
+  "item.solarapocalypseplus.heat_icon": "더위",
   "item.solarapocalypseplus.blue_sun_icon": "푸른 태양",
   "item.solarapocalypseplus.charred_spawn_egg": "차드 생성 알",
   "block.solarapocalypseplus.crushed_dirt": "마른 흙",
@@ -683,6 +685,6 @@
   "advancements.solarapocalypseplus.hold_the_star.description": "오버월드 밖에서 항성 안정화 장치를 가동하세요",
   "advancements.solarapocalypseplus.blue_sun.title": "푸른 태양",
   "advancements.solarapocalypseplus.blue_sun.description": "태양을 안정시켜 푸른 태양으로 되돌리세요",
-  "advancements.solarapocalypseplus.root_pfo.title": "Solar Apocalypse Plus",
+  "advancements.solarapocalypseplus.root_pfo.title": "솔라 아포칼립스 플러스",
   "advancements.solarapocalypseplus.root_pfo.description": "붉게 부푼 태양 아래에서 살아남으세요"
 }

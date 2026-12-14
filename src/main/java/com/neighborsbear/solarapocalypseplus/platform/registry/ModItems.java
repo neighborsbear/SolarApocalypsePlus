@@ -128,6 +128,14 @@ public final class ModItems {
     /** 모드 창작 탭 아이콘 (종말 태양 그림). 탭에는 넣지 않는다. */
     public static final RegistryObject<Item> TAB_ICON = ITEMS.register("tab_icon", () -> new Item(new Item.Properties()));
 
+    /** 도전과제 "태양이 이상하다" 아이콘 (1단계 태양 그림). 탭에는 넣지 않는다. */
+    public static final RegistryObject<Item> STRANGE_SUN_ICON = ITEMS.register("strange_sun_icon",
+            () -> new Item(new Item.Properties()));
+
+    /** 도전과제 "더위 먹다" 아이콘 (더위 상태이상 그림). 탭에는 넣지 않는다. */
+    public static final RegistryObject<Item> HEAT_ICON = ITEMS.register("heat_icon",
+            () -> new Item(new Item.Properties()));
+
     /** 도전과제 "푸른 태양" 아이콘 (복원된 태양 그림). 탭에는 넣지 않는다. */
     public static final RegistryObject<Item> BLUE_SUN_ICON = ITEMS.register("blue_sun_icon",
             () -> new Item(new Item.Properties()));
