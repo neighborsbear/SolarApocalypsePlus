@@ -11,6 +11,7 @@ import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChain;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChains;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BurnAway;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockSampler;
+import com.neighborsbear.solarapocalypseplus.world.blocks.SteamPuffs;
 import com.neighborsbear.solarapocalypseplus.world.blocks.WaterEvaporation;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -75,6 +76,7 @@ public final class BlockConfig {
     public final ForgeConfigSpec.BooleanValue[] waterFlowingInstant = new ForgeConfigSpec.BooleanValue[STAGES];
     public final ForgeConfigSpec.BooleanValue[] waterSunlitSweep = new ForgeConfigSpec.BooleanValue[STAGES];
     public final ForgeConfigSpec.IntValue waterSweepInterval;
+    public final ForgeConfigSpec.IntValue steamPuffsPerChunk;
     public final ForgeConfigSpec.BooleanValue[] waterFloatingInstant = new ForgeConfigSpec.BooleanValue[STAGES];
     public final ForgeConfigSpec.BooleanValue stopInfiniteWater;
     private final List<ChainValues> chains = new ArrayList<>();
@@ -368,6 +370,10 @@ public final class BlockConfig {
         waterSweepInterval = builder
                 .comment("Ticks before a chunk checked by sunlitSweep is checked again (20 ticks = 1 second).")
                 .defineInRange("sweepInterval", WaterEvaporation.DEFAULT_SWEEP_INTERVAL, 1, 72000);
+        steamPuffsPerChunk = builder
+                .comment("Steam effect: places in a chunk where water evaporated in one tick that are sent to nearby players",
+                        "as white steam puffs (picked at random when there are more). 0 = send none.")
+                .defineInRange("steamPuffsPerChunk", 8, 0, 256);
         builder.comment("When on, water that can evaporate (the top of a checked column, or sunlit water found by the",
                 "random checks) evaporates at once if the block right below it is empty (air or steam): no floating water.",
                 "Only the block below matters. Water on the ground still evaporates by chance.");
@@ -485,6 +491,7 @@ public final class BlockConfig {
             sweep[i] = waterSunlitSweep[i].get();
         }
         WaterEvaporation.configureSweep(sweep, waterSweepInterval.get());
+        SteamPuffs.configure(steamPuffsPerChunk.get());
 
         List<BlockChain> built = new ArrayList<>();
         for (ChainValues values : chains) {

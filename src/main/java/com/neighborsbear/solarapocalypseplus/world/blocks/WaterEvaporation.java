@@ -521,6 +521,7 @@ public final class WaterEvaporation {
                         level.setBlock(at, dried, FLAGS);
                         SupportCheck.changed(chunk, at, true);
                         scheduleDryOut(level, chunk, at);
+                        SteamPuffs.add(level, at);
                         if (dried.isAir()) {
                             removed.add(at);
                         } else if (state.blocksMotion()) {
@@ -565,6 +566,7 @@ public final class WaterEvaporation {
             }
             level.setBlock(pos, dried, FLAGS);
             SupportCheck.changed(level, pos, true);
+            SteamPuffs.add(level, pos);
             if (dried.isAir()) {
                 removed.add(pos);
             }
@@ -619,6 +621,7 @@ public final class WaterEvaporation {
         level.setBlock(pos, result, FLAGS);
         SupportCheck.changed(chunk, pos, true);
         scheduleDryOut(level, chunk, pos);
+        SteamPuffs.add(level, pos);
     }
 
     /**

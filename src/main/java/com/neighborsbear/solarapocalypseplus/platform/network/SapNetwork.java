@@ -2,6 +2,7 @@ package com.neighborsbear.solarapocalypseplus.platform.network;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
+import com.neighborsbear.solarapocalypseplus.world.blocks.SteamPuffs;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -42,6 +43,18 @@ public final class SapNetwork {
                 HeatPacket::encode, HeatPacket::decode, HeatPacket::handle);
         CHANNEL.registerMessage(id++, RestoreFlashPacket.class,
                 RestoreFlashPacket::encode, RestoreFlashPacket::decode, RestoreFlashPacket::handle);
+        CHANNEL.registerMessage(id++, SteamPacket.class,
+                SteamPacket::encode, SteamPacket::decode, SteamPacket::handle);
+    }
+
+    /** 증발 증기 (28): 이 레벨의 블록 틱에서 모은 증발 위치를 청크마다 그 청크를 보는 플레이어에게 보낸다. */
+    public static void sendSteam(ServerLevel level) {
+        SteamPuffs.drain(level, (chunkPos, positions) -> {
+            if (positions.length > 0) {
+                CHANNEL.send(PacketDistributor.TRACKING_CHUNK.with(() -> level.getChunk(chunkPos.x, chunkPos.z)),
+                        new SteamPacket(positions));
+            }
+        });
     }
 
     /** 모두에게 마지막으로 보낸 하늘 상태. 서버가 멈추면 지운다. */
@@ -64,6 +77,7 @@ public final class SapNetwork {
 
     public static void clearSky() {
         lastSky = null;
+        SteamPuffs.clear();
         LAST_HEAT.clear();
     }
 

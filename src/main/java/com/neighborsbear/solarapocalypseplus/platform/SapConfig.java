@@ -127,6 +127,8 @@ public final class SapConfig {
         public final ForgeConfigSpec.BooleanValue ashParticles;
         public final ForgeConfigSpec.IntValue ashRadius;
         public final ForgeConfigSpec.DoubleValue[] ashPerTick = new ForgeConfigSpec.DoubleValue[Stage.values().length];
+        public final ForgeConfigSpec.BooleanValue steamParticles;
+        public final ForgeConfigSpec.DoubleValue steamPerPuff;
 
         /** 재 입자 틱당 개수 기본값 (유예~종말) */
         private static final double[] DEFAULT_ASH_PER_TICK = {0.0, 0.0, 0.0, 1.0, 3.0, 6.0, 10.0};
@@ -270,6 +272,17 @@ public final class SapConfig {
                 ashPerTick[i] = builder.defineInRange(stage.id(), DEFAULT_ASH_PER_TICK[i], 0.0, 100.0);
             }
             builder.pop();
+            builder.pop();
+
+            builder.comment("Steam: white puffs where water evaporates (the server sends a sample of places per chunk).",
+                    "Follows the vanilla particle setting: Decreased = half, Minimal = none.");
+            builder.push("steam");
+            steamParticles = builder
+                    .comment("Show steam puffs.")
+                    .define("steamParticles", true);
+            steamPerPuff = builder
+                    .comment("Particles per evaporated place sent by the server (fractions are a chance).")
+                    .defineInRange("steamPerPuff", 3.0, 0.0, 20.0);
             builder.pop();
         }
     }

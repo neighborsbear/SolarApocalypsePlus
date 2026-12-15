@@ -1,5 +1,6 @@
 package com.neighborsbear.solarapocalypseplus.platform;
 
+import com.neighborsbear.solarapocalypseplus.platform.network.SapNetwork;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
 import com.neighborsbear.solarapocalypseplus.world.block.WitheredLeavesBlock;
@@ -34,6 +35,7 @@ public final class BlockEvents {
             RecipeScan.applyIfDirty(level.getServer());
             FlammableBlocks.applyIfDirty();
             BlockSampler.tick(level);
+            SapNetwork.sendSteam(level);
         }
     }
 
