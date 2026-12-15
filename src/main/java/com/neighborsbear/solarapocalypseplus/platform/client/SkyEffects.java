@@ -44,6 +44,17 @@ public final class SkyEffects {
         restored = newRestored;
     }
 
+    /** 서버가 보낸 지금 단계. 아직 못 받았으면 null. */
+    @org.jetbrains.annotations.Nullable
+    public static Stage stage() {
+        return stage;
+    }
+
+    /** 복원(엔딩) 상태인가 */
+    public static boolean restored() {
+        return restored;
+    }
+
     /** 서버에서 나갈 때: 바닐라 하늘로. */
     public static void reset() {
         stage = null;

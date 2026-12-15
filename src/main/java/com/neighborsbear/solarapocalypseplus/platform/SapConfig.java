@@ -124,6 +124,12 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue heatVignetteStart;
         public final ForgeConfigSpec.DoubleValue heatVignetteMaxOpacity;
         public final ForgeConfigSpec.BooleanValue heatVignettePulse;
+        public final ForgeConfigSpec.BooleanValue ashParticles;
+        public final ForgeConfigSpec.IntValue ashRadius;
+        public final ForgeConfigSpec.DoubleValue[] ashPerTick = new ForgeConfigSpec.DoubleValue[Stage.values().length];
+
+        /** 재 입자 틱당 개수 기본값 (유예~종말) */
+        private static final double[] DEFAULT_ASH_PER_TICK = {0.0, 0.0, 0.0, 1.0, 3.0, 6.0, 10.0};
 
         /** 하늘·안개·노을의 붉은 정도 기본값 (유예~종말). */
         private static final double[] DEFAULT_REDNESS_START = {0.0, 0.0, 0.1, 0.25, 0.4, 0.55, 0.7};
@@ -246,6 +252,24 @@ public final class SapConfig {
             heatVignettePulse = builder
                     .comment("Slowly pulse like a heartbeat during heat stroke (heat IV). PHOTOSENSITIVITY: set to false to keep it steady.")
                     .define("heatVignettePulse", true);
+            builder.pop();
+
+            builder.comment("Ash particles drifting in the air around you, only where the sky is visible (overworld, before restoration).",
+                    "Follows the vanilla particle setting: Decreased = half, Minimal = none.");
+            builder.push("ash");
+            ashParticles = builder
+                    .comment("Show ash particles.")
+                    .define("ashParticles", true);
+            ashRadius = builder
+                    .comment("Horizontal distance from you in which ash appears (blocks).")
+                    .defineInRange("ashRadius", 16, 4, 64);
+            builder.comment("Ash particles per tick in each stage (fractions are a chance).");
+            builder.push("ashPerTick");
+            for (Stage stage : Stage.values()) {
+                int i = stage.ordinal();
+                ashPerTick[i] = builder.defineInRange(stage.id(), DEFAULT_ASH_PER_TICK[i], 0.0, 100.0);
+            }
+            builder.pop();
             builder.pop();
         }
     }

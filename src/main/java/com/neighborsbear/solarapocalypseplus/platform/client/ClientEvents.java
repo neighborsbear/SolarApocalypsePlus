@@ -66,6 +66,7 @@ public final class ClientEvents {
             if (event.phase == TickEvent.Phase.END) {
                 FlashOverlay.tick();
                 EndOverlay.tick();
+                AshParticles.tick();
             }
         }
 
