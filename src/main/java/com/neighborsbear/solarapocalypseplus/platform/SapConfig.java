@@ -1,5 +1,7 @@
 package com.neighborsbear.solarapocalypseplus.platform;
 
+import net.minecraftforge.fml.ModList;
+import com.neighborsbear.solarapocalypseplus.core.TemperatureSystem;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.core.DangerLine;
 import com.neighborsbear.solarapocalypseplus.core.DangerTable;
@@ -71,6 +73,29 @@ public final class SapConfig {
 
     /** "#RRGGBB" 형식인가. */
     /** 소리 이름 (namespace:path) 형식인가 */
+    /** TaN: 더위 단계(0 = Ⅰ … 3 = Ⅳ)가 올리는 체온 단계 수. 서버 설정을 아직 받지 않았으면 0. */
+    public static int tanSteps(int amplifier) {
+        if (!SERVER_SPEC.isLoaded() || amplifier < 0) {
+            return 0;
+        }
+        return SERVER.tanSteps[Math.min(amplifier, SERVER.tanSteps.length - 1)].get();
+    }
+
+    /** TaN: 열기 1 이 깎는 목마름 칸 수. 서버 설정을 아직 받지 않았으면 0 (목마름 연동 없음). */
+    public static double tanThirstPerHeat() {
+        return SERVER_SPEC.isLoaded() ? SERVER.tanThirstPerHeat.get() : 0.0;
+    }
+
+    /** TaN: 목마름 0 칸일 때 더위가 한 단계 오르내리는 간격(초) */
+    public static int tanHeatStepSeconds() {
+        return SERVER_SPEC.isLoaded() ? SERVER.tanHeatStepSeconds.get() : 10;
+    }
+
+    /** TaN: 내열 장비 4부위면 체온 상한 WARM 인가 */
+    public static boolean tanArmorCap() {
+        return !SERVER_SPEC.isLoaded() || SERVER.tanArmorCap.get();
+    }
+
     /** Curios 연동이 켜져 있는가. 서버 설정을 아직 받지 않았으면 켬으로 본다. */
     public static boolean curiosEnabled() {
         return !SERVER_SPEC.isLoaded() || SERVER.curiosEnabled.get();
@@ -437,6 +462,12 @@ public final class SapConfig {
         public final ForgeConfigSpec.DoubleValue[] shootingStarsPerMinute = new ForgeConfigSpec.DoubleValue[Stage.values().length];
         public final ForgeConfigSpec.DoubleValue shootingStarMaxLength;
         public final ForgeConfigSpec.BooleanValue curiosEnabled;
+        public final ForgeConfigSpec.EnumValue<TemperatureSystem> temperatureSystem;
+        public final ForgeConfigSpec.IntValue[] tanSteps = new ForgeConfigSpec.IntValue[4];
+        public final ForgeConfigSpec.DoubleValue tanStrokeDamage;
+        public final ForgeConfigSpec.DoubleValue tanThirstPerHeat;
+        public final ForgeConfigSpec.IntValue tanHeatStepSeconds;
+        public final ForgeConfigSpec.BooleanValue tanArmorCap;
         public final ForgeConfigSpec.BooleanValue rememberHighestDay;
         public final ForgeConfigSpec.IntValue stage1StartDay;
         public final ForgeConfigSpec.IntValue stage2StartDay;
@@ -695,6 +726,40 @@ public final class SapConfig {
                             "with the same effects as in the armor slots, and are drawn on the player.",
                             "false = gear in Curios slots does nothing and is not drawn (the slots stay).")
                     .define("curiosEnabled", true);
+            temperatureSystem = builder
+                    .comment("Which system handles player body temperature.",
+                            "AUTO = Tough As Nails if it is installed with temperature on, otherwise built in.",
+                            "BUILTIN = always built in. TOUGH_AS_NAILS = Tough As Nails (built in with a warning if missing).",
+                            "With Tough As Nails, heat still builds up the same way and players still get the heat effect,",
+                            "but the heat effect raises their TaN temperature, and TaN hyperthermia does the damage.",
+                            "Mobs always use the built in system.")
+                    .defineEnum("temperatureSystem", TemperatureSystem.AUTO);
+            builder.comment("Tough As Nails: how many temperature levels (ICY, COLD, NEUTRAL, WARM, HOT) each heat effect level adds.");
+            builder.push("tanSteps");
+            int[] defaultSteps = {1, 2, 3, 4};
+            String[] stepNames = {"heat1", "heat2", "heat3", "heat4"};
+            for (int i = 0; i < tanSteps.length; i++) {
+                tanSteps[i] = builder.defineInRange(stepNames[i], defaultSteps[i], 0, 4);
+            }
+            builder.pop();
+            tanStrokeDamage = builder
+                    .comment("Tough As Nails: share of this mod's heat stroke damage (heat IV) players still take.",
+                            "0 = none (TaN hyperthermia does the damage), 1 = full (both).")
+                    .defineInRange("tanStrokeDamage", 0.0, 0.0, 1.0);
+            tanThirstPerHeat = builder
+                    .comment("Tough As Nails: players do not use this mod's heat value. Heat that would build up drains thirst instead,",
+                            "this many thirst points per heat point (hydration is emptied), so thirst drops faster in later stages",
+                            "and in strong sun. Shade, rain and water stop the drain.")
+                    .defineInRange("tanThirstPerHeat", 1.0, 0.0, 20.0);
+            tanHeatStepSeconds = builder
+                    .comment("Tough As Nails: once thirst is empty, players exposed to heat get heat I right away,",
+                            "then one more level every this many seconds (heat IV only from stage 3). In shade or rain it drops",
+                            "one level every this many seconds. Drinking (thirst above 0) or water clears it at once.")
+                    .defineInRange("tanHeatStepSeconds", 10, 1, 600);
+            tanArmorCap = builder
+                    .comment("Tough As Nails: with all four heat resistant armor pieces, the TaN temperature never goes above WARM",
+                            "(no hyperthermia, even in hot biomes or near lava).")
+                    .define("tanArmorCap", true);
             builder.pop();
 
             builder.push("dimensions");
@@ -1074,6 +1139,24 @@ public final class SapConfig {
         }
     }
 
+    /** 체온 시스템을 정한다: TaN 을 쓰면 TanCompat 을 켜고, 플레이어 열사병 피해를 설정 배율로. */
+    private static void applyTemperatureSystem() {
+        TemperatureSystem wanted = SERVER.temperatureSystem.get();
+        boolean tanLoaded = ModList.get().isLoaded("toughasnails");
+        boolean useTan = false;
+        if (wanted != TemperatureSystem.BUILTIN && tanLoaded) {
+            useTan = com.neighborsbear.solarapocalypseplus.platform.compat.TanCompat.temperatureEnabled();
+        }
+        if (wanted == TemperatureSystem.TOUGH_AS_NAILS && !useTan) {
+            SolarApocalypsePlus.LOGGER.warn("temperatureSystem is TOUGH_AS_NAILS, but Tough As Nails {}. Using the built in system.",
+                    tanLoaded ? "has temperature turned off" : "is not installed");
+        }
+        if (tanLoaded) {
+            com.neighborsbear.solarapocalypseplus.platform.compat.TanCompat.setActive(useTan);
+        }
+        HeatSystem.configureExternalTemperature(useTan, SERVER.tanStrokeDamage.get());
+    }
+
     private static void applyServer(String reason) {
         long[] days = SERVER.startDays();
         boolean doom = SERVER.doomEnabled.get();
@@ -1123,6 +1206,7 @@ public final class SapConfig {
         HoodItem.configure(SERVER.wetHoodSeconds.get());
         HeatGear.configureArmor(SERVER.armorAmbientPerPiece.get(), SERVER.maxAmbientReduction.get(),
                 SERVER.armorWear.get());
+        applyTemperatureSystem();
         int trackStart = SERVER.observerTrackStart.get();
         int trackEnd = SERVER.observerTrackEnd.get();
         if (trackStart >= trackEnd) {

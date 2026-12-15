@@ -2,7 +2,9 @@ package com.neighborsbear.solarapocalypseplus.platform;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.world.EntityHeat;
+import com.neighborsbear.solarapocalypseplus.world.HeatGear;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
+import net.minecraft.tags.DamageTypeTags;
 import com.neighborsbear.solarapocalypseplus.world.SapAdvancements;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -10,6 +12,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -18,6 +21,15 @@ import net.minecraftforge.fml.common.Mod;
 public final class EntityEvents {
 
     private EntityEvents() {
+    }
+
+    /** 내열 장비 4부위(장비 칸 + Curios 칸): 불·용암·마그마 같은 화염 피해(#minecraft:is_fire)를 받지 않는다. 상태이상은 주지 않는다. */
+    @SubscribeEvent
+    public static void onLivingAttack(LivingAttackEvent event) {
+        if (event.getSource().is(DamageTypeTags.IS_FIRE)
+                && HeatGear.fullHeatArmor(HeatGear.heatArmorPieces(event.getEntity()))) {
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent

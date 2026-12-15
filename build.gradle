@@ -186,6 +186,10 @@ dependencies {
     compileOnly fg.deobf("mezz.jei:jei-1.20.1-common-api:15.75.0.244")
     compileOnly fg.deobf("mezz.jei:jei-1.20.1-forge-api:15.75.0.244")
     compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:5.14.1+1.20.1:api")
+    // Tough As Nails (컴파일 전용, platform/compat/TanCompat; Forge maven). 개발 실행은 devmods/ 의 TaN + GlitchCore.
+    compileOnly(fg.deobf("com.github.glitchfiend:ToughAsNails-forge:1.20.1-9.2.0.171")) {
+        transitive = false
+    }
 
     // 개발용 모드: devmods/ 의 jar를 개발 이름으로 바꿔(fg.deobf) runClient·runServer 때만 함께 실행한다.
     // 배포 jar와 mods.toml에는 들어가지 않는다. 폴더는 git에 올리지 않는다.

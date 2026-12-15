@@ -22,6 +22,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.Supplier;
 
 /** 생물의 열기, 더위 상태이상, 열사병 피해, 발화를 처리한다. 서버에서만 호출. */
@@ -43,6 +46,12 @@ public final class HeatSystem {
     private static volatile DoomMode doomMode = DoomMode.SURVIVE;
     /** END 의 초당 피해 */
     private static volatile double endDamage = 2.0;
+    /** 플레이어 체온을 다른 모드(TaN)가 맡는가. 맡으면 플레이어 열사병 피해에 playerStrokeFactor 를 곱한다 (상태이상은 그대로). */
+    private static volatile boolean playersExternal = false;
+    private static volatile double playerStrokeFactor = 0.0;
+    private static volatile ExternalTemperature externalTemperature = ExternalTemperature.NONE;
+    /** 다른 모드(TaN) 목마름 방식일 때 플레이어별 {더위 증폭값, 쌓인 초} */
+    private static final Map<Player, int[]> THIRST_HEAT = Collections.synchronizedMap(new WeakHashMap<>());
 
     private HeatSystem() {
     }
@@ -58,6 +67,17 @@ public final class HeatSystem {
     }
 
     /** 종말 방식이 END 이고 지금 종말 단계인가 (복원되면 아님). 오버월드의 생물이 모두 타 죽는다. */
+    /** 플레이어 체온을 다른 모드가 맡는지와, 그때 이 모드의 열사병 피해 배율. */
+    public static void configureExternalTemperature(boolean external, double strokeFactor) {
+        playersExternal = external;
+        playerStrokeFactor = strokeFactor;
+    }
+
+    /** 플레이어 체온을 맡는 다른 모드와의 연결점 (platform 쪽이 넣어 준다). */
+    public static void setExternalTemperature(ExternalTemperature temperature) {
+        externalTemperature = temperature;
+    }
+
     public static boolean endActive(MinecraftServer server) {
         return doomMode == DoomMode.END && !ApocalypseData.get(server).isRestored()
                 && Apocalypse.current(server).stage() == Stage.DOOM;
@@ -184,11 +204,24 @@ public final class HeatSystem {
         // 종말 END: 물속이어도 불이 붙고(바닐라가 물속 불은 끈다) 지속 피해로 결국 죽는다
         boolean end = active && endActive(server);
 
-        double heat = model.next(getHeatValue(entity), sunRate, ambientRate, inWater, inRain, seconds);
-        setHeat(entity, heat);
         int maxAmplifier = strokeAllowed ? HeatModel.STROKE_AMPLIFIER : NO_STROKE_MAX;
         boolean hadHeat = entity.hasEffect(heatEffect.get());
-        int amplifier = applyEffect(entity, heat, inWater, period, maxAmplifier);
+        int amplifier;
+        if (playersExternal && entity instanceof Player player) {
+            // 다른 모드(TaN)가 맡으면 열기 값을 쓰지 않는다: 쌓였을 열기만큼 목마름이 줄고, 0 칸이면 더위
+            setHeat(entity, 0);
+            amplifier = thirstHeat(player, sunRate + ambientRate, inWater, inRain, seconds, maxAmplifier);
+            applyAmplifier(entity, amplifier, period);
+            // 도전과제 "갈증 해결": 마셔서 목마름이 생겨 더위가 풀림
+            if (hadHeat && amplifier < 0 && !inWater && entity instanceof ServerPlayer serverPlayer
+                    && !externalTemperature.thirstEmpty(player)) {
+                SapAdvancements.award(serverPlayer, SapAdvancements.THIRST_QUENCHED);
+            }
+        } else {
+            double heat = model.next(getHeatValue(entity), sunRate, ambientRate, inWater, inRain, seconds);
+            setHeat(entity, heat);
+            amplifier = applyEffect(entity, heat, inWater, period, maxAmplifier);
+        }
         // 도전과제 "물속으로 피신": 더위 상태이상이 물속에서 풀림
         if (hadHeat && amplifier < 0 && inWater && entity instanceof ServerPlayer player) {
             SapAdvancements.award(player, SapAdvancements.WATER_REFUGE);
@@ -205,9 +238,21 @@ public final class HeatSystem {
             }
         }
 
+        // 다른 모드(TaN)가 플레이어 체온을 맡으면 더위 단계·불 조건·내열 장비를 넘겨 준다
+        if (playersExternal && entity instanceof Player player) {
+            boolean fireExposed = (fire && !entity.isInWaterRainOrBubble() && !entity.fireImmune()) || end;
+            externalTemperature.update(player, amplifier, seconds, fireExposed,
+                    HeatGear.fullHeatArmor(HeatGear.heatArmorPieces(entity)));
+        }
+
         // 열사병: 더위 Ⅳ 일 때만 피해. 언데드는 Ⅳ 가 되어도 피해를 받지 않는다.
-        if (amplifier >= HeatModel.STROKE_AMPLIFIER && model.strokeDamage() > 0 && !isStrokeImmune(entity)) {
-            entity.hurt(heatStroke(level), (float) (model.strokeDamage() * seconds));
+        // 다른 모드(TaN)가 플레이어 체온을 맡으면 플레이어 피해는 설정 배율만큼 (기본 0, TaN 열사병이 맡음)
+        double stroke = model.strokeDamage() * seconds;
+        if (playersExternal && entity instanceof Player) {
+            stroke *= playerStrokeFactor;
+        }
+        if (amplifier >= HeatModel.STROKE_AMPLIFIER && stroke > 0 && !isStrokeImmune(entity)) {
+            entity.hurt(heatStroke(level), (float) stroke);
         }
     }
 
@@ -223,6 +268,15 @@ public final class HeatSystem {
         } else {
             return;
         }
+        cool(entity, amount);
+    }
+
+    /** 마셔서 열기를 amount 만큼 낮추고 상태이상을 다시 정한다. */
+    public static void cool(LivingEntity entity, double amount) {
+        // 다른 모드(TaN) 목마름 방식: 이 모드의 음료는 더위 단계를 처음부터
+        if (playersExternal && entity instanceof Player player) {
+            THIRST_HEAT.remove(player);
+        }
         double heat = HeatModel.clamp(getHeatValue(entity) - amount);
         setHeat(entity, heat);
         boolean hadHeat = entity.hasEffect(heatEffect.get());
@@ -231,6 +285,52 @@ public final class HeatSystem {
         // 도전과제 "갈증 해결": 마셔서 더위 상태이상이 풀림
         if (hadHeat && amplifier < 0 && entity instanceof ServerPlayer player) {
             SapAdvancements.award(player, SapAdvancements.THIRST_QUENCHED);
+        }
+    }
+
+    /**
+     * 다른 모드(TaN) 목마름 방식의 더위 단계. 물속이거나 목마름이 남아 있으면 없음.
+     * 목마름이 0 칸이고 열기를 받으면 바로 Ⅰ, heatStepSeconds 마다 한 단계씩 오르고, 받지 않으면(그늘·비) 같은 간격으로 내려간다.
+     */
+    private static int thirstHeat(Player player, double gainRate, boolean inWater, boolean inRain, int seconds,
+                                  int maxAmplifier) {
+        int[] state = THIRST_HEAT.computeIfAbsent(player, p -> new int[]{-1, 0});
+        double gain = inWater || inRain ? 0 : gainRate * seconds;
+        boolean empty = gain > 0
+                ? externalTemperature.drainThirst(player, gain)
+                : externalTemperature.thirstEmpty(player);
+        int step = Math.max(1, externalTemperature.heatStepSeconds());
+        if (inWater || !empty) {
+            state[0] = -1;
+            state[1] = 0;
+        } else if (gain > 0) {
+            if (state[0] < 0) {
+                state[0] = 0;
+                state[1] = 0;
+            } else {
+                state[1] += seconds;
+                if (state[1] >= step) {
+                    state[0]++;
+                    state[1] = 0;
+                }
+            }
+        } else if (state[0] >= 0) {
+            state[1] += seconds;
+            if (state[1] >= step) {
+                state[0]--;
+                state[1] = 0;
+            }
+        }
+        state[0] = Math.min(state[0], maxAmplifier);
+        return state[0];
+    }
+
+    /** 상태이상을 증폭값대로 걸거나(0 이상) 지운다(-1). */
+    private static void applyAmplifier(LivingEntity entity, int amplifier, int period) {
+        if (amplifier < 0) {
+            entity.removeEffect(heatEffect.get());
+        } else {
+            entity.addEffect(new MobEffectInstance(heatEffect.get(), period + 40, amplifier, false, true, true));
         }
     }
 

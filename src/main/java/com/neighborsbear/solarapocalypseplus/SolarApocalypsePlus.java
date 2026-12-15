@@ -72,6 +72,10 @@ public class SolarApocalypsePlus {
         if (ModList.get().isLoaded("curios")) {
             com.neighborsbear.solarapocalypseplus.platform.compat.CuriosCompat.init();
         }
+        // Tough As Nails 가 있으면 체온 수정 함수를 등록한다 (켜고 끄는 것은 설정 compat.temperatureSystem)
+        if (ModList.get().isLoaded("toughasnails")) {
+            com.neighborsbear.solarapocalypseplus.platform.compat.TanCompat.init();
+        }
         LOGGER.info("Solar Apocalypse Plus loaded");
     }
 }
