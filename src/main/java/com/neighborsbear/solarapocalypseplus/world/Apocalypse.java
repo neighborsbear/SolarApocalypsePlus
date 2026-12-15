@@ -88,7 +88,14 @@ public final class Apocalypse {
 
     /** 복원 상태를 켜거나 끈다. 켜지면 날짜와 상관없이 재앙 효과와 블록 변형이 멈춘다 (이미 쌓인 열기는 저절로 식는다). */
     public static void setRestored(MinecraftServer server, boolean restored) {
-        ApocalypseData.get(server).setRestored(restored);
+        ApocalypseData data = ApocalypseData.get(server);
+        if (restored && !data.isRestored()) {
+            // 복원 연출의 시작 시각 (클라이언트가 같은 시간표로 재생)
+            data.setRestoredAt(server.overworld().getGameTime());
+        } else if (!restored) {
+            data.setRestoredAt(-1L);
+        }
+        data.setRestored(restored);
         updateGenerationStage(server);
     }
 }

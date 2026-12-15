@@ -1,6 +1,7 @@
 package com.neighborsbear.solarapocalypseplus.platform.client;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
+import com.neighborsbear.solarapocalypseplus.core.RestoreTimeline;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
 import net.minecraft.client.Minecraft;
@@ -17,6 +18,8 @@ public final class SkyEffects {
     /** 단계별 태양 텍스처. 유예는 바닐라 태양 (null). 리소스팩으로 바꿀 수 있다. */
     private static final ResourceLocation[] SUN_TEXTURES = new ResourceLocation[Stage.values().length];
     private static final ResourceLocation SUN_RESTORED = sun("restored");
+    /** 복원 연출의 성운 가스 */
+    public static final ResourceLocation NEBULA = SolarApocalypsePlus.id("textures/environment/restore_nebula.png");
 
     static {
         for (Stage stage : Stage.values()) {
@@ -28,6 +31,8 @@ public final class SkyEffects {
     private static volatile float progress = 0.0f;
     private static volatile boolean restored = false;
     private static volatile boolean end = false;
+    /** 복원된 게임 틱. -1 = 모름 (연출 없음) */
+    private static volatile long restoredAt = -1L;
 
     private SkyEffects() {
     }
@@ -36,8 +41,10 @@ public final class SkyEffects {
         return SolarApocalypsePlus.id("textures/environment/sun_" + name + ".png");
     }
 
-    public static void update(int stageOrdinal, float newProgress, boolean newRestored, boolean newEnd) {
+    public static void update(int stageOrdinal, float newProgress, boolean newRestored, boolean newEnd,
+                              long newRestoredAt) {
         end = newEnd;
+        restoredAt = newRestoredAt;
         Stage[] stages = Stage.values();
         stage = stageOrdinal >= 0 && stageOrdinal < stages.length ? stages[stageOrdinal] : null;
         progress = Mth.clamp(newProgress, 0.0f, 1.0f);
@@ -61,6 +68,7 @@ public final class SkyEffects {
         progress = 0.0f;
         restored = false;
         end = false;
+        restoredAt = -1L;
     }
 
     /** 종말 END 가 진행 중이고 오버월드에 있는가 (불·하얀 화면 연출). 하늘 연출 설정과 무관. */
@@ -82,35 +90,111 @@ public final class SkyEffects {
 
     /** 태양 크기 배율. 1 = 바닐라. 복원되면 원래 크기. */
     public static float sunScale() {
-        if (!active() || restored) {
+        if (!active()) {
             return 1.0f;
         }
+        if (restored) {
+            float t = restoreProgress();
+            return t < 0.0f ? 1.0f : RestoreTimeline.sunScale(t, stageSunScale());
+        }
+        return stageSunScale();
+    }
+
+    /** 단계·진행률에 따른 태양 크기 (복원과 무관) */
+    private static float stageSunScale() {
         int i = stage.ordinal();
         float start = SapConfig.CLIENT.sunSizeStart[i].get().floatValue();
         float end = SapConfig.CLIENT.sunSizeEnd[i].get().floatValue();
         return Mth.lerp(progress, start, end);
     }
 
+    /**
+     * 복원 연출의 경과 비율 0~1. 복원 상태가 아니거나, 연출이 꺼졌거나, 시작 시각을 모르거나, 이미 끝났으면 -1.
+     */
+    public static float restoreProgress() {
+        if (!restored || restoredAt < 0L || !SapConfig.CLIENT.restoreAnimation.get()) {
+            return -1.0f;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        ClientLevel level = minecraft.level;
+        if (level == null) {
+            return -1.0f;
+        }
+        double elapsed = level.getGameTime() - restoredAt + minecraft.getFrameTime();
+        double duration = SapConfig.CLIENT.restoreSeconds.get() * 20.0;
+        if (elapsed < 0.0 || elapsed >= duration) {
+            return -1.0f;
+        }
+        return (float) (elapsed / duration);
+    }
+
+    /** 성운 가스 투명도 0~1 (설정 불투명도 포함). 0 = 그리지 않음. */
+    public static float nebulaAlpha() {
+        if (!active()) {
+            return 0.0f;
+        }
+        float t = restoreProgress();
+        return t < 0.0f ? 0.0f : RestoreTimeline.gasAlpha(t) * SapConfig.CLIENT.nebulaOpacity.get().floatValue();
+    }
+
+    /** 복원 연출을 보여 주는 곳인가 (오버월드, 하늘 연출 켬). 연출 중인지는 restoreProgress 로. */
+    public static boolean nebulaActive() {
+        return active();
+    }
+
+    /** 복원 연출 중 겹쳐 그릴 파란 태양 비율 0~1 (원래 태양은 1 - 이 값만큼). 연출 중이 아니면 0. */
+    public static float blueSunAmount() {
+        if (!active()) {
+            return 0.0f;
+        }
+        float t = restoreProgress();
+        return t < 0.0f ? 0.0f : RestoreTimeline.blueAmount(t);
+    }
+
+    /** 파란 태양 텍스처 */
+    public static ResourceLocation restoredSunTexture() {
+        return SUN_RESTORED;
+    }
+
+    /** 성운 가스 크기 (태양 사각형 반지름 대비 배율, 지금 태양 크기 포함) */
+    public static float nebulaScale() {
+        return sunScale() * SapConfig.CLIENT.nebulaSize.get().floatValue();
+    }
+
+    /** 복원 연출 중 하늘·달 붉은 정도에 곱할 값. 연출 중이 아니면 0 (복원) */
+    private static float restoreSkyFactor() {
+        float t = restoreProgress();
+        return t < 0.0f ? 0.0f : RestoreTimeline.skyFactor(t);
+    }
+
     /** 하늘·안개·노을의 붉은 정도 0~1. 0 = 바닐라. 복원되면 0. */
     public static float redness() {
-        if (!active() || restored) {
+        if (!active()) {
+            return 0.0f;
+        }
+        float factor = restored ? restoreSkyFactor() : 1.0f;
+        if (factor <= 0.0f) {
             return 0.0f;
         }
         int i = stage.ordinal();
         float start = SapConfig.CLIENT.rednessStart[i].get().floatValue();
         float end = SapConfig.CLIENT.rednessEnd[i].get().floatValue();
-        return Mth.clamp(Mth.lerp(progress, start, end), 0.0f, 1.0f);
+        return Mth.clamp(Mth.lerp(progress, start, end), 0.0f, 1.0f) * factor;
     }
 
     /** 달의 붉은 정도 0~1. 0 = 바닐라. 복원되면 0. */
     public static float moonRedness() {
-        if (!active() || restored) {
+        if (!active()) {
+            return 0.0f;
+        }
+        float factor = restored ? restoreSkyFactor() : 1.0f;
+        if (factor <= 0.0f) {
             return 0.0f;
         }
         int i = stage.ordinal();
         float start = SapConfig.CLIENT.moonRednessStart[i].get().floatValue();
         float end = SapConfig.CLIENT.moonRednessEnd[i].get().floatValue();
-        return Mth.clamp(Mth.lerp(progress, start, end), 0.0f, 1.0f);
+        return Mth.clamp(Mth.lerp(progress, start, end), 0.0f, 1.0f) * factor;
     }
 
     /** 달에 곱할 색 {r, g, b}: 흰색에서 moonTint 쪽으로 amount 만큼. */
@@ -169,6 +253,10 @@ public final class SkyEffects {
         if (!active()) {
             return null;
         }
-        return restored ? SUN_RESTORED : SUN_TEXTURES[stage.ordinal()];
+        if (restored) {
+            // 연출 중에는 원래 태양을 두고 파란 태양을 겹쳐 그린다 (blueSunAmount)
+            return restoreProgress() < 0.0f ? SUN_RESTORED : SUN_TEXTURES[stage.ordinal()];
+        }
+        return SUN_TEXTURES[stage.ordinal()];
     }
 }

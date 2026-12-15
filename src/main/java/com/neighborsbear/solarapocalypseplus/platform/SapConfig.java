@@ -122,6 +122,16 @@ public final class SapConfig {
         public final ForgeConfigSpec.DoubleValue[] moonRednessStart = new ForgeConfigSpec.DoubleValue[Stage.values().length];
         public final ForgeConfigSpec.DoubleValue[] moonRednessEnd = new ForgeConfigSpec.DoubleValue[Stage.values().length];
         public final ForgeConfigSpec.ConfigValue<String> moonTint;
+        public final ForgeConfigSpec.BooleanValue restoreAnimation;
+        public final ForgeConfigSpec.IntValue restoreSeconds;
+        public final ForgeConfigSpec.DoubleValue nebulaOpacity;
+        public final ForgeConfigSpec.DoubleValue nebulaSize;
+        public final ForgeConfigSpec.BooleanValue restoreSounds;
+        public final ForgeConfigSpec.DoubleValue restoreSoundVolume;
+        public final ForgeConfigSpec.ConfigValue<String> restoreStartSound;
+        public final ForgeConfigSpec.ConfigValue<String> restoreHumSound;
+        public final ForgeConfigSpec.ConfigValue<String> restoreCollapseSound;
+        public final ForgeConfigSpec.ConfigValue<String> restoreEndSound;
         public final ForgeConfigSpec.EnumValue<HeatHudMode> heatHud;
         public final ForgeConfigSpec.IntValue heatHudOffsetX;
         public final ForgeConfigSpec.IntValue heatHudOffsetY;
@@ -246,6 +256,42 @@ public final class SapConfig {
             moonTint = builder
                     .comment("Tint color of the moon (#RRGGBB). The moon texture is multiplied by it, so dark parts stay dark.")
                     .define("moonTint", "#FF6A46", SapConfig::isColor);
+            builder.pop();
+
+            builder.comment("Restoration animation in the Overworld: the sun shrinks slowly inside a nebula-like gas,",
+                    "then shrinks suddenly and turns blue, and the sky returns to its normal color.",
+                    "The server sends only the start time. Needs skyEffectsEnabled.");
+            builder.push("restore");
+            restoreAnimation = builder
+                    .comment("Play the restoration animation. false = the blue sun appears at once.")
+                    .define("restoreAnimation", true);
+            restoreSeconds = builder
+                    .comment("Length of the restoration animation in seconds.")
+                    .defineInRange("restoreSeconds", 40, 1, 600);
+            nebulaOpacity = builder
+                    .comment("Opacity of the nebula gas around the sun.")
+                    .defineInRange("nebulaOpacity", 0.8, 0.0, 1.0);
+            nebulaSize = builder
+                    .comment("Size of the nebula gas compared to the sun.")
+                    .defineInRange("nebulaSize", 3.0, 0.5, 10.0);
+            restoreSounds = builder
+                    .comment("Play sounds with the restoration animation (vanilla Ambient/Environment volume).")
+                    .define("restoreSounds", true);
+            restoreSoundVolume = builder
+                    .comment("Volume of the restoration sounds.")
+                    .defineInRange("restoreSoundVolume", 1.0, 0.0, 1.0);
+            restoreStartSound = builder
+                    .comment("Sound name when the animation starts.")
+                    .define("restoreStartSound", "minecraft:block.beacon.activate", SapConfig::isSoundName);
+            restoreHumSound = builder
+                    .comment("Sound name of the low hum that rises while the sun shrinks slowly (looped).")
+                    .define("restoreHumSound", "minecraft:block.beacon.ambient", SapConfig::isSoundName);
+            restoreCollapseSound = builder
+                    .comment("Sound name when the sun starts to shrink suddenly.")
+                    .define("restoreCollapseSound", "minecraft:block.conduit.deactivate", SapConfig::isSoundName);
+            restoreEndSound = builder
+                    .comment("Sound name when the sun has turned blue.")
+                    .define("restoreEndSound", "minecraft:block.conduit.activate", SapConfig::isSoundName);
             builder.pop();
 
             builder.comment("Heat number above the hotbar (between the health and food rows, one row up).",

@@ -11,6 +11,8 @@ public class ApocalypseData extends SavedData {
 
     private long highestTick;
     private boolean restored;
+    /** 복원된 게임 틱 (gameTime). -1 = 모름 (연출 없음) */
+    private long restoredAt = -1L;
     private boolean flashShown;
 
     public static ApocalypseData get(MinecraftServer server) {
@@ -22,6 +24,7 @@ public class ApocalypseData extends SavedData {
         ApocalypseData data = new ApocalypseData();
         data.highestTick = tag.getLong("HighestTick");
         data.restored = tag.getBoolean("Restored");
+        data.restoredAt = tag.contains("RestoredAt") ? tag.getLong("RestoredAt") : -1L;
         data.flashShown = tag.getBoolean("FlashShown");
         return data;
     }
@@ -30,6 +33,7 @@ public class ApocalypseData extends SavedData {
     public CompoundTag save(CompoundTag tag) {
         tag.putLong("HighestTick", highestTick);
         tag.putBoolean("Restored", restored);
+        tag.putLong("RestoredAt", restoredAt);
         tag.putBoolean("FlashShown", flashShown);
         return tag;
     }
@@ -52,6 +56,18 @@ public class ApocalypseData extends SavedData {
     public void setRestored(boolean restored) {
         if (this.restored != restored) {
             this.restored = restored;
+            setDirty();
+        }
+    }
+
+    /** 복원된 게임 틱. -1 = 모름 */
+    public long getRestoredAt() {
+        return restoredAt;
+    }
+
+    public void setRestoredAt(long restoredAt) {
+        if (this.restoredAt != restoredAt) {
+            this.restoredAt = restoredAt;
             setDirty();
         }
     }
