@@ -2,6 +2,8 @@ package com.neighborsbear.solarapocalypseplus.platform.registry;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
+import com.neighborsbear.solarapocalypseplus.world.ModTags;
+import com.neighborsbear.solarapocalypseplus.world.item.HeatArmorItem;
 import com.neighborsbear.solarapocalypseplus.world.item.HeatArmorMaterial;
 import com.neighborsbear.solarapocalypseplus.world.item.HeatTemplateItem;
 import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
@@ -117,10 +119,10 @@ public final class ModItems {
 
     /** 우산: 손에 들면 햇빛 열기를 막는다 (태그 umbrellas). 효과는 HeatSystem·HeatGear. */
     public static final RegistryObject<Item> CLOTH_UMBRELLA = ITEMS.register("cloth_umbrella",
-            () -> new UmbrellaItem(new Item.Properties().durability(3000)));
+            () -> new UmbrellaItem(new Item.Properties().durability(1500), ModTags.REPAIR_CLOTH_UMBRELLA));
     /** 반사 우산: 하늘 아래 발화도 막고 주변 열기를 줄인다 (태그 umbrellas/reflective). */
     public static final RegistryObject<Item> REFLECTIVE_UMBRELLA = ITEMS.register("reflective_umbrella",
-            () -> new UmbrellaItem(new Item.Properties().durability(9000)));
+            () -> new UmbrellaItem(new Item.Properties().durability(4500), ModTags.REPAIR_REFLECTIVE_UMBRELLA));
 
     /** 수통: 물을 여러 번 담아 마신다 (태그 drinks/medium). */
     public static final RegistryObject<Item> CANTEEN = ITEMS.register("canteen",
@@ -177,7 +179,7 @@ public final class ModItems {
     }
 
     private static RegistryObject<Item> heatArmor(String name, ArmorItem.Type type) {
-        return ITEMS.register(name, () -> new ArmorItem(HeatArmorMaterial.HEAT_RESISTANT, type,
+        return ITEMS.register(name, () -> new HeatArmorItem(HeatArmorMaterial.HEAT_RESISTANT, type,
                 new Item.Properties().fireResistant()));
     }
 

@@ -1,7 +1,7 @@
 package com.neighborsbear.solarapocalypseplus.world.item;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
-import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
+import com.neighborsbear.solarapocalypseplus.world.ModTags;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ArmorItem;
@@ -12,13 +12,13 @@ import java.util.function.Supplier;
 
 /**
  * 내열 갑옷 재질. 네더라이트 이상: 방어·강인함·밀치기 저항은 네더라이트와 같고 내구도는 훨씬 높다 (발화선 위에서 닳으므로).
- * 수리 재료는 내열 금속판.
+ * 모루 수리는 HeatArmorItem이 태그 repair/heat_resistant_armor로 판정한다 (기본 내열 금속판).
  * 열기 효과(주변 열기 감소, 풀세트 발화선 면역)는 태그 heat_resistant_armor로 HeatGear가 처리한다.
  * 겉모습 텍스처: textures/models/armor/heat_resistant_layer_1·2.png
  */
 public enum HeatArmorMaterial implements ArmorMaterial {
     HEAT_RESISTANT("heat_resistant", 600, new int[]{3, 6, 8, 3}, 15, 3.0F, 0.1F,
-            () -> Ingredient.of(ModItems.HEAT_RESISTANT_METAL_PLATE.get()));
+            () -> Ingredient.of(ModTags.REPAIR_HEAT_RESISTANT_ARMOR));
 
     /** 바닐라 ArmorMaterials와 같은 부위별 기본 내구도 (부츠, 레깅스, 흉갑, 투구) */
     private static final int[] BASE_DURABILITY = {13, 15, 16, 11};

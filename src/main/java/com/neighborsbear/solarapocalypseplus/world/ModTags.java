@@ -39,6 +39,10 @@ public final class ModTags {
     public static final TagKey<Item> WET_HOODS = item("wet_hoods");
     /** 내열 장비: 입은 부위마다 주변 열기를 줄이고, 4부위를 다 입으면 발화선 위에서도 불이 붙지 않는다. */
     public static final TagKey<Item> HEAT_RESISTANT_ARMOR = item("heat_resistant_armor");
+    /** 모루 수리 재료: 내열 장비 (기본 내열 금속판), 천 우산 (기본 양털), 반사 우산 (기본 자수정 조각) */
+    public static final TagKey<Item> REPAIR_HEAT_RESISTANT_ARMOR = item("repair/heat_resistant_armor");
+    public static final TagKey<Item> REPAIR_CLOTH_UMBRELLA = item("repair/cloth_umbrella");
+    public static final TagKey<Item> REPAIR_REFLECTIVE_UMBRELLA = item("repair/reflective_umbrella");
 
     /** 햇빛 가림 지붕 (차열 유리 등): 그 아래의 노출면 블록 변화·햇빛 물 증발을 막는다 (SunShield). */
     /** 가까이만 있어도 피해를 주는 뜨거운 블록 (MeteorHeat). 기본 메테오 블록 */

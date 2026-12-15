@@ -582,7 +582,8 @@ public final class SapConfig {
             builder.comment("Umbrellas work in either hand. Item tags: #umbrellas (blocks sun heat),",
                     "#umbrellas/reflective (also blocks catching fire under the sky and lowers ambient heat).",
                     "Neither stops the fire line (the height above which everything burns).",
-                    "Durability: cloth 3000, reflective 9000 (fixed). Neither wears out in the shade.");
+                    "Durability: cloth 1500, reflective 4500 (fixed). Neither wears out in the shade.",
+                    "Repair at an anvil: #repair/cloth_umbrella (wool), #repair/reflective_umbrella (amethyst shard).");
             builder.push("umbrella");
             clothUmbrellaWearStage = builder
                     .comment("First stage in which a cloth umbrella wears out while in the sun.")

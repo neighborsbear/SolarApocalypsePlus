@@ -548,7 +548,7 @@
   "solarapocalypseplus.config.key.gear": "Survival Gear",
   "solarapocalypseplus.config.key.gear.tooltip": "Survival gear.",
   "solarapocalypseplus.config.key.umbrella": "Umbrellas",
-  "solarapocalypseplus.config.key.umbrella.tooltip": "Umbrellas work in either hand. A cloth umbrella blocks sun heat; a reflective umbrella also blocks catching fire under the sky and lowers ambient heat.\nNeither stops the fire line. Durability: cloth 3000, reflective 9000. Neither wears out in the shade.",
+  "solarapocalypseplus.config.key.umbrella.tooltip": "Umbrellas work in either hand. A cloth umbrella blocks sun heat; a reflective umbrella also blocks catching fire under the sky and lowers ambient heat.\nNeither stops the fire line. Durability: cloth 1500, reflective 4500. Neither wears out in the shade. Repair at an anvil: cloth with wool, reflective with amethyst shards.",
   "solarapocalypseplus.config.key.clothUmbrellaWearStage": "Cloth Umbrella Wear Stage",
   "solarapocalypseplus.config.key.clothUmbrellaWearStage.tooltip": "First stage in which a cloth umbrella wears out while in the sun.",
   "solarapocalypseplus.config.key.clothUmbrellaWear": "Cloth Umbrella Wear",
