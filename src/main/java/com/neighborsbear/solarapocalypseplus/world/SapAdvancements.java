@@ -28,6 +28,7 @@ public final class SapAdvancements {
     public static final String WATER_REFUGE = "water_refuge";
     public static final String THIRST_QUENCHED = "thirst_quenched";
     public static final String WET_HOOD = "wet_hood";
+    public static final String WALK_IN_FIRE = "walk_in_fire";
     public static final String BURNED_UP = "burned_up";
     public static final String NO_PARADISE = "no_paradise";
     public static final String UNDERGROUND_HOME = "underground_home";
@@ -70,7 +71,7 @@ public final class SapAdvancements {
         }
     }
 
-    /** 1초마다: "아직 살아 있다"(섬광 뒤 하루), "젖은 머리", "몰록"(종말 단계에 위험선 아래 오버월드). 게임 모드 제한 없음. */
+    /** 1초마다: "아직 살아 있다"(섬광 뒤 하루), "젖은 머리", "불 속을 걷는 자"(내열 장비 4부위), "몰록"(종말 단계에 위험선 아래 오버월드). 게임 모드 제한 없음. */
     public static void tick(MinecraftServer server) {
         long now = server.overworld().getDayTime();
         boolean restored = ApocalypseData.get(server).isRestored();
@@ -90,6 +91,9 @@ public final class SapAdvancements {
             }
             if (player.getItemBySlot(EquipmentSlot.HEAD).is(ModTags.WET_HOODS)) {
                 award(player, WET_HOOD);
+            }
+            if (HeatGear.fullHeatArmor(HeatGear.heatArmorPieces(player))) {
+                award(player, WALK_IN_FIRE);
             }
             if (doomSurvive && player.isAlive() && player.level().dimension() == Level.OVERWORLD
                     && player.getY() < doomLine.fireMinY()) {

@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "solarapocalypseplus:heat_resistant_helmet",
+    "solarapocalypseplus:heat_resistant_chestplate",
+    "solarapocalypseplus:heat_resistant_leggings",
+    "solarapocalypseplus:heat_resistant_boots"
+  ]
+}

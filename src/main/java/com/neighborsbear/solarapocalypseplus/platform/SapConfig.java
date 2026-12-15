@@ -299,6 +299,9 @@ public final class SapConfig {
         public final ForgeConfigSpec.DoubleValue wetHoodSun;
         public final ForgeConfigSpec.DoubleValue wetHoodAmbient;
         public final ForgeConfigSpec.IntValue wetHoodSeconds;
+        public final ForgeConfigSpec.DoubleValue armorAmbientPerPiece;
+        public final ForgeConfigSpec.DoubleValue maxAmbientReduction;
+        public final ForgeConfigSpec.IntValue armorWear;
         public final ForgeConfigSpec.IntValue observerTrackStart;
         public final ForgeConfigSpec.IntValue observerTrackEnd;
         public final ForgeConfigSpec.IntValue observerCheckInterval;
@@ -615,6 +618,20 @@ public final class SapConfig {
                     .comment("Seconds a wet hood stays wet while worn.")
                     .defineInRange("wetHoodSeconds", 300, 1, 3600);
             builder.pop();
+            builder.comment("Heat-resistant armor (item tag #heat_resistant_armor): each piece worn lowers ambient heat.",
+                    "With all 4 pieces you do not catch fire above the fire line (catching fire under the sky still needs",
+                    "a reflective umbrella). Made by upgrading netherite armor at a smithing table.");
+            builder.push("armor");
+            armorAmbientPerPiece = builder
+                    .comment("Ambient heat lowered per heat-resistant armor piece (0.2 = 20% less each).")
+                    .defineInRange("armorAmbientPerPiece", 0.2, 0.0, 1.0);
+            maxAmbientReduction = builder
+                    .comment("Most ambient heat all gear together can lower (umbrella, hood, armor; 0.7 = 70%).")
+                    .defineInRange("maxAmbientReduction", 0.7, 0.0, 1.0);
+            armorWear = builder
+                    .comment("Durability each heat-resistant armor piece loses per second above the fire line. 0 = never.")
+                    .defineInRange("armorWear", 1, 0, 100);
+            builder.pop();
             builder.pop();
 
             builder.comment("Ending devices.");
@@ -873,6 +890,8 @@ public final class SapConfig {
         CanteenItem.configure(SERVER.canteenCapacity.get());
         HeatGear.configureHood(SERVER.wetHoodSun.get(), SERVER.wetHoodAmbient.get());
         HoodItem.configure(SERVER.wetHoodSeconds.get());
+        HeatGear.configureArmor(SERVER.armorAmbientPerPiece.get(), SERVER.maxAmbientReduction.get(),
+                SERVER.armorWear.get());
         int trackStart = SERVER.observerTrackStart.get();
         int trackEnd = SERVER.observerTrackEnd.get();
         if (trackStart >= trackEnd) {

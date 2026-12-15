@@ -150,6 +150,8 @@ public final class HeatSystem {
             // 우산: 햇빛 열기를 막는다. 반사 우산은 하늘 아래 발화도 막고 주변 열기를 줄인다. 발화선은 못 막는다.
             HeatGear.Umbrella umbrella = HeatGear.umbrella(entity);
             boolean reflective = umbrella != null && umbrella.reflective();
+            // 내열 장비: 부위마다 주변 열기를 줄이고, 4부위면 발화선 위에서도 불이 붙지 않는다. 하늘 아래 발화는 못 막는다.
+            int armorPieces = HeatGear.heatArmorPieces(entity);
 
             if (exposedToSun && umbrella == null) {
                 sunRate = danger.sunRate(state, model.interpolate());
@@ -159,17 +161,24 @@ public final class HeatSystem {
             }
             if (entity.getY() >= line.ambientMinY()) {
                 ambientRate = danger.ambientRate(state, model.interpolate());
+                // 장비 배율은 모두 곱하고, 합친 감소율은 상한(기본 70%)까지
+                double ambientFactor = HeatGear.armorAmbientFactor(armorPieces);
                 if (reflective) {
-                    ambientRate *= HeatGear.reflectiveAmbientFactor();
+                    ambientFactor *= HeatGear.reflectiveAmbientFactor();
                 }
                 if (wetHood) {
-                    ambientRate *= HeatGear.wetHoodAmbientFactor();
+                    ambientFactor *= HeatGear.wetHoodAmbientFactor();
                 }
+                ambientRate *= HeatGear.limitAmbientFactor(ambientFactor);
             }
-            fire = (line.fireSky() && exposedToSun && !reflective) || aboveFireLine;
+            fire = (line.fireSky() && exposedToSun && !reflective)
+                    || (aboveFireLine && !HeatGear.fullHeatArmor(armorPieces));
             strokeAllowed = line.heatStroke();
             if (umbrella != null) {
                 HeatGear.wear(entity, umbrella, state.stage(), exposedToSun, aboveFireLine, seconds);
+            }
+            if (armorPieces > 0 && aboveFireLine) {
+                HeatGear.wearArmor(entity, seconds);
             }
         }
         // 종말 END: 물속이어도 불이 붙고(바닐라가 물속 불은 끈다) 지속 피해로 결국 죽는다

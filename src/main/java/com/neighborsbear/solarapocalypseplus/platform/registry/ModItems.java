@@ -2,19 +2,26 @@ package com.neighborsbear.solarapocalypseplus.platform.registry;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
+import com.neighborsbear.solarapocalypseplus.world.item.HeatArmorMaterial;
 import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
 import com.neighborsbear.solarapocalypseplus.world.item.MeteorCompassItem;
 import com.neighborsbear.solarapocalypseplus.world.item.SolarCellItem;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SimpleFoiledItem;
+import net.minecraft.world.item.SmithingTemplateItem;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 public final class ModItems {
@@ -125,6 +132,18 @@ public final class ModItems {
     public static final RegistryObject<Item> WET_HOOD = ITEMS.register("wet_hood",
             () -> new HoodItem(new Item.Properties().stacksTo(1), true, () -> ModItems.HOOD.get()));
 
+    // ── 내열 장비 (24). 네더라이트 갑옷을 내열 강화 형판으로 강화한다. 모두 타지 않는다. ──
+    /** 내열 강화 형판: 대장장이 작업대에서 네더라이트 갑옷 + 고강도 내열 금속 → 내열 갑옷. */
+    public static final RegistryObject<Item> HEAT_RESISTANT_UPGRADE_SMITHING_TEMPLATE = ITEMS.register(
+            "heat_resistant_upgrade_smithing_template", ModItems::heatResistantUpgradeTemplate);
+    /** 내열 갑옷: 부위마다 주변 열기를 줄이고, 4부위면 발화선 위에서도 불이 붙지 않는다 (태그 heat_resistant_armor). */
+    public static final RegistryObject<Item> HEAT_RESISTANT_HELMET = heatArmor("heat_resistant_helmet", ArmorItem.Type.HELMET);
+    public static final RegistryObject<Item> HEAT_RESISTANT_CHESTPLATE = heatArmor("heat_resistant_chestplate",
+            ArmorItem.Type.CHESTPLATE);
+    public static final RegistryObject<Item> HEAT_RESISTANT_LEGGINGS = heatArmor("heat_resistant_leggings",
+            ArmorItem.Type.LEGGINGS);
+    public static final RegistryObject<Item> HEAT_RESISTANT_BOOTS = heatArmor("heat_resistant_boots", ArmorItem.Type.BOOTS);
+
     /** 모드 창작 탭 아이콘 (종말 태양 그림). 탭에는 넣지 않는다. */
     public static final RegistryObject<Item> TAB_ICON = ITEMS.register("tab_icon", () -> new Item(new Item.Properties()));
 
@@ -152,6 +171,30 @@ public final class ModItems {
     /** 좌표 아이템: 네더의 별과 같이 UNCOMMON 등급, 늘 반짝이고, 타지 않는다. */
     private static RegistryObject<Item> coordinates(String name) {
         return ITEMS.register(name, () -> new SimpleFoiledItem(new Item.Properties().fireResistant().rarity(Rarity.UNCOMMON)));
+    }
+
+    private static RegistryObject<Item> heatArmor(String name, ArmorItem.Type type) {
+        return ITEMS.register(name, () -> new ArmorItem(HeatArmorMaterial.HEAT_RESISTANT, type,
+                new Item.Properties().fireResistant()));
+    }
+
+    /** 바닐라 네더라이트 강화 형판과 같은 모양의 설명·빈 칸 아이콘. 번역 키는 item.solarapocalypseplus.smithing_template.* */
+    private static Item heatResistantUpgradeTemplate() {
+        String prefix = "item." + SolarApocalypsePlus.MODID + ".smithing_template.heat_resistant_upgrade.";
+        List<ResourceLocation> armorIcons = List.of(
+                new ResourceLocation("item/empty_armor_slot_helmet"),
+                new ResourceLocation("item/empty_armor_slot_chestplate"),
+                new ResourceLocation("item/empty_armor_slot_leggings"),
+                new ResourceLocation("item/empty_armor_slot_boots"));
+        return new SmithingTemplateItem(
+                Component.translatable(prefix + "applies_to").withStyle(ChatFormatting.BLUE),
+                Component.translatable(prefix + "ingredients").withStyle(ChatFormatting.BLUE),
+                Component.translatable("upgrade." + SolarApocalypsePlus.MODID + ".heat_resistant_upgrade")
+                        .withStyle(ChatFormatting.GRAY),
+                Component.translatable(prefix + "base_slot_description"),
+                Component.translatable(prefix + "additions_slot_description"),
+                armorIcons,
+                List.of(new ResourceLocation("item/empty_slot_ingot")));
     }
 
     private static RegistryObject<Item> fireproof(String name) {
