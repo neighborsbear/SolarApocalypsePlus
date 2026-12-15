@@ -68,6 +68,7 @@ public final class ClientEvents {
                 EndOverlay.tick();
                 AshParticles.tick();
                 HeatFeedback.tick();
+                AmbientSounds.tick();
             }
         }
 
@@ -101,6 +102,7 @@ public final class ClientEvents {
             SkyEffects.reset();
             HeatHud.reset();
             EndOverlay.reset();
+            AmbientSounds.reset();
         }
     }
 }

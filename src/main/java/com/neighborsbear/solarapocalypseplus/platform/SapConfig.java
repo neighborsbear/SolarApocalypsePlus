@@ -70,6 +70,11 @@ public final class SapConfig {
     }
 
     /** "#RRGGBB" 형식인가. */
+    /** 소리 이름 (namespace:path) 형식인가 */
+    private static boolean isSoundName(Object value) {
+        return value instanceof String s && net.minecraft.resources.ResourceLocation.tryParse(s) != null;
+    }
+
     private static boolean isColor(Object value) {
         return value instanceof String s && s.matches("#[0-9A-Fa-f]{6}");
     }
@@ -132,6 +137,20 @@ public final class SapConfig {
         public final ForgeConfigSpec.BooleanValue heartbeat;
         public final ForgeConfigSpec.DoubleValue heartbeatVolume;
         public final ForgeConfigSpec.BooleanValue sweat;
+        public final ForgeConfigSpec.BooleanValue wind;
+        public final ForgeConfigSpec.ConfigValue<String> windSound;
+        public final ForgeConfigSpec.DoubleValue[] windVolume = new ForgeConfigSpec.DoubleValue[Stage.values().length];
+        public final ForgeConfigSpec.BooleanValue crackle;
+        public final ForgeConfigSpec.ConfigValue<String> crackleSound;
+        public final ForgeConfigSpec.DoubleValue[] cracklePerSecond = new ForgeConfigSpec.DoubleValue[Stage.values().length];
+        public final ForgeConfigSpec.BooleanValue rumble;
+        public final ForgeConfigSpec.ConfigValue<String> rumbleSound;
+        public final ForgeConfigSpec.EnumValue<Stage> rumbleStage;
+        public final ForgeConfigSpec.IntValue rumbleInterval;
+
+        /** 바람 크기·타닥 소리 초당 횟수 기본값 (유예~종말) */
+        private static final double[] DEFAULT_WIND_VOLUME = {0.0, 0.0, 0.0, 0.3, 0.5, 0.7, 0.9};
+        private static final double[] DEFAULT_CRACKLE_PER_SECOND = {0.0, 0.0, 0.0, 0.2, 0.5, 1.0, 1.5};
 
         /** 재 입자 틱당 개수 기본값 (유예~종말) */
         private static final double[] DEFAULT_ASH_PER_TICK = {0.0, 0.0, 0.0, 1.0, 3.0, 6.0, 10.0};
@@ -300,6 +319,49 @@ public final class SapConfig {
             sweat = builder
                     .comment("Show sweat drops around your head from heat II (third person only).")
                     .define("sweat", true);
+            builder.pop();
+
+            builder.comment("Ambient sounds in the overworld before restoration (vanilla Ambient/Environment volume).",
+                    "Sound names can be any sound event, e.g. from a resource pack or another mod.");
+            builder.push("ambient");
+            wind = builder
+                    .comment("A looping wind sound where the sky is visible. It fades out indoors and underground.")
+                    .define("wind", true);
+            windSound = builder
+                    .comment("Sound name of the wind loop.")
+                    .define("windSound", "minecraft:ambient.basalt_deltas.loop", SapConfig::isSoundName);
+            builder.comment("Wind volume in each stage (0.0 = none).");
+            builder.push("windVolume");
+            for (Stage stage : Stage.values()) {
+                int i = stage.ordinal();
+                windVolume[i] = builder.defineInRange(stage.id(), DEFAULT_WIND_VOLUME[i], 0.0, 1.0);
+            }
+            builder.pop();
+            crackle = builder
+                    .comment("Crackling sounds around you where the sky is visible.")
+                    .define("crackle", true);
+            crackleSound = builder
+                    .comment("Sound name of the crackling.")
+                    .define("crackleSound", "minecraft:block.campfire.crackle", SapConfig::isSoundName);
+            builder.comment("Crackles per second in each stage (on average).");
+            builder.push("cracklePerSecond");
+            for (Stage stage : Stage.values()) {
+                int i = stage.ordinal();
+                cracklePerSecond[i] = builder.defineInRange(stage.id(), DEFAULT_CRACKLE_PER_SECOND[i], 0.0, 20.0);
+            }
+            builder.pop();
+            rumble = builder
+                    .comment("A low rumble now and then where the sky is not visible (underground, indoors).")
+                    .define("rumble", true);
+            rumbleSound = builder
+                    .comment("Sound name of the rumble.")
+                    .define("rumbleSound", "minecraft:ambient.basalt_deltas.additions", SapConfig::isSoundName);
+            rumbleStage = builder
+                    .comment("First stage with the rumble.")
+                    .defineEnum("rumbleStage", Stage.LAST);
+            rumbleInterval = builder
+                    .comment("Average seconds between rumbles.")
+                    .defineInRange("rumbleInterval", 20, 1, 3600);
             builder.pop();
         }
     }
