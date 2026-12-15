@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_ingots_netherite": {
+    "has_storage_blocks_gold": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
           {
-            "tag": "forge:ingots/netherite"
+            "tag": "forge:storage_blocks/gold"
           }
         ]
       }
@@ -40,7 +40,7 @@
   },
   "requirements": [
     [
-      "has_ingots_netherite",
+      "has_storage_blocks_gold",
       "has_obsidian",
       "has_gems_diamond",
       "has_the_recipe"

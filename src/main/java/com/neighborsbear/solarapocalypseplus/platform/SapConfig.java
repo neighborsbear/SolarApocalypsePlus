@@ -582,7 +582,7 @@ public final class SapConfig {
             builder.comment("Umbrellas work in either hand. Item tags: #umbrellas (blocks sun heat),",
                     "#umbrellas/reflective (also blocks catching fire under the sky and lowers ambient heat).",
                     "Neither stops the fire line (the height above which everything burns).",
-                    "Durability: cloth 200, reflective 600 (fixed).");
+                    "Durability: cloth 3000, reflective 9000 (fixed). Neither wears out in the shade.");
             builder.push("umbrella");
             clothUmbrellaWearStage = builder
                     .comment("First stage in which a cloth umbrella wears out while in the sun.")
@@ -591,7 +591,7 @@ public final class SapConfig {
                     .comment("Durability a cloth umbrella loses per second in the sun (from the stage above). 0 = never.")
                     .defineInRange("clothUmbrellaWear", 1, 0, 100);
             reflectiveUmbrellaWear = builder
-                    .comment("Durability a reflective umbrella loses per second above the fire line. 0 = never.")
+                    .comment("Durability a reflective umbrella loses per second in the sun above the fire line. 0 = never.")
                     .defineInRange("reflectiveUmbrellaWear", 1, 0, 100);
             reflectiveUmbrellaAmbient = builder
                     .comment("Ambient heat multiplier while holding a reflective umbrella (0.75 = 25% less).")

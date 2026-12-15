@@ -17,7 +17,7 @@ public final class HeatGear {
     private static volatile Stage clothWearStart = Stage.STAGE_3;
     /** 천 우산이 햇빛 아래에서 1초에 닳는 내구도 */
     private static volatile int clothWearPerSecond = 1;
-    /** 반사 우산이 발화선 위에서 1초에 닳는 내구도 */
+    /** 반사 우산이 햇빛에 드러난 채 발화선 위에 있을 때 1초에 닳는 내구도 */
     private static volatile int reflectiveWearPerSecond = 1;
     /** 반사 우산을 들었을 때 주변 열기 배율 */
     private static volatile double reflectiveAmbientFactor = 0.75;
@@ -152,14 +152,15 @@ public final class HeatGear {
     }
 
     /**
-     * 우산 내구도를 닳게 한다. 천 우산: 설정한 단계부터 햇빛에 드러나 있을 때. 반사 우산: 발화선 위에 있을 때.
+     * 우산 내구도를 닳게 한다. 천 우산: 설정한 단계부터 햇빛에 드러나 있을 때. 반사 우산: 햇빛에 드러난 채 발화선 위에 있을 때.
+     * 그늘에서는 둘 다 닳지 않는다.
      * 내구도가 없는 (다른 모드) 우산은 닳지 않는다.
      */
     public static void wear(LivingEntity entity, Umbrella umbrella, Stage stage,
                             boolean exposedToSun, boolean aboveFireLine, int seconds) {
         int amount;
         if (umbrella.reflective()) {
-            amount = aboveFireLine ? reflectiveWearPerSecond * seconds : 0;
+            amount = exposedToSun && aboveFireLine ? reflectiveWearPerSecond * seconds : 0;
         } else {
             amount = exposedToSun && stage.ordinal() >= clothWearStart.ordinal() ? clothWearPerSecond * seconds : 0;
         }

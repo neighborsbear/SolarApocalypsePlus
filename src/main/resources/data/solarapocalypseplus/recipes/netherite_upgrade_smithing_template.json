@@ -3,7 +3,7 @@
   "category": "misc",
   "pattern": [
     "DOD",
-    "DND",
+    "DGD",
     "DDD"
   ],
   "key": {
@@ -13,8 +13,8 @@
     "O": {
       "tag": "forge:obsidian"
     },
-    "N": {
-      "tag": "forge:ingots/netherite"
+    "G": {
+      "tag": "forge:storage_blocks/gold"
     }
   },
   "result": {

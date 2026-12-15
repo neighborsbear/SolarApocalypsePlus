@@ -1,7 +1,6 @@
 {
   "replace": false,
   "values": [
-    "minecraft:netherite_upgrade_smithing_template",
     "solarapocalypseplus:heat_resistant_upgrade_smithing_template"
   ]
 }

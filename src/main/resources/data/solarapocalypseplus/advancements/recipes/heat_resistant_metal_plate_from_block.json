@@ -1,0 +1,35 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_heat_resistant_high_strength_metal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "solarapocalypseplus:heat_resistant_high_strength_metal"
+            ]
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "solarapocalypseplus:heat_resistant_metal_plate_from_block"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_heat_resistant_high_strength_metal",
+      "has_the_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "solarapocalypseplus:heat_resistant_metal_plate_from_block"
+    ]
+  },
+  "sends_telemetry_event": false
+}

@@ -1,0 +1,48 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_redstone_coated_metal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "solarapocalypseplus:redstone_coated_metal"
+            ]
+          }
+        ]
+      }
+    },
+    "has_heat_resistant_upgrade_smithing_template": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "solarapocalypseplus:heat_resistant_upgrade_smithing_template"
+            ]
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "solarapocalypseplus:heat_resistant_metal_plate"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_redstone_coated_metal",
+      "has_heat_resistant_upgrade_smithing_template",
+      "has_the_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "solarapocalypseplus:heat_resistant_metal_plate"
+    ]
+  },
+  "sends_telemetry_event": false
+}

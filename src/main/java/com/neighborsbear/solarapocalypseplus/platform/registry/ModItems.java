@@ -3,9 +3,11 @@ package com.neighborsbear.solarapocalypseplus.platform.registry;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
 import com.neighborsbear.solarapocalypseplus.world.item.HeatArmorMaterial;
+import com.neighborsbear.solarapocalypseplus.world.item.HeatTemplateItem;
 import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
 import com.neighborsbear.solarapocalypseplus.world.item.MeteorCompassItem;
 import com.neighborsbear.solarapocalypseplus.world.item.SolarCellItem;
+import com.neighborsbear.solarapocalypseplus.world.item.UmbrellaItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -14,7 +16,6 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SimpleFoiledItem;
-import net.minecraft.world.item.SmithingTemplateItem;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -116,10 +117,10 @@ public final class ModItems {
 
     /** 우산: 손에 들면 햇빛 열기를 막는다 (태그 umbrellas). 효과는 HeatSystem·HeatGear. */
     public static final RegistryObject<Item> CLOTH_UMBRELLA = ITEMS.register("cloth_umbrella",
-            () -> new Item(new Item.Properties().durability(200)));
+            () -> new UmbrellaItem(new Item.Properties().durability(3000)));
     /** 반사 우산: 하늘 아래 발화도 막고 주변 열기를 줄인다 (태그 umbrellas/reflective). */
     public static final RegistryObject<Item> REFLECTIVE_UMBRELLA = ITEMS.register("reflective_umbrella",
-            () -> new Item(new Item.Properties().durability(600)));
+            () -> new UmbrellaItem(new Item.Properties().durability(9000)));
 
     /** 수통: 물을 여러 번 담아 마신다 (태그 drinks/medium). */
     public static final RegistryObject<Item> CANTEEN = ITEMS.register("canteen",
@@ -136,6 +137,8 @@ public final class ModItems {
     /** 내열 강화 형판: 대장장이 작업대에서 네더라이트 갑옷 + 고강도 내열 금속 → 내열 갑옷. */
     public static final RegistryObject<Item> HEAT_RESISTANT_UPGRADE_SMITHING_TEMPLATE = ITEMS.register(
             "heat_resistant_upgrade_smithing_template", ModItems::heatResistantUpgradeTemplate);
+    /** 내열 금속판: 내열 장비를 모루에서 고치는 재료 (1장에 25%). */
+    public static final RegistryObject<Item> HEAT_RESISTANT_METAL_PLATE = fireproof("heat_resistant_metal_plate");
     /** 내열 갑옷: 부위마다 주변 열기를 줄이고, 4부위면 발화선 위에서도 불이 붙지 않는다 (태그 heat_resistant_armor). */
     public static final RegistryObject<Item> HEAT_RESISTANT_HELMET = heatArmor("heat_resistant_helmet", ArmorItem.Type.HELMET);
     public static final RegistryObject<Item> HEAT_RESISTANT_CHESTPLATE = heatArmor("heat_resistant_chestplate",
@@ -178,7 +181,7 @@ public final class ModItems {
                 new Item.Properties().fireResistant()));
     }
 
-    /** 바닐라 네더라이트 강화 형판과 같은 모양의 설명·빈 칸 아이콘. 번역 키는 item.solarapocalypseplus.smithing_template.* */
+    /** 바닐라 네더라이트 강화 형판과 같은 모양의 설명·빈 칸 아이콘. 번역 키는 item.solarapocalypseplus.smithing_template.*. 타지 않는다. */
     private static Item heatResistantUpgradeTemplate() {
         String prefix = "item." + SolarApocalypsePlus.MODID + ".smithing_template.heat_resistant_upgrade.";
         List<ResourceLocation> armorIcons = List.of(
@@ -186,7 +189,7 @@ public final class ModItems {
                 new ResourceLocation("item/empty_armor_slot_chestplate"),
                 new ResourceLocation("item/empty_armor_slot_leggings"),
                 new ResourceLocation("item/empty_armor_slot_boots"));
-        return new SmithingTemplateItem(
+        return new HeatTemplateItem(
                 Component.translatable(prefix + "applies_to").withStyle(ChatFormatting.BLUE),
                 Component.translatable(prefix + "ingredients").withStyle(ChatFormatting.BLUE),
                 Component.translatable("upgrade." + SolarApocalypsePlus.MODID + ".heat_resistant_upgrade")
