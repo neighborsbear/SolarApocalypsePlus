@@ -20,6 +20,7 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
@@ -67,6 +68,10 @@ public class SolarApocalypsePlus {
 
     private void commonSetup(final FMLCommonSetupEvent event) {
         event.enqueueWork(SapNetwork::register);
+        // Curios 가 있을 때만 연동 클래스를 불러온다 (선택 의존성)
+        if (ModList.get().isLoaded("curios")) {
+            com.neighborsbear.solarapocalypseplus.platform.compat.CuriosCompat.init();
+        }
         LOGGER.info("Solar Apocalypse Plus loaded");
     }
 }

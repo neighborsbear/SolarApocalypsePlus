@@ -1,0 +1,7 @@
+{
+  "order": 62,
+  "icon": "minecraft:item/empty_armor_slot_leggings",
+  "validators": [
+    "curios:tag"
+  ]
+}

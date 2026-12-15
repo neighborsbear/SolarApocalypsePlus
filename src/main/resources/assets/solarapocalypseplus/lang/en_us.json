@@ -586,6 +586,10 @@
   "solarapocalypseplus.config.key.relayFlame.tooltip": "A shared respawn block that does not burn or melt.",
   "solarapocalypseplus.config.key.relayFlameEnabled": "Relay Flame Respawn",
   "solarapocalypseplus.config.key.relayFlameEnabled.tooltip": "Players without a usable bed (or respawn anchor), and players joining for the first time, start next to the most recently placed Relay Flame in any dimension.\nIf it is broken, the one placed before it is used, then the world spawn.\nTurn off to make the Relay Flame only a light-giving block.",
+  "solarapocalypseplus.config.key.compat": "Mod Compatibility",
+  "solarapocalypseplus.config.key.compat.tooltip": "Compatibility with other mods. Each one works only when that mod is installed.",
+  "solarapocalypseplus.config.key.curiosEnabled": "Curios",
+  "solarapocalypseplus.config.key.curiosEnabled.tooltip": "The wet hood, heat resistant armor and canteen also work in Curios slots, with the same effects as in the armor slots, and are drawn on the player. Off = gear in Curios slots does nothing and is not drawn (the slots stay).",
   "solarapocalypseplus.config.key.dimensions": "Nether and End",
   "solarapocalypseplus.config.key.dimensions.tooltip": "While closed, portals still open, but nothing can travel into them (leaving is allowed): a portal something tries to use breaks, and end portal frames drop their eyes. Both open again once the sun is restored.",
   "solarapocalypseplus.config.key.netherEnabled": "Nether Open",
@@ -793,5 +797,9 @@
   "advancements.solarapocalypseplus.blue_sun.title": "Blue Sun",
   "advancements.solarapocalypseplus.blue_sun.description": "Stabilize the sun into a blue star",
   "advancements.solarapocalypseplus.root_pfo.title": "Solar Apocalypse Plus",
-  "advancements.solarapocalypseplus.root_pfo.description": "Survive under the swelling red sun"
+  "advancements.solarapocalypseplus.root_pfo.description": "Survive under the swelling red sun",
+  "curios.identifier.clothes_hat": "Hat",
+  "curios.identifier.clothes_torso": "Torso",
+  "curios.identifier.clothes_pants": "Pants",
+  "curios.identifier.clothes_socks": "Socks"
 }

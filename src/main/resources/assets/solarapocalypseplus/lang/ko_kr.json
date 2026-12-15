@@ -586,6 +586,10 @@
   "solarapocalypseplus.config.key.relayFlame.tooltip": "타지도 녹지도 않는 공용 리스폰 블록.",
   "solarapocalypseplus.config.key.relayFlameEnabled": "성화대 리스폰",
   "solarapocalypseplus.config.key.relayFlameEnabled.tooltip": "쓸 수 있는 침대(또는 리스폰 정박기)가 없는 플레이어와 처음 접속한 플레이어가, 어느 차원이든 가장 최근에 설치한 성화대 옆에서 시작한다.\n그 성화대가 부서지면 바로 전에 설치한 것, 다 없으면 월드 스폰.\n끄면 성화대는 빛을 내는 블록일 뿐이다.",
+  "solarapocalypseplus.config.key.compat": "모드 호환",
+  "solarapocalypseplus.config.key.compat.tooltip": "다른 모드와의 연동. 그 모드가 설치되어 있을 때만 동작한다.",
+  "solarapocalypseplus.config.key.curiosEnabled": "Curios",
+  "solarapocalypseplus.config.key.curiosEnabled.tooltip": "젖은 두건·내열 장비·수통을 Curios 칸에서도 쓴다. 효과는 장비 칸과 같고 플레이어 몸에 그려진다. 끄면 Curios 칸의 장비는 아무 효과가 없고 그려지지 않는다 (칸은 남음).",
   "solarapocalypseplus.config.key.dimensions": "네더·엔드",
   "solarapocalypseplus.config.key.dimensions.tooltip": "닫혀 있어도 차원문은 열리지만 그 차원으로 들어갈 수 없다(나오는 것은 됨). 들어가려 하면 차원문이 깨지고, 엔드 포털 틀의 눈은 빠져 떨어진다. 태양이 복원되면 다시 열린다.",
   "solarapocalypseplus.config.key.netherEnabled": "네더 열기",
@@ -793,5 +797,9 @@
   "advancements.solarapocalypseplus.blue_sun.title": "푸른 태양",
   "advancements.solarapocalypseplus.blue_sun.description": "태양을 안정시켜 푸른 태양으로 되돌리세요",
   "advancements.solarapocalypseplus.root_pfo.title": "솔라 아포칼립스 플러스",
-  "advancements.solarapocalypseplus.root_pfo.description": "붉게 부푼 태양 아래에서 살아남으세요"
+  "advancements.solarapocalypseplus.root_pfo.description": "붉게 부푼 태양 아래에서 살아남으세요",
+  "curios.identifier.clothes_hat": "모자",
+  "curios.identifier.clothes_torso": "상의",
+  "curios.identifier.clothes_pants": "하의",
+  "curios.identifier.clothes_socks": "양말"
 }

@@ -40,6 +40,10 @@ public final class ClientEvents {
                         new CompassItemPropertyFunction((level, stack, entity) -> MeteorCompassItem.target(stack)));
                 // 항성 안정화 장치 GUI
                 MenuScreens.register(ModMenus.STELLAR_STABILIZER.get(), StellarStabilizerScreen::new);
+                // Curios 칸 장비 그리기 (Curios 가 있을 때만 연동 클래스를 불러온다)
+                if (net.minecraftforge.fml.ModList.get().isLoaded("curios")) {
+                    com.neighborsbear.solarapocalypseplus.platform.compat.CuriosClientCompat.init();
+                }
             });
         }
 

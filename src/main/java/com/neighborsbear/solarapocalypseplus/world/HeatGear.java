@@ -5,11 +5,16 @@ import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 /**
  * 생존 장비가 열기 계산에 주는 효과. 장비는 태그로 찾는다 (다른 모드 장비 호환).
+ * 젖은 두건과 내열 장비는 장비 칸 밖의 착용 칸(Curios, ExtraSlots)에 있어도 효과가 같다.
  * 설정값은 platform 쪽에서 configure()로 넣어 준다.
  */
 public final class HeatGear {
@@ -32,10 +37,17 @@ public final class HeatGear {
     /** 내열 장비가 발화선 위에서 1초에 닳는 내구도 (부위마다) */
     private static volatile int armorWearPerSecond = 1;
 
+    /** 장비 칸 밖의 착용 칸 (Curios 가 있으면 platform 쪽이 넣어 준다) */
+    private static volatile ExtraSlots extraSlots = ExtraSlots.NONE;
+
     private static final EquipmentSlot[] ARMOR_SLOTS = {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     private HeatGear() {
+    }
+
+    public static void setExtraSlots(ExtraSlots slots) {
+        extraSlots = slots;
     }
 
     public static void configure(Stage newClothWearStart, int newClothWear, int newReflectiveWear,
@@ -57,15 +69,36 @@ public final class HeatGear {
         armorWearPerSecond = newWear;
     }
 
-    /** 입고 있는 내열 장비(태그 heat_resistant_armor) 부위 수. 0~4. */
+    /**
+     * 입고 있는 내열 장비(태그 heat_resistant_armor) 부위 수. 0~4.
+     * 장비 칸과 착용 칸(Curios)을 합쳐 부위(투구·흉갑·레깅스·부츠)마다 한 번만 센다.
+     */
     public static int heatArmorPieces(LivingEntity entity) {
-        int pieces = 0;
+        Set<EquipmentSlot> covered = EnumSet.noneOf(EquipmentSlot.class);
         for (EquipmentSlot slot : ARMOR_SLOTS) {
             if (entity.getItemBySlot(slot).is(ModTags.HEAT_RESISTANT_ARMOR)) {
-                pieces++;
+                covered.add(slot);
             }
         }
-        return pieces;
+        if (covered.size() < ARMOR_SLOTS.length) {
+            for (ExtraSlots.Slot extra : extraSlots.find(entity, stack -> stack.is(ModTags.HEAT_RESISTANT_ARMOR))) {
+                EquipmentSlot slot = armorSlot(extra.stack());
+                if (slot != null) {
+                    covered.add(slot);
+                }
+            }
+        }
+        return covered.size();
+    }
+
+    /** 갑옷이 들어가는 부위. 갑옷 칸에 들어가지 않는 아이템이면 null. */
+    @Nullable
+    private static EquipmentSlot armorSlot(ItemStack stack) {
+        EquipmentSlot slot = stack.getEquipmentSlot();
+        if (slot == null && stack.getItem() instanceof ArmorItem armor) {
+            slot = armor.getEquipmentSlot();
+        }
+        return slot != null && slot.getType() == EquipmentSlot.Type.ARMOR ? slot : null;
     }
 
     /** 내열 장비 부위 수에 따른 주변 열기 배율. 4부위 기본 0.2. */
@@ -95,6 +128,19 @@ public final class HeatGear {
                 stack.hurtAndBreak(amount, entity, e -> e.broadcastBreakEvent(slot));
             }
         }
+        // 착용 칸의 내열 장비도 똑같이 닳는다 (부서지면 칸이 빈다)
+        for (ExtraSlots.Slot extra : extraSlots.find(entity, stack -> stack.is(ModTags.HEAT_RESISTANT_ARMOR))) {
+            ItemStack stack = extra.stack();
+            if (stack.isDamageableItem()) {
+                EquipmentSlot slot = armorSlot(stack);
+                stack.hurtAndBreak(amount, entity, e -> {
+                    if (slot != null) {
+                        e.broadcastBreakEvent(slot);
+                    }
+                });
+                extra.set(stack.isEmpty() ? ItemStack.EMPTY : stack);
+            }
+        }
     }
 
     public static double wetHoodSunFactor() {
@@ -106,24 +152,37 @@ public final class HeatGear {
     }
 
     /**
-     * 머리에 쓴 두건을 처리하고, 젖은 두건(태그 wet_hoods)을 쓰고 있는지 돌려준다.
+     * 머리에 쓴 두건(장비 칸과 착용 칸 모두)을 처리하고, 젖은 두건(태그 wet_hoods)을 쓰고 있는지 돌려준다.
      * 이 모드의 두건은 물·비 속이면 가득 젖고, 아니면 seconds 초만큼 마른다. 태그만 있는 다른 아이템은 마르지 않는다.
      */
     public static boolean tickHood(LivingEntity entity, boolean inWater, boolean inRain, int seconds) {
         ItemStack head = entity.getItemBySlot(EquipmentSlot.HEAD);
-        if (head.getItem() instanceof HoodItem hood) {
-            ItemStack next;
-            if (inWater || inRain) {
-                next = HoodItem.isFullyWet(head) ? head : HoodItem.wetted(head);
-            } else {
-                next = hood.isWet() ? HoodItem.dry(head, seconds) : head;
-            }
-            if (next != head) {
-                entity.setItemSlot(EquipmentSlot.HEAD, next);
-                head = next;
-            }
+        ItemStack next = tickHoodStack(head, inWater, inRain, seconds);
+        if (next != head) {
+            entity.setItemSlot(EquipmentSlot.HEAD, next);
         }
-        return head.is(ModTags.WET_HOODS);
+        boolean wet = next.is(ModTags.WET_HOODS);
+        for (ExtraSlots.Slot extra : extraSlots.find(entity,
+                stack -> stack.getItem() instanceof HoodItem || stack.is(ModTags.WET_HOODS))) {
+            ItemStack stack = extra.stack();
+            ItemStack changed = tickHoodStack(stack, inWater, inRain, seconds);
+            if (changed != stack) {
+                extra.set(changed);
+            }
+            wet |= changed.is(ModTags.WET_HOODS);
+        }
+        return wet;
+    }
+
+    /** 두건 하나를 적시거나 말린 결과. 바뀌지 않으면 같은 객체. */
+    private static ItemStack tickHoodStack(ItemStack stack, boolean inWater, boolean inRain, int seconds) {
+        if (!(stack.getItem() instanceof HoodItem hood)) {
+            return stack;
+        }
+        if (inWater || inRain) {
+            return HoodItem.isFullyWet(stack) ? stack : HoodItem.wetted(stack);
+        }
+        return hood.isWet() ? HoodItem.dry(stack, seconds) : stack;
     }
 
     /** 손에 든 우산. 반사 우산을 먼저 본다 (오른손 → 왼손). 없으면 null. */

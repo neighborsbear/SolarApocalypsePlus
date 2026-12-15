@@ -71,6 +71,11 @@ public final class SapConfig {
 
     /** "#RRGGBB" 형식인가. */
     /** 소리 이름 (namespace:path) 형식인가 */
+    /** Curios 연동이 켜져 있는가. 서버 설정을 아직 받지 않았으면 켬으로 본다. */
+    public static boolean curiosEnabled() {
+        return !SERVER_SPEC.isLoaded() || SERVER.curiosEnabled.get();
+    }
+
     private static boolean isSoundName(Object value) {
         return value instanceof String s && net.minecraft.resources.ResourceLocation.tryParse(s) != null;
     }
@@ -431,6 +436,7 @@ public final class SapConfig {
         private static final double[] DEFAULT_SHOOTING_STARS_PER_MINUTE = {0.0, 0.0, 0.0, 10.0, 40.0, 120.0, 300.0};
         public final ForgeConfigSpec.DoubleValue[] shootingStarsPerMinute = new ForgeConfigSpec.DoubleValue[Stage.values().length];
         public final ForgeConfigSpec.DoubleValue shootingStarMaxLength;
+        public final ForgeConfigSpec.BooleanValue curiosEnabled;
         public final ForgeConfigSpec.BooleanValue rememberHighestDay;
         public final ForgeConfigSpec.IntValue stage1StartDay;
         public final ForgeConfigSpec.IntValue stage2StartDay;
@@ -682,6 +688,15 @@ public final class SapConfig {
             builder.comment("Nether and End. While closed, portals still open, but nothing can travel into them",
                     "(leaving is allowed): a portal something tries to use breaks (end portal frames drop their eyes).",
                     "Both open again once the sun is restored.");
+            builder.comment("Compatibility with other mods. Each one works only when that mod is installed.");
+            builder.push("compat");
+            curiosEnabled = builder
+                    .comment("Curios: the wet hood, heat resistant armor and canteen also work in Curios slots,",
+                            "with the same effects as in the armor slots, and are drawn on the player.",
+                            "false = gear in Curios slots does nothing and is not drawn (the slots stay).")
+                    .define("curiosEnabled", true);
+            builder.pop();
+
             builder.push("dimensions");
             netherEnabled = builder.define("netherEnabled", false);
             endEnabled = builder.define("endEnabled", false);

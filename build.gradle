@@ -143,6 +143,14 @@ repositories {
             includeGroup 'mezz.jei'
         }
     }
+    // Curios API (컴파일 전용, platform/compat/CuriosCompat). 개발 실행은 devmods/ 의 Curios jar.
+    maven {
+        name = 'Curios'
+        url = 'https://maven.theillusivec4.top/'
+        content {
+            includeGroup 'top.theillusivec4.curios'
+        }
+    }
     maven {
         name = 'Modrinth'
         url = 'https://api.modrinth.com/maven'
@@ -177,6 +185,7 @@ dependencies {
     // JEI 모루 수리 표시 (선택 연동): 컴파일에만 쓴다. JEI가 없으면 플러그인 클래스는 로드되지 않는다.
     compileOnly fg.deobf("mezz.jei:jei-1.20.1-common-api:15.75.0.244")
     compileOnly fg.deobf("mezz.jei:jei-1.20.1-forge-api:15.75.0.244")
+    compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:5.14.1+1.20.1:api")
 
     // 개발용 모드: devmods/ 의 jar를 개발 이름으로 바꿔(fg.deobf) runClient·runServer 때만 함께 실행한다.
     // 배포 jar와 mods.toml에는 들어가지 않는다. 폴더는 git에 올리지 않는다.
