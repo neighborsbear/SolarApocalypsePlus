@@ -31,6 +31,8 @@ public class FallingMeteor extends Entity {
             SynchedEntityData.defineId(FallingMeteor.class, EntityDataSerializers.INT);
     /** 이 시간(틱)이 지나도 닿지 않으면 사라진다 */
     private static final int MAX_AGE = 20 * 30;
+    /** 클라이언트가 서버 위치에 맞추는 어긋남 (블록). 이보다 작으면 무시한다. */
+    private static final double CLIENT_CORRECTION = 4.0;
     /** 한 틱에 뚫고 지나갈 수 있는 블록 수 (틱당 2.5블록이라 넉넉하다) */
     private static final int MAX_CARVES_PER_TICK = 16;
 
@@ -121,6 +123,18 @@ public class FallingMeteor extends Entity {
             level().addAlwaysVisibleParticle(ParticleTypes.LARGE_SMOKE, true, x, y, z, 0.0, 0.02, 0.0);
         }
         level().addAlwaysVisibleParticle(ParticleTypes.LAVA, true, from.x, from.y, from.z, 0.0, 0.0, 0.0);
+    }
+
+    /**
+     * 서버 위치 갱신. 클라이언트는 생성 때 받은 위치·속도로 직선 경로를 스스로 따라가므로(서버와 같은 경로),
+     * 지연된 서버 위치로 되돌아가며 버벅이지 않게 크게 어긋날 때만 맞춘다.
+     */
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
+        if (level().isClientSide && distanceToSqr(x, y, z) < CLIENT_CORRECTION * CLIENT_CORRECTION) {
+            return;
+        }
+        super.lerpTo(x, y, z, yRot, xRot, steps, teleport);
     }
 
     /** 하늘 멀리서도 보이게 */

@@ -26,7 +26,8 @@ public final class ModEntities {
             () -> EntityType.Builder.<FallingMeteor>of(FallingMeteor::new, MobCategory.MISC)
                     .sized(1.0F, 1.0F)
                     .clientTrackingRange(16)
-                    .updateInterval(1)
+                    // 클라이언트가 직선 경로를 스스로 따라가므로 위치 갱신은 가끔만 (FallingMeteor.lerpTo)
+                    .updateInterval(20)
                     .fireImmune()
                     .build(SolarApocalypsePlus.id("falling_meteor").toString()));
 
