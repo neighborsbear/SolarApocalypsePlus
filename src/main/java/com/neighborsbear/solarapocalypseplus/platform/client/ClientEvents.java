@@ -67,6 +67,7 @@ public final class ClientEvents {
                 FlashOverlay.tick();
                 EndOverlay.tick();
                 AshParticles.tick();
+                HeatFeedback.tick();
             }
         }
 

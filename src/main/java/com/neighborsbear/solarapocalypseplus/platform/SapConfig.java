@@ -129,6 +129,9 @@ public final class SapConfig {
         public final ForgeConfigSpec.DoubleValue[] ashPerTick = new ForgeConfigSpec.DoubleValue[Stage.values().length];
         public final ForgeConfigSpec.BooleanValue steamParticles;
         public final ForgeConfigSpec.DoubleValue steamPerPuff;
+        public final ForgeConfigSpec.BooleanValue heartbeat;
+        public final ForgeConfigSpec.DoubleValue heartbeatVolume;
+        public final ForgeConfigSpec.BooleanValue sweat;
 
         /** 재 입자 틱당 개수 기본값 (유예~종말) */
         private static final double[] DEFAULT_ASH_PER_TICK = {0.0, 0.0, 0.0, 1.0, 3.0, 6.0, 10.0};
@@ -283,6 +286,20 @@ public final class SapConfig {
             steamPerPuff = builder
                     .comment("Particles per evaporated place sent by the server (fractions are a chance).")
                     .defineInRange("steamPerPuff", 3.0, 0.0, 20.0);
+            builder.pop();
+
+            builder.comment("Heat feedback for yourself: a heartbeat during heat stroke (heat IV) and sweat drops from heat II",
+                    "(third person only). Not in creative, spectator or water.");
+            builder.push("heatFeedback");
+            heartbeat = builder
+                    .comment("Play a heartbeat every second during heat stroke.")
+                    .define("heartbeat", true);
+            heartbeatVolume = builder
+                    .comment("Heartbeat volume (also scaled by the vanilla Players volume).")
+                    .defineInRange("heartbeatVolume", 0.6, 0.0, 1.0);
+            sweat = builder
+                    .comment("Show sweat drops around your head from heat II (third person only).")
+                    .define("sweat", true);
             builder.pop();
         }
     }
