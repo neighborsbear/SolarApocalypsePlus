@@ -29,6 +29,16 @@ public final class HeatHud {
         amplifier = newAmplifier;
     }
 
+    /** 받은 열기 (0~100). 아직 못 받았으면 -1. */
+    public static int heat() {
+        return heat;
+    }
+
+    /** 받은 더위 상태이상 단계 (0 = Ⅰ). 없으면 -1. */
+    public static int amplifier() {
+        return amplifier;
+    }
+
     public static void reset() {
         heat = -1;
         amplifier = -1;

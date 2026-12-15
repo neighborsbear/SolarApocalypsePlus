@@ -120,6 +120,10 @@ public final class SapConfig {
         public final ForgeConfigSpec.EnumValue<HeatHudMode> heatHud;
         public final ForgeConfigSpec.IntValue heatHudOffsetX;
         public final ForgeConfigSpec.IntValue heatHudOffsetY;
+        public final ForgeConfigSpec.BooleanValue heatVignette;
+        public final ForgeConfigSpec.IntValue heatVignetteStart;
+        public final ForgeConfigSpec.DoubleValue heatVignetteMaxOpacity;
+        public final ForgeConfigSpec.BooleanValue heatVignettePulse;
 
         /** 하늘·안개·노을의 붉은 정도 기본값 (유예~종말). */
         private static final double[] DEFAULT_REDNESS_START = {0.0, 0.0, 0.1, 0.25, 0.4, 0.55, 0.7};
@@ -226,6 +230,22 @@ public final class SapConfig {
             heatHudOffsetY = builder
                     .comment("Moves it up (negative = down), in GUI pixels.")
                     .defineInRange("heatHudOffsetY", 0, -1000, 1000);
+            builder.pop();
+
+            builder.comment("Heat vignette: the screen edges turn red as your heat rises. Hidden in creative and spectator mode.");
+            builder.push("vignette");
+            heatVignette = builder
+                    .comment("Show the heat vignette.")
+                    .define("heatVignette", true);
+            heatVignetteStart = builder
+                    .comment("Heat (0-100) above which the vignette starts to show. It is strongest at 100.")
+                    .defineInRange("heatVignetteStart", 40, 0, 99);
+            heatVignetteMaxOpacity = builder
+                    .comment("Opacity of the vignette at heat 100 (0.0 = invisible, 1.0 = full).")
+                    .defineInRange("heatVignetteMaxOpacity", 0.6, 0.0, 1.0);
+            heatVignettePulse = builder
+                    .comment("Slowly pulse like a heartbeat during heat stroke (heat IV). PHOTOSENSITIVITY: set to false to keep it steady.")
+                    .define("heatVignettePulse", true);
             builder.pop();
         }
     }

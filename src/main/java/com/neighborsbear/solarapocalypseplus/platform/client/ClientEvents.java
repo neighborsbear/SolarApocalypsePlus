@@ -44,6 +44,7 @@ public final class ClientEvents {
 
         @SubscribeEvent
         public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
+            event.registerAbove(VanillaGuiOverlay.VIGNETTE.id(), "heat_vignette", HeatVignette.OVERLAY);
             event.registerAbove(VanillaGuiOverlay.PLAYER_HEALTH.id(), "heat", HeatHud.OVERLAY);
             event.registerAboveAll("doom_end", EndOverlay.OVERLAY);
             event.registerAboveAll("flash", FlashOverlay.OVERLAY);
