@@ -33,6 +33,9 @@ public final class SkyEffects {
     private static volatile boolean end = false;
     /** 복원된 게임 틱. -1 = 모름 (연출 없음) */
     private static volatile long restoredAt = -1L;
+    /** 서버가 정한 지금 단계의 별똥별 분당 개수와 최대 길이 배율 */
+    private static volatile float starsPerMinute = 0.0f;
+    private static volatile float starMaxLength = 1.0f;
 
     private SkyEffects() {
     }
@@ -42,9 +45,11 @@ public final class SkyEffects {
     }
 
     public static void update(int stageOrdinal, float newProgress, boolean newRestored, boolean newEnd,
-                              long newRestoredAt) {
+                              long newRestoredAt, float newStarsPerMinute, float newStarMaxLength) {
         end = newEnd;
         restoredAt = newRestoredAt;
+        starsPerMinute = Math.max(0.0f, newStarsPerMinute);
+        starMaxLength = Math.max(1.0f, newStarMaxLength);
         Stage[] stages = Stage.values();
         stage = stageOrdinal >= 0 && stageOrdinal < stages.length ? stages[stageOrdinal] : null;
         progress = Mth.clamp(newProgress, 0.0f, 1.0f);
@@ -55,6 +60,16 @@ public final class SkyEffects {
     @org.jetbrains.annotations.Nullable
     public static Stage stage() {
         return stage;
+    }
+
+    /** 서버가 정한 별똥별 분당 개수 (지금 단계) */
+    public static float starsPerMinute() {
+        return starsPerMinute;
+    }
+
+    /** 서버가 정한 별똥별 최대 길이 배율 */
+    public static float starMaxLength() {
+        return starMaxLength;
     }
 
     /** 복원(엔딩) 상태인가 */
@@ -69,6 +84,8 @@ public final class SkyEffects {
         restored = false;
         end = false;
         restoredAt = -1L;
+        starsPerMinute = 0.0f;
+        starMaxLength = 1.0f;
     }
 
     /** 종말 END 가 진행 중이고 오버월드에 있는가 (불·하얀 화면 연출). 하늘 연출 설정과 무관. */

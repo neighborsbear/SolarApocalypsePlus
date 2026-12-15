@@ -15,6 +15,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.client.event.ViewportEvent;
@@ -70,6 +71,15 @@ public final class ClientEvents {
                 HeatFeedback.tick();
                 AmbientSounds.tick();
                 RestoreSounds.tick();
+                ShootingStars.tick();
+            }
+        }
+
+        /** 하늘을 그린 직후: 밤하늘 별똥별 */
+        @SubscribeEvent
+        public static void onRenderLevelStage(RenderLevelStageEvent event) {
+            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
+                ShootingStars.render(event.getPoseStack(), event.getPartialTick());
             }
         }
 
@@ -105,6 +115,7 @@ public final class ClientEvents {
             EndOverlay.reset();
             AmbientSounds.reset();
             RestoreSounds.reset();
+            ShootingStars.reset();
         }
     }
 }

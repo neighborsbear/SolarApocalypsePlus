@@ -126,6 +126,8 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue restoreSeconds;
         public final ForgeConfigSpec.DoubleValue nebulaOpacity;
         public final ForgeConfigSpec.DoubleValue nebulaSize;
+        public final ForgeConfigSpec.BooleanValue shootingStars;
+        public final ForgeConfigSpec.DoubleValue shootingStarBrightness;
         public final ForgeConfigSpec.BooleanValue restoreSounds;
         public final ForgeConfigSpec.DoubleValue restoreSoundVolume;
         public final ForgeConfigSpec.ConfigValue<String> restoreStartSound;
@@ -294,6 +296,18 @@ public final class SapConfig {
                     .define("restoreEndSound", "minecraft:block.conduit.activate", SapConfig::isSoundName);
             builder.pop();
 
+            builder.comment("Shooting stars in the night sky of the Overworld before restoration (a warning of meteors).",
+                    "Everyone sees the same ones; how many and how long are in the server config (meteor.shootingStars).",
+                    "They follow the vanilla star brightness: none in the day, dimmer in rain. Needs skyEffectsEnabled.");
+            builder.push("shootingStars");
+            shootingStars = builder
+                    .comment("Show shooting stars.")
+                    .define("shootingStars", true);
+            shootingStarBrightness = builder
+                    .comment("Brightness of the shooting stars.")
+                    .defineInRange("shootingStarBrightness", 1.0, 0.0, 1.0);
+            builder.pop();
+
             builder.comment("Heat number above the hotbar (between the health and food rows, one row up).",
                     "Its color shows the heat effect level. Hidden in creative and spectator mode.");
             builder.push("hud");
@@ -413,6 +427,10 @@ public final class SapConfig {
     }
 
     public static final class Server {
+        /** 별똥별 분당 평균 개수 기본값 (유예~종말). 3단계는 메테오(4단계)보다 한 단계 앞선 예고 */
+        private static final double[] DEFAULT_SHOOTING_STARS_PER_MINUTE = {0.0, 0.0, 0.0, 10.0, 40.0, 120.0, 300.0};
+        public final ForgeConfigSpec.DoubleValue[] shootingStarsPerMinute = new ForgeConfigSpec.DoubleValue[Stage.values().length];
+        public final ForgeConfigSpec.DoubleValue shootingStarMaxLength;
         public final ForgeConfigSpec.BooleanValue rememberHighestDay;
         public final ForgeConfigSpec.IntValue stage1StartDay;
         public final ForgeConfigSpec.IntValue stage2StartDay;
@@ -678,6 +696,21 @@ public final class SapConfig {
             scorchingRange = builder
                     .comment("How close counts as near, in blocks (0 = touching only).")
                     .defineInRange("scorchingRange", 1, 0, 4);
+            builder.comment("Shooting stars in the night sky (a warning of meteors). Every player sees the same ones:",
+                    "clients make them from the game time with these values. Players can hide them in their client config.");
+            builder.push("shootingStars");
+            builder.comment("Shooting stars per minute in each stage (on average).");
+            builder.push("shootingStarsPerMinute");
+            for (Stage stage : Stage.values()) {
+                int i = stage.ordinal();
+                shootingStarsPerMinute[i] = builder.defineInRange(stage.id(), DEFAULT_SHOOTING_STARS_PER_MINUTE[i], 0.0, 2400.0);
+            }
+            builder.pop();
+            shootingStarMaxLength = builder
+                    .comment("Longest shooting star compared to a normal one. Each one gets a random length from 1.0 up to this,",
+                            "mostly short. Longer ones travel farther for longer at the same speed. 1.0 = all the same.")
+                    .defineInRange("shootingStarMaxLength", 3.0, 1.0, 10.0);
+            builder.pop();
             builder.comment("Meteors falling from the sky. They explode where they land, set fires,",
                     "and leave a meteor (magma, meteor blocks, iridium ore) in the crater.");
             builder.push("fall");
