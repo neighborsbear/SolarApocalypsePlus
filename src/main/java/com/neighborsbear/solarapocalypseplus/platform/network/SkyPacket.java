@@ -15,12 +15,13 @@ import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
 /**
  * 서버 → 클라이언트: 하늘 연출에 쓰는 진행 상태 (단계, 단계 안 진행률, 복원 여부와 복원된 게임 틱, 종말 END 진행 여부,
  * 지금 단계의 별똥별 분당 개수와 최대 길이 — 모두가 같은 별똥별을 보도록 서버 설정 값,
- * 지금 삼켜진 행성 차원 — Ad Astra 행성 선택 화면 경고용).
+ * 지금 삼켜진 행성 차원 — Ad Astra 행성 선택 화면 경고용, Ad Astra 행성별 태양 크기 — 모두가 같은 태양을 보도록).
  */
 public final class SkyPacket {
     /** 진행률이 이보다 적게 바뀌면 다시 보내지 않는다. */
@@ -34,9 +35,11 @@ public final class SkyPacket {
     private final float starsPerMinute;
     private final float starMaxLength;
     private final List<ResourceLocation> engulfed;
+    private final Map<String, Float> sunScales;
 
     public SkyPacket(int stage, float progress, boolean restored, boolean end, long restoredAt,
-                     float starsPerMinute, float starMaxLength, List<ResourceLocation> engulfed) {
+                     float starsPerMinute, float starMaxLength, List<ResourceLocation> engulfed,
+                     Map<String, Float> sunScales) {
         this.stage = stage;
         this.progress = progress;
         this.restored = restored;
@@ -45,6 +48,7 @@ public final class SkyPacket {
         this.starsPerMinute = starsPerMinute;
         this.starMaxLength = starMaxLength;
         this.engulfed = List.copyOf(engulfed);
+        this.sunScales = Map.copyOf(sunScales);
     }
 
     public static SkyPacket of(MinecraftServer server) {
@@ -53,7 +57,8 @@ public final class SkyPacket {
         return new SkyPacket(state.stage().ordinal(), (float) state.progress(),
                 data.isRestored(), HeatSystem.endActive(server), data.getRestoredAt(),
                 SapConfig.SERVER.shootingStarsPerMinute[state.stage().ordinal()].get().floatValue(),
-                SapConfig.SERVER.shootingStarMaxLength.get().floatValue(), DimensionLock.engulfedNow(server));
+                SapConfig.SERVER.shootingStarMaxLength.get().floatValue(), DimensionLock.engulfedNow(server),
+                SapConfig.adAstraSunScales());
     }
 
     /** 보이는 차이가 없을 만큼 같은가. */
@@ -66,6 +71,7 @@ public final class SkyPacket {
                 && starsPerMinute == other.starsPerMinute
                 && starMaxLength == other.starMaxLength
                 && engulfed.equals(other.engulfed)
+                && sunScales.equals(other.sunScales)
                 && Math.abs(progress - other.progress) < PROGRESS_STEP;
     }
 
@@ -78,12 +84,14 @@ public final class SkyPacket {
         buffer.writeFloat(packet.starsPerMinute);
         buffer.writeFloat(packet.starMaxLength);
         buffer.writeCollection(packet.engulfed, FriendlyByteBuf::writeResourceLocation);
+        buffer.writeMap(packet.sunScales, FriendlyByteBuf::writeUtf, FriendlyByteBuf::writeFloat);
     }
 
     public static SkyPacket decode(FriendlyByteBuf buffer) {
         return new SkyPacket(buffer.readByte(), buffer.readFloat(), buffer.readBoolean(), buffer.readBoolean(),
                 buffer.readLong(), buffer.readFloat(), buffer.readFloat(),
-                buffer.readList(FriendlyByteBuf::readResourceLocation));
+                buffer.readList(FriendlyByteBuf::readResourceLocation),
+                buffer.readMap(FriendlyByteBuf::readUtf, FriendlyByteBuf::readFloat));
     }
 
     public static void handle(SkyPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
@@ -91,7 +99,7 @@ public final class SkyPacket {
         // 클라이언트에서만 SkyEffects 클래스를 불러온다 (전용 서버 크래시 방지)
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> SkyEffects.update(packet.stage, packet.progress, packet.restored, packet.end,
-                        packet.restoredAt, packet.starsPerMinute, packet.starMaxLength, packet.engulfed)));
+                        packet.restoredAt, packet.starsPerMinute, packet.starMaxLength, packet.engulfed, packet.sunScales)));
         context.setPacketHandled(true);
     }
 }

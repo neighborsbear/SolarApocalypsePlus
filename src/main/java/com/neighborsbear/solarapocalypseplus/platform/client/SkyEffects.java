@@ -38,6 +38,8 @@ public final class SkyEffects {
     private static volatile float starMaxLength = 1.0f;
     /** 서버가 알려 준 지금 삼켜진 행성 차원 (Ad Astra 착륙 경고) */
     private static volatile java.util.Set<ResourceLocation> engulfed = java.util.Set.of();
+    /** 서버 설정의 Ad Astra 행성별 태양 크기 (차원 → 배율) */
+    private static volatile java.util.Map<String, Float> sunScales = java.util.Map.of();
 
     private SkyEffects() {
     }
@@ -48,8 +50,9 @@ public final class SkyEffects {
 
     public static void update(int stageOrdinal, float newProgress, boolean newRestored, boolean newEnd,
                               long newRestoredAt, float newStarsPerMinute, float newStarMaxLength,
-                              java.util.List<ResourceLocation> newEngulfed) {
+                              java.util.List<ResourceLocation> newEngulfed, java.util.Map<String, Float> newSunScales) {
         engulfed = java.util.Set.copyOf(newEngulfed);
+        sunScales = java.util.Map.copyOf(newSunScales);
         end = newEnd;
         restoredAt = newRestoredAt;
         starsPerMinute = Math.max(0.0f, newStarsPerMinute);
@@ -96,6 +99,7 @@ public final class SkyEffects {
         starsPerMinute = 0.0f;
         starMaxLength = 1.0f;
         engulfed = java.util.Set.of();
+        sunScales = java.util.Map.of();
     }
 
     /** 종말 END 가 진행 중이고 오버월드에 있는가 (불·하얀 화면 연출). 하늘 연출 설정과 무관. */
@@ -289,13 +293,20 @@ public final class SkyEffects {
         return level != null && SapConfig.CLIENT.adAstraDimensions.get().contains(level.dimension().location().toString());
     }
 
-    /** Ad Astra 하늘의 태양 크기 배율 (오버월드와 같은 단계별 값, 복원 중에는 같은 시간표로 줄어듦). */
+    /**
+     * Ad Astra 하늘의 태양 크기 배율 (오버월드와 같은 단계별 값, 복원 중에는 같은 시간표로 줄어듦)
+     * × 행성별 배율 (서버 설정 compat.adAstraSunScales, 서버가 보냄, 기본 화성 1/3).
+     */
     public static float spaceSunScale() {
+        float scale;
         if (restored) {
             float t = restoreProgress();
-            return t < 0.0f ? 1.0f : RestoreTimeline.sunScale(t, stageSunScale());
+            scale = t < 0.0f ? 1.0f : RestoreTimeline.sunScale(t, stageSunScale());
+        } else {
+            scale = stageSunScale();
         }
-        return stageSunScale();
+        ClientLevel level = Minecraft.getInstance().level;
+        return level == null ? scale : scale * sunScales.getOrDefault(level.dimension().location().toString(), 1.0f);
     }
 
     /**

@@ -122,7 +122,29 @@ public final class SapConfig {
         return value instanceof String s && s.matches("#[0-9A-Fa-f]{6}");
     }
 
-    /** "#RRGGBB"를 0xRRGGBB로. 형식이 틀리면 fallback. */
+    /**
+     * 서버 설정의 Ad Astra 행성별 태양 크기 표 (차원 → 배율). 행성과 그 궤도는 같은 값. SkyPacket 으로 보낸다.
+     * 우리 태양계만 (글라시오 같은 다른 항성계는 태양을 바꾸지 않는다).
+     */
+    public static java.util.Map<String, Float> adAstraSunScales() {
+        java.util.Map<String, Float> table = new java.util.TreeMap<>();
+        float earth = SERVER.sunScaleEarthOrbit.get().floatValue();
+        float moon = SERVER.sunScaleMoon.get().floatValue();
+        float mars = SERVER.sunScaleMars.get().floatValue();
+        float venus = SERVER.sunScaleVenus.get().floatValue();
+        float mercury = SERVER.sunScaleMercury.get().floatValue();
+        table.put("ad_astra:earth_orbit", earth);
+        table.put("ad_astra:moon", moon);
+        table.put("ad_astra:moon_orbit", moon);
+        table.put("ad_astra:mars", mars);
+        table.put("ad_astra:mars_orbit", mars);
+        table.put("ad_astra:venus", venus);
+        table.put("ad_astra:venus_orbit", venus);
+        table.put("ad_astra:mercury", mercury);
+        table.put("ad_astra:mercury_orbit", mercury);
+        return table;
+    }
+
     /** "dimension=stage" 항목인가 (삼켜진 행성 설정) */
     private static boolean isEngulfedEntry(Object value) {
         return value instanceof String text && parseEngulfedEntry(text) != null;
@@ -148,6 +170,7 @@ public final class SapConfig {
         return null;
     }
 
+    /** "#RRGGBB"를 0xRRGGBB로. 형식이 틀리면 fallback. */
     public static int parseColor(String value, int fallback) {
         if (value == null || !value.matches("#[0-9A-Fa-f]{6}")) {
             return fallback;
@@ -553,6 +576,11 @@ public final class SapConfig {
         public final ForgeConfigSpec.DoubleValue[] shootingStarsPerMinute = new ForgeConfigSpec.DoubleValue[Stage.values().length];
         public final ForgeConfigSpec.DoubleValue shootingStarMaxLength;
         public final ForgeConfigSpec.BooleanValue curiosEnabled;
+        public final ForgeConfigSpec.DoubleValue sunScaleEarthOrbit;
+        public final ForgeConfigSpec.DoubleValue sunScaleMoon;
+        public final ForgeConfigSpec.DoubleValue sunScaleMars;
+        public final ForgeConfigSpec.DoubleValue sunScaleVenus;
+        public final ForgeConfigSpec.DoubleValue sunScaleMercury;
         public final ForgeConfigSpec.EnumValue<TemperatureSystem> temperatureSystem;
         public final ForgeConfigSpec.IntValue[] tanSteps = new ForgeConfigSpec.IntValue[4];
         public final ForgeConfigSpec.DoubleValue tanStrokeDamage;
@@ -867,6 +895,17 @@ public final class SapConfig {
                     .comment("Tough As Nails: with all four heat resistant armor pieces, the TaN temperature never goes above WARM",
                             "(no hyperthermia, even in hot biomes or near lava).")
                     .define("tanArmorCap", true);
+
+            builder.comment("Ad Astra: sun size seen from each planet of our solar system (the planet and its orbit),",
+                    "multiplied on top of Ad Astra's own size and the stage size. 1 = unchanged.",
+                    "Sent to every player so all see the same sun.");
+            builder.push("adAstraSunScale");
+            sunScaleEarthOrbit = builder.defineInRange("sunScaleEarthOrbit", 1.0, 0.01, 10.0);
+            sunScaleMoon = builder.defineInRange("sunScaleMoon", 1.0, 0.01, 10.0);
+            sunScaleMars = builder.defineInRange("sunScaleMars", 0.333, 0.01, 10.0);
+            sunScaleVenus = builder.defineInRange("sunScaleVenus", 1.0, 0.01, 10.0);
+            sunScaleMercury = builder.defineInRange("sunScaleMercury", 1.0, 0.01, 10.0);
+            builder.pop();
             builder.pop();
 
             builder.push("dimensions");
