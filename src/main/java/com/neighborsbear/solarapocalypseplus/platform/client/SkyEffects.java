@@ -84,6 +84,11 @@ public final class SkyEffects {
         return engulfed.contains(dimension);
     }
 
+    /** 지금 단계 안 진행률 0~1 (서버가 보낸 값) */
+    public static float stageProgress() {
+        return progress;
+    }
+
     /** 복원(엔딩) 상태인가 */
     public static boolean restored() {
         return restored;

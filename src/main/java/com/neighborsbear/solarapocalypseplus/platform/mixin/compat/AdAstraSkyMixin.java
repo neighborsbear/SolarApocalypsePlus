@@ -6,6 +6,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
 import com.neighborsbear.solarapocalypseplus.platform.client.RestoreNebula;
 import com.neighborsbear.solarapocalypseplus.platform.client.SkyEffects;
+import com.neighborsbear.solarapocalypseplus.platform.client.SpaceEarth;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
@@ -22,7 +24,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Ad Astra 하늘 (37-1): 목록의 차원에서 우리 태양을 오버월드처럼 단계별로 키우고 이 모드의 태양 그림으로 바꾸며,
  * 뒤의 후광도 같은 비율로 키우고 붉게(복원되면 파랗게) 한다. 복원 연출은 오버월드와 같다:
- * 같은 시간표로 줄고, 파란 태양을 서서히 겹치며, 성운 가스를 같은 코드(RestoreNebula)로 그린다. Ad Astra 가 있을 때만 적용 (AdAstraMixinPlugin). 클라이언트 전용.
+ * 같은 시간표로 줄고, 파란 태양을 서서히 겹치며, 성운 가스를 같은 코드(RestoreNebula)로 그린다.
+ * 지구(37-3)는 단계별 모습(SpaceEarth)으로 바꾸고 후광 색도 맞춘다. Ad Astra 가 있을 때만 적용 (AdAstraMixinPlugin). 클라이언트 전용.
  * <p>
  * Ad Astra 1.15 의 ModSkyRenderer 는 천체마다 renderSkyRenderable(본체) → setSkyRenderableColor(후광 색) →
  * renderSkyRenderable(후광, backlight.png) 순서로 부른다. 그래서 바로 앞에 그린 본체가 태양이었는지 기억해 후광을 알아본다.
@@ -44,9 +47,14 @@ public abstract class AdAstraSkyMixin {
     @Unique
     private static final float SAP_TEXTURE_FILL = 4.0F;
 
-    /** 바로 앞에 그린 본체가 우리 태양이었고 바꿨는가, 그때 실제로 곱한 크기 배율 */
+    /** 바로 앞에 그린 본체: 0 그 밖, 1 우리 태양, 2 지구 (뒤따르는 후광을 알아보려고) */
     @Unique
-    private boolean solarapocalypseplus$lastSun;
+    private static final int SAP_BODY_SUN = 1;
+    @Unique
+    private static final int SAP_BODY_EARTH = 2;
+    @Unique
+    private int solarapocalypseplus$lastBody;
+    /** 바로 앞 태양 본체에 실제로 곱한 크기 배율 */
     @Unique
     private float solarapocalypseplus$lastRatio = 1.0F;
     /** 바꾼 값으로 다시 부르는 중 (자기 자신에 다시 걸리지 않게) */
@@ -65,9 +73,15 @@ public abstract class AdAstraSkyMixin {
             return;
         }
         boolean sun = SAP_SUN.equals(texture) || SAP_RED_SUN.equals(texture) || SAP_BLUE_SUN.equals(texture);
-        boolean glow = !sun && SAP_BACKLIGHT.equals(texture) && solarapocalypseplus$lastSun;
-        solarapocalypseplus$lastSun = false;
-        if (!(sun || glow) || !SkyEffects.spaceActive()) {
+        boolean earth = SpaceEarth.AD_ASTRA_EARTH.equals(texture);
+        boolean glow = !sun && SAP_BACKLIGHT.equals(texture) && solarapocalypseplus$lastBody == SAP_BODY_SUN;
+        solarapocalypseplus$lastBody = 0;
+        if (!(sun || glow || earth) || !SkyEffects.spaceActive()) {
+            return;
+        }
+        if (earth) {
+            solarapocalypseplus$lastBody = SAP_BODY_EARTH;
+            solarapocalypseplus$earth(buffer, poseStack, localRotation, globalRotation, scale, texture, blend, ci);
             return;
         }
         if (glow) {
@@ -81,7 +95,7 @@ public abstract class AdAstraSkyMixin {
         // 보이는 원판 반지름 = Ad Astra 크기 × 단계 배율 (상한 없음: 화면을 가득 채워도 된다)
         float visible = scale * SkyEffects.spaceSunScale();
         solarapocalypseplus$lastRatio = visible / scale;
-        solarapocalypseplus$lastSun = true;
+        solarapocalypseplus$lastBody = SAP_BODY_SUN;
         ResourceLocation ours = SkyEffects.spaceSunTexture();
         if (ours == null) {
             if (visible != scale) {
@@ -126,6 +140,48 @@ public abstract class AdAstraSkyMixin {
         ci.cancel();
     }
 
+    /**
+     * 우주에서 본 지구 (37-3): 지금 모습의 그림으로 그리고, 다음 모습을 진행률만큼 겹친다.
+     * 달·궤도처럼 불투명하게 그리는 곳은 바탕을 그대로 그린 뒤 일반 반투명 혼합으로 겹치고,
+     * 화성·금성처럼 빛 더하기로 그리는 곳은 두 그림을 (1 − 비율)과 비율로 나눠 더한다.
+     */
+    @Unique
+    private void solarapocalypseplus$earth(BufferBuilder buffer, PoseStack poseStack, Vec3 localRotation,
+                                           Vec3 globalRotation, float scale, ResourceLocation texture, boolean blend,
+                                           CallbackInfo ci) {
+        SpaceEarth.Look look = SpaceEarth.look();
+        if (look == null) {
+            return;
+        }
+        ResourceLocation base = SpaceEarth.texture(look.base());
+        float mix = look.next() < 0 ? 0.0F : look.mix();
+        if (mix <= 0.0F) {
+            if (!base.equals(texture)) {
+                solarapocalypseplus$redraw(buffer, poseStack, localRotation, globalRotation, scale, base, blend);
+                ci.cancel();
+            }
+            return;
+        }
+        ResourceLocation next = SpaceEarth.texture(look.next());
+        float[] color = RenderSystem.getShaderColor().clone();
+        if (blend) {
+            RenderSystem.setShaderColor(color[0], color[1], color[2], color[3] * (1.0F - mix));
+            solarapocalypseplus$redraw(buffer, poseStack, localRotation, globalRotation, scale, base, true);
+            RenderSystem.setShaderColor(color[0], color[1], color[2], color[3] * mix);
+            solarapocalypseplus$redraw(buffer, poseStack, localRotation, globalRotation, scale, next, true);
+        } else {
+            solarapocalypseplus$redraw(buffer, poseStack, localRotation, globalRotation, scale, base, false);
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.setShaderColor(color[0], color[1], color[2], color[3] * mix);
+            solarapocalypseplus$redraw(buffer, poseStack, localRotation, globalRotation, scale, next, true);
+            // 하늘 천체에 쓰는 혼합(빛 더하기)으로 되돌린다
+            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                    GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+        }
+        RenderSystem.setShaderColor(color[0], color[1], color[2], color[3]);
+        ci.cancel();
+    }
+
     /** 바꾼 값으로 Ad Astra 의 그리기를 다시 부른다 (자기 자신에 다시 걸리지 않게). */
     @Unique
     private void solarapocalypseplus$redraw(BufferBuilder buffer, PoseStack poseStack, Vec3 localRotation,
@@ -138,9 +194,16 @@ public abstract class AdAstraSkyMixin {
         }
     }
 
-    /** 후광 색: 바로 앞 본체가 우리 태양이면 단계별로 붉게, 복원되면 파랗게. */
+    /** 후광 색: 바로 앞 본체가 우리 태양이면 단계별로 붉게(복원되면 파랗게), 지구면 지구 모습에 맞춰. */
     @ModifyVariable(method = "setSkyRenderableColor", at = @At("HEAD"), argsOnly = true)
     private int solarapocalypseplus$glowColor(int color) {
-        return solarapocalypseplus$lastSun && SkyEffects.spaceActive() ? SkyEffects.spaceSunGlow(color) : color;
+        if (solarapocalypseplus$lastBody == 0 || !SkyEffects.spaceActive()) {
+            return color;
+        }
+        if (solarapocalypseplus$lastBody == SAP_BODY_SUN) {
+            return SkyEffects.spaceSunGlow(color);
+        }
+        SpaceEarth.Look look = SpaceEarth.look();
+        return look != null ? SpaceEarth.glow(color, look) : color;
     }
 }

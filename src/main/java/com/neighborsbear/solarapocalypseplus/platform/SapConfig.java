@@ -216,6 +216,10 @@ public final class SapConfig {
         public final ForgeConfigSpec.BooleanValue adAstraSky;
         public final ForgeConfigSpec.ConfigValue<String> adAstraSunGlowTint;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> adAstraDimensions;
+        public final ForgeConfigSpec.BooleanValue adAstraEarth;
+        /** 지구 후광 색: 1단계 … 종말, 복원 (유예는 Ad Astra 색 그대로) */
+        @SuppressWarnings("unchecked")
+        public final ForgeConfigSpec.ConfigValue<String>[] adAstraEarthGlow = new ForgeConfigSpec.ConfigValue[Stage.values().length];
         public final ForgeConfigSpec.BooleanValue restoreAnimation;
         public final ForgeConfigSpec.IntValue restoreSeconds;
         public final ForgeConfigSpec.DoubleValue nebulaOpacity;
@@ -383,6 +387,21 @@ public final class SapConfig {
                                     "ad_astra:mars", "ad_astra:mars_orbit", "ad_astra:venus", "ad_astra:venus_orbit",
                                     "ad_astra:mercury", "ad_astra:mercury_orbit"),
                             o -> o instanceof String);
+            adAstraEarth = builder
+                    .comment("Earth seen from space (Ad Astra Earth texture) changes with the stages: yellowing, browning and clouds,",
+                            "steam clouds and wildfires, white like Venus (stage 4), burnt rock with glowing cracks (last),",
+                            "a lava ball (doom), and after restoration mostly the old Earth with a few scars. Grace keeps Ad Astra's Earth.",
+                            "Made from Ad Astra's texture at runtime; a resource pack can give",
+                            "solarapocalypseplus:textures/environment/earth_<stage_1..doom|restored>.png instead.")
+                    .define("adAstraEarth", true);
+            builder.comment("Glow behind Earth for each look (grace keeps Ad Astra's blue). Blended with the stage progress.");
+            builder.push("adAstraEarthGlow");
+            String[] earthGlowKeys = {"stage_1", "stage_2", "stage_3", "stage_4", "last", "doom", "restored"};
+            String[] earthGlowDefaults = {"#4F86C8", "#8AA8C8", "#D0D8E0", "#FFFFF0", "#FF4020", "#FF8A20", "#3C7CDA"};
+            for (int i = 0; i < earthGlowKeys.length; i++) {
+                adAstraEarthGlow[i] = builder.define(earthGlowKeys[i], earthGlowDefaults[i], SapConfig::isColor);
+            }
+            builder.pop();
             builder.pop();
 
             builder.comment("Restoration animation in the Overworld: the sun shrinks slowly inside a nebula-like gas,",

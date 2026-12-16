@@ -61,6 +61,7 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void onRegisterReloadListeners(RegisterClientReloadListenersEvent event) {
             event.registerReloadListener((ResourceManagerReloadListener) manager -> HeatHaze.reload());
+            event.registerReloadListener((ResourceManagerReloadListener) manager -> SpaceEarth.reload());
         }
 
         @SubscribeEvent
