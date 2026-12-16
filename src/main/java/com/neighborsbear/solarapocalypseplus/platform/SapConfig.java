@@ -81,9 +81,21 @@ public final class SapConfig {
         return SERVER.tanSteps[Math.min(amplifier, SERVER.tanSteps.length - 1)].get();
     }
 
-    /** TaN: 열기 1 이 깎는 목마름 칸 수. 서버 설정을 아직 받지 않았으면 0 (목마름 연동 없음). */
-    public static double tanThirstPerHeat() {
-        return SERVER_SPEC.isLoaded() ? SERVER.tanThirstPerHeat.get() : 0.0;
+    /**
+     * TaN: 열기 1 이 깎는 목마름 칸 수. 장비 보호(0~1)에 따라 장비 없음 값에서 보호 최대 값으로 곱셈으로 옮겨 간다:
+     * 없음 × (최대 / 없음) ^ (보호 ^ 곡선). 서버 설정을 아직 받지 않았으면 0 (목마름 연동 없음).
+     */
+    public static double tanThirstPerHeat(double protection) {
+        if (!SERVER_SPEC.isLoaded()) {
+            return 0.0;
+        }
+        double bare = SERVER.tanThirstPerHeat.get();
+        if (bare <= 0) {
+            return 0.0;
+        }
+        double geared = SERVER.tanThirstPerHeatGeared.get();
+        double t = Math.pow(Math.max(0, Math.min(1, protection)), SERVER.tanThirstGearCurve.get());
+        return bare * Math.pow(geared / bare, t);
     }
 
     /** TaN: 목마름 0 칸일 때 더위가 한 단계 오르내리는 간격(초) */
@@ -489,6 +501,8 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue[] tanSteps = new ForgeConfigSpec.IntValue[4];
         public final ForgeConfigSpec.DoubleValue tanStrokeDamage;
         public final ForgeConfigSpec.DoubleValue tanThirstPerHeat;
+        public final ForgeConfigSpec.DoubleValue tanThirstPerHeatGeared;
+        public final ForgeConfigSpec.DoubleValue tanThirstGearCurve;
         public final ForgeConfigSpec.IntValue tanHeatStepSeconds;
         public final ForgeConfigSpec.BooleanValue tanArmorCap;
         public final ForgeConfigSpec.BooleanValue rememberHighestDay;
@@ -771,9 +785,21 @@ public final class SapConfig {
                     .defineInRange("tanStrokeDamage", 0.0, 0.0, 1.0);
             tanThirstPerHeat = builder
                     .comment("Tough As Nails: players do not use this mod's heat value. Heat that would build up drains thirst instead,",
-                            "this many thirst points per heat point (hydration is emptied), so thirst drops faster in later stages",
-                            "and in strong sun. Shade, rain and water stop the drain.")
-                    .defineInRange("tanThirstPerHeat", 1.0, 0.0, 20.0);
+                            "this many thirst points per heat point without heat gear (hydration is emptied), so thirst drops faster",
+                            "in later stages and in strong sun. Shade, rain and water stop the drain.",
+                            "For reference: a TaN water canteen gives 3 thirst, this mod's canteen sip removes 30 heat,",
+                            "so 0.1 means about as many drinks as without TaN. Default 0.5 = about 5 times as many.")
+                    .defineInRange("tanThirstPerHeat", 0.5, 0.0, 20.0);
+            tanThirstPerHeatGeared = builder
+                    .comment("Tough As Nails: thirst points per heat point at full gear protection (ambient heat reduction at its cap,",
+                            "e.g. 4 heat armor pieces). Gear in between moves from tanThirstPerHeat toward this value.",
+                            "Default 0.08 = a little fewer drinks than without TaN.")
+                    .defineInRange("tanThirstPerHeatGeared", 0.08, 0.0, 20.0);
+            tanThirstGearCurve = builder
+                    .comment("Tough As Nails: curve from no gear to full protection. Thirst per heat =",
+                            "tanThirstPerHeat * (tanThirstPerHeatGeared / tanThirstPerHeat) ^ (protection ^ curve).",
+                            "Default 1.25: wet hood alone about 1.5 times the drinks without TaN, 2 heat armor pieces about 2 times.")
+                    .defineInRange("tanThirstGearCurve", 1.25, 0.1, 10.0);
             tanHeatStepSeconds = builder
                     .comment("Tough As Nails: once thirst is empty, players exposed to heat get heat I right away,",
                             "then one more level every this many seconds (heat IV only from stage 3). In shade or rain it drops",

@@ -160,6 +160,7 @@ public final class HeatSystem {
         double ambientRate = 0;
         boolean fire = false;
         boolean strokeAllowed = false;
+        double protection = 0;
 
         boolean active = level.dimension() == Level.OVERWORLD && !ApocalypseData.get(server).isRestored();
         if (active) {
@@ -179,16 +180,18 @@ public final class HeatSystem {
                     sunRate *= HeatGear.wetHoodSunFactor();
                 }
             }
+            // 장비 배율은 모두 곱하고, 합친 감소율은 상한(기본 70%)까지
+            double ambientFactor = HeatGear.armorAmbientFactor(armorPieces);
+            if (reflective) {
+                ambientFactor *= HeatGear.reflectiveAmbientFactor();
+            }
+            if (wetHood) {
+                ambientFactor *= HeatGear.wetHoodAmbientFactor();
+            }
+            // 다른 모드(TaN) 목마름 방식: 보호가 클수록 열기당 목마름이 적다
+            protection = HeatGear.protection(ambientFactor);
             if (entity.getY() >= line.ambientMinY()) {
                 ambientRate = danger.ambientRate(state, model.interpolate());
-                // 장비 배율은 모두 곱하고, 합친 감소율은 상한(기본 70%)까지
-                double ambientFactor = HeatGear.armorAmbientFactor(armorPieces);
-                if (reflective) {
-                    ambientFactor *= HeatGear.reflectiveAmbientFactor();
-                }
-                if (wetHood) {
-                    ambientFactor *= HeatGear.wetHoodAmbientFactor();
-                }
                 ambientRate *= HeatGear.limitAmbientFactor(ambientFactor);
             }
             fire = (line.fireSky() && exposedToSun && !reflective)
@@ -210,7 +213,7 @@ public final class HeatSystem {
         if (playersExternal && entity instanceof Player player) {
             // 다른 모드(TaN)가 맡으면 열기 값을 쓰지 않는다: 쌓였을 열기만큼 목마름이 줄고, 0 칸이면 더위
             setHeat(entity, 0);
-            amplifier = thirstHeat(player, sunRate + ambientRate, inWater, inRain, seconds, maxAmplifier);
+            amplifier = thirstHeat(player, sunRate + ambientRate, protection, inWater, inRain, seconds, maxAmplifier);
             applyAmplifier(entity, amplifier, period);
             // 도전과제 "갈증 해결": 마셔서 목마름이 생겨 더위가 풀림
             if (hadHeat && amplifier < 0 && !inWater && entity instanceof ServerPlayer serverPlayer
@@ -292,12 +295,12 @@ public final class HeatSystem {
      * 다른 모드(TaN) 목마름 방식의 더위 단계. 물속이거나 목마름이 남아 있으면 없음.
      * 목마름이 0 칸이고 열기를 받으면 바로 Ⅰ, heatStepSeconds 마다 한 단계씩 오르고, 받지 않으면(그늘·비) 같은 간격으로 내려간다.
      */
-    private static int thirstHeat(Player player, double gainRate, boolean inWater, boolean inRain, int seconds,
-                                  int maxAmplifier) {
+    private static int thirstHeat(Player player, double gainRate, double protection, boolean inWater, boolean inRain,
+                                  int seconds, int maxAmplifier) {
         int[] state = THIRST_HEAT.computeIfAbsent(player, p -> new int[]{-1, 0});
         double gain = inWater || inRain ? 0 : gainRate * seconds;
         boolean empty = gain > 0
-                ? externalTemperature.drainThirst(player, gain)
+                ? externalTemperature.drainThirst(player, gain, protection)
                 : externalTemperature.thirstEmpty(player);
         int step = Math.max(1, externalTemperature.heatStepSeconds());
         if (inWater || !empty) {

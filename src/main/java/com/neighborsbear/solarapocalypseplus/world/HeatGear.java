@@ -111,6 +111,17 @@ public final class HeatGear {
         return Math.max(factor, 1 - maxAmbientReduction);
     }
 
+    /**
+     * 장비 보호 정도 (0~1): 장비 배율을 모두 곱한 주변 열기 배율이 줄인 비율을 감소율 상한으로 나눈 값.
+     * 장비 없음 0, 상한(기본 70%)에 닿으면 1. 상한이 0 이면 0.
+     */
+    public static double protection(double factor) {
+        if (maxAmbientReduction <= 0) {
+            return 0;
+        }
+        return Math.min(1, Math.max(0, (1 - limitAmbientFactor(factor)) / maxAmbientReduction));
+    }
+
     /** 내열 장비를 4부위 다 입었는지 */
     public static boolean fullHeatArmor(int pieces) {
         return pieces >= ARMOR_SLOTS.length;

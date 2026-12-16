@@ -10,7 +10,7 @@ import net.minecraft.world.entity.player.Player;
 public interface ExternalTemperature {
     ExternalTemperature NONE = new ExternalTemperature() {
         @Override
-        public boolean drainThirst(Player player, double heatGain) {
+        public boolean drainThirst(Player player, double heatGain, double protection) {
             return true;
         }
 
@@ -31,9 +31,10 @@ public interface ExternalTemperature {
 
     /**
      * 이 모드에서 쌓였을 열기 heatGain 만큼 목마름을 줄인다.
+     * @param protection 장비 보호 정도 (0 = 장비 없음, 1 = 감소율 상한, HeatGear.protection). 보호가 클수록 열기당 목마름이 적다.
      * @return 줄인 뒤 목마름이 0 칸인가 (목마름 기능이 꺼져 있으면 true)
      */
-    boolean drainThirst(Player player, double heatGain);
+    boolean drainThirst(Player player, double heatGain, double protection);
 
     /** 목마름이 0 칸인가 (목마름 기능이 꺼져 있으면 true) */
     boolean thirstEmpty(Player player);
