@@ -36,6 +36,8 @@ public final class SkyEffects {
     /** 서버가 정한 지금 단계의 별똥별 분당 개수와 최대 길이 배율 */
     private static volatile float starsPerMinute = 0.0f;
     private static volatile float starMaxLength = 1.0f;
+    /** 서버가 알려 준 지금 삼켜진 행성 차원 (Ad Astra 착륙 경고) */
+    private static volatile java.util.Set<ResourceLocation> engulfed = java.util.Set.of();
 
     private SkyEffects() {
     }
@@ -45,7 +47,9 @@ public final class SkyEffects {
     }
 
     public static void update(int stageOrdinal, float newProgress, boolean newRestored, boolean newEnd,
-                              long newRestoredAt, float newStarsPerMinute, float newStarMaxLength) {
+                              long newRestoredAt, float newStarsPerMinute, float newStarMaxLength,
+                              java.util.List<ResourceLocation> newEngulfed) {
+        engulfed = java.util.Set.copyOf(newEngulfed);
         end = newEnd;
         restoredAt = newRestoredAt;
         starsPerMinute = Math.max(0.0f, newStarsPerMinute);
@@ -72,6 +76,11 @@ public final class SkyEffects {
         return starMaxLength;
     }
 
+    /** 이 차원이 지금 적색거성에 삼켜져 착륙할 수 없는가 (서버가 알려 준 값) */
+    public static boolean engulfed(ResourceLocation dimension) {
+        return engulfed.contains(dimension);
+    }
+
     /** 복원(엔딩) 상태인가 */
     public static boolean restored() {
         return restored;
@@ -86,6 +95,7 @@ public final class SkyEffects {
         restoredAt = -1L;
         starsPerMinute = 0.0f;
         starMaxLength = 1.0f;
+        engulfed = java.util.Set.of();
     }
 
     /** 종말 END 가 진행 중이고 오버월드에 있는가 (불·하얀 화면 연출). 하늘 연출 설정과 무관. */

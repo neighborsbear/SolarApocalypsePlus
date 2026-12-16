@@ -8,6 +8,7 @@ import com.neighborsbear.solarapocalypseplus.core.DangerTable;
 import com.neighborsbear.solarapocalypseplus.core.DoomMode;
 import com.neighborsbear.solarapocalypseplus.core.HeatModel;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
+import net.minecraft.resources.ResourceLocation;
 import com.neighborsbear.solarapocalypseplus.core.StageSchedule;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.CharredRules;
@@ -122,6 +123,31 @@ public final class SapConfig {
     }
 
     /** "#RRGGBB"를 0xRRGGBB로. 형식이 틀리면 fallback. */
+    /** "dimension=stage" 항목인가 (삼켜진 행성 설정) */
+    private static boolean isEngulfedEntry(Object value) {
+        return value instanceof String text && parseEngulfedEntry(text) != null;
+    }
+
+    /** "dimension=stage" 를 읽는다. 틀리면 null. */
+    @org.jetbrains.annotations.Nullable
+    static java.util.Map.Entry<ResourceLocation, Stage> parseEngulfedEntry(String text) {
+        int eq = text.indexOf('=');
+        if (eq <= 0) {
+            return null;
+        }
+        ResourceLocation id = ResourceLocation.tryParse(text.substring(0, eq).trim());
+        String stageId = text.substring(eq + 1).trim();
+        if (id == null) {
+            return null;
+        }
+        for (Stage stage : Stage.values()) {
+            if (stage.id().equals(stageId)) {
+                return java.util.Map.entry(id, stage);
+            }
+        }
+        return null;
+    }
+
     public static int parseColor(String value, int fallback) {
         if (value == null || !value.matches("#[0-9A-Fa-f]{6}")) {
             return fallback;
@@ -171,6 +197,7 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue restoreSeconds;
         public final ForgeConfigSpec.DoubleValue nebulaOpacity;
         public final ForgeConfigSpec.DoubleValue nebulaSize;
+        public final ForgeConfigSpec.DoubleValue nebulaMaxSize;
         public final ForgeConfigSpec.BooleanValue shootingStars;
         public final ForgeConfigSpec.DoubleValue shootingStarBrightness;
         public final ForgeConfigSpec.BooleanValue restoreSounds;
@@ -351,6 +378,10 @@ public final class SapConfig {
             nebulaSize = builder
                     .comment("Size of the nebula gas compared to the sun.")
                     .defineInRange("nebulaSize", 3.0, 0.5, 10.0);
+            nebulaMaxSize = builder
+                    .comment("Largest radius of one gas layer, in sky units (the gas sits 100 units away; 250 is about 68 degrees),",
+                            "so the round edge of the gas stays inside the sky even around a huge sun instead of a wall over the horizon.")
+                    .defineInRange("nebulaMaxSize", 250.0, 10.0, 2000.0);
             restoreSounds = builder
                     .comment("Play sounds with the restoration animation (vanilla Ambient/Environment volume).")
                     .define("restoreSounds", true);
@@ -574,6 +605,8 @@ public final class SapConfig {
 
         public final ForgeConfigSpec.BooleanValue relayFlameEnabled;
         public final ForgeConfigSpec.BooleanValue netherEnabled;
+        public final ForgeConfigSpec.ConfigValue<List<? extends String>> engulfedDimensions;
+        public final ForgeConfigSpec.DoubleValue engulfedDamage;
         public final ForgeConfigSpec.DoubleValue scorchingDamage;
         public final ForgeConfigSpec.IntValue scorchingRange;
         public final ForgeConfigSpec.BooleanValue fallEnabled;
@@ -839,6 +872,18 @@ public final class SapConfig {
             builder.push("dimensions");
             netherEnabled = builder.define("netherEnabled", false);
             endEnabled = builder.define("endEnabled", false);
+            engulfedDimensions = builder
+                    .comment("Planets swallowed by the red giant, as \"dimension=stage\" (grace, stage_1 ... stage_4, last, doom).",
+                            "From that stage until restoration nobody can travel there, and anything inside burns",
+                            "and takes engulfedDamage per second whatever it does (water, armor and effects do not help).",
+                            "Default: Ad Astra Mercury from stage 1, Venus from stage 2.")
+                    .defineListAllowEmpty(List.of("engulfedDimensions"), () -> List.of(
+                                    "ad_astra:mercury=stage_1", "ad_astra:mercury_orbit=stage_1",
+                                    "ad_astra:venus=stage_2", "ad_astra:venus_orbit=stage_2"),
+                            SapConfig::isEngulfedEntry);
+            engulfedDamage = builder
+                    .comment("Damage per second inside a swallowed planet (ignores armor and effects).")
+                    .defineInRange("engulfedDamage", 4.0, 0.0, 1000.0);
             builder.pop();
 
             builder.comment("Meteors. Scorching blocks (block tag #heat/scorching, default meteor block) hurt anything",
@@ -1145,6 +1190,18 @@ public final class SapConfig {
             return seconds;
         }
 
+        /** 삼켜진 행성 설정을 차원 → 시작 단계로 (틀린 항목은 건너뜀) */
+        java.util.Map<ResourceLocation, Stage> engulfedDimensions() {
+            java.util.Map<ResourceLocation, Stage> map = new java.util.HashMap<>();
+            for (String text : engulfedDimensions.get()) {
+                java.util.Map.Entry<ResourceLocation, Stage> entry = parseEngulfedEntry(text);
+                if (entry != null) {
+                    map.put(entry.getKey(), entry.getValue());
+                }
+            }
+            return map;
+        }
+
         double[] fallIntervals() {
             double[] values = new double[fallInterval.length];
             for (int i = 0; i < values.length; i++) {
@@ -1262,6 +1319,8 @@ public final class SapConfig {
 
         RelayFlames.configure(SERVER.relayFlameEnabled.get());
         DimensionLock.configure(SERVER.netherEnabled.get(), SERVER.endEnabled.get());
+        DimensionLock.configureEngulfed(SERVER.engulfedDimensions());
+        HeatSystem.configureEngulfed(SERVER.engulfedDamage.get());
         MeteorHeat.configure(SERVER.scorchingDamage.get(), SERVER.scorchingRange.get());
         MeteorFall.configure(SERVER.fallEnabled.get(), SERVER.fallIntervals(), SERVER.sizeWeights(),
                 SERVER.explosionPowers(), SERVER.minDistance.get());

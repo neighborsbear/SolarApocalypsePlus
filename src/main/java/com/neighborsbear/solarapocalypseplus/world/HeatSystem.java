@@ -46,6 +46,8 @@ public final class HeatSystem {
     private static volatile DoomMode doomMode = DoomMode.SURVIVE;
     /** END 의 초당 피해 */
     private static volatile double endDamage = 2.0;
+    /** 삼켜진 행성(DimensionLock)에 있는 생물이 받는 초당 피해 */
+    private static volatile double engulfedDamage = 4.0;
     /** 플레이어 체온을 다른 모드(TaN)가 맡는가. 맡으면 플레이어 열사병 피해에 playerStrokeFactor 를 곱한다 (상태이상은 그대로). */
     private static volatile boolean playersExternal = false;
     private static volatile double playerStrokeFactor = 0.0;
@@ -64,6 +66,10 @@ public final class HeatSystem {
     public static void configureDoom(DoomMode mode, double damagePerSecond) {
         doomMode = mode;
         endDamage = damagePerSecond;
+    }
+
+    public static void configureEngulfed(double damagePerSecond) {
+        engulfedDamage = damagePerSecond;
     }
 
     /** 종말 방식이 END 이고 지금 종말 단계인가 (복원되면 아님). 오버월드의 생물이 모두 타 죽는다. */
@@ -146,6 +152,15 @@ public final class HeatSystem {
         if (exempt) {
             setHeat(entity, 0);
             entity.removeEffect(heatEffect.get());
+            return;
+        }
+        // 삼켜진 행성: 무엇을 해도(물속·장비·상태이상 무시) 불타며 지속 피해로 죽는다
+        if (DimensionLock.isEngulfed(server, level.dimension())) {
+            int seconds = period / 20;
+            entity.setSecondsOnFire(seconds + 2);
+            if (engulfedDamage > 0) {
+                entity.hurt(damage(level, DOOM_END), (float) (engulfedDamage * seconds));
+            }
             return;
         }
 

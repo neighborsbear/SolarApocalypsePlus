@@ -5,8 +5,11 @@
   "plugin": "com.neighborsbear.solarapocalypseplus.platform.compat.AdAstraMixinPlugin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "solarapocalypseplus.refmap.json",
-  "mixins": [],
+  "mixins": [
+    "AdAstraModUtilsMixin"
+  ],
   "client": [
+    "AdAstraPlanetsScreenMixin",
     "AdAstraSkyMixin"
   ],
   "injectors": {

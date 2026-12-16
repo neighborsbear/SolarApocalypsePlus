@@ -186,6 +186,12 @@
   "solarapocalypseplus.config.key.nebulaOpacity.tooltip": "Opacity of the nebula gas around the sun.",
   "solarapocalypseplus.config.key.nebulaSize": "Nebula Size",
   "solarapocalypseplus.config.key.nebulaSize.tooltip": "Size of the nebula gas compared to the sun.",
+  "solarapocalypseplus.config.key.nebulaMaxSize": "Nebula Max Size",
+  "solarapocalypseplus.config.key.nebulaMaxSize.tooltip": "Largest radius of one gas layer in sky units (the gas is 100 away; 250 is about 68 degrees), so the round edge stays inside the sky even around a huge sun instead of a wall over the horizon.",
+  "solarapocalypseplus.config.key.engulfedDimensions": "Swallowed Planets",
+  "solarapocalypseplus.config.key.engulfedDimensions.tooltip": "Dimensions swallowed by the red giant, as \"dimension=stage\" (grace, stage_1 ... stage_4, last, doom). From that stage until restoration nobody can travel there, and anything inside burns and takes damage every second whatever it does.\nDefault: Ad Astra Mercury from stage 1, Venus from stage 2.",
+  "solarapocalypseplus.config.key.engulfedDamage": "Swallowed Planet Damage",
+  "solarapocalypseplus.config.key.engulfedDamage.tooltip": "Damage per second inside a swallowed planet (ignores armor and effects).",
   "solarapocalypseplus.config.key.restoreSounds": "Sounds",
   "solarapocalypseplus.config.key.restoreSounds.tooltip": "Play sounds with the restoration animation (vanilla Ambient/Environment volume).",
   "solarapocalypseplus.config.key.restoreSoundVolume": "Sound Volume",
@@ -841,5 +847,7 @@
   "curios.identifier.clothes_hat": "Hat",
   "curios.identifier.clothes_torso": "Torso",
   "curios.identifier.clothes_pants": "Pants",
-  "curios.identifier.clothes_socks": "Socks"
+  "curios.identifier.clothes_socks": "Socks",
+  "solarapocalypseplus.landing.engulfed": "This planet has been swallowed by the sun",
+  "solarapocalypseplus.landing.engulfed.detail": "You cannot land here. Your rocket is safe: choose another planet."
 }

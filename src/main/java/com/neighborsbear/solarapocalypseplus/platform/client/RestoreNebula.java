@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
+import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
@@ -55,7 +56,8 @@ public final class RestoreNebula {
             if (layerAlpha <= 0.0F) {
                 continue;
             }
-            float size = base * layer[1];
+            // 둥근 테두리가 하늘 안에 보이게 크기 상한 (지평선 너머까지 커지면 벽처럼 보인다)
+            float size = Math.min(base * layer[1], SapConfig.CLIENT.nebulaMaxSize.get().floatValue());
             float driftX = (float) Math.sin(time * 0.013F + phase * 2.3F) * size * 0.15F;
             float driftZ = (float) Math.cos(time * 0.011F + phase * 0.9F) * size * 0.15F;
             poseStack.pushPose();
