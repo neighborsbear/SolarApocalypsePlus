@@ -65,7 +65,7 @@ public final class ModBusEvents {
             event.accept(ModItems.REFLECTIVE_UMBRELLA);
             event.accept(ModItems.HOOD);
             event.accept(((HoodItem) ModItems.WET_HOOD.get()).filled());
-        } else if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
+        } else if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS && !ModItems.canteenHidden()) {
             event.accept(ModItems.CANTEEN);
             event.accept(CanteenItem.filled(ModItems.CANTEEN.get()));
         } else if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {

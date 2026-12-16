@@ -1,0 +1,41 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "toughasnails"
+    }
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_canteen": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "solarapocalypseplus:canteen"
+            ]
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "solarapocalypseplus:canteen_to_tan"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_canteen",
+      "has_the_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "solarapocalypseplus:canteen_to_tan"
+    ]
+  },
+  "sends_telemetry_event": false
+}

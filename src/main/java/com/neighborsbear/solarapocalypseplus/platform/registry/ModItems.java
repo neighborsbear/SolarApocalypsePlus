@@ -19,6 +19,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SimpleFoiledItem;
 import net.minecraftforge.common.ForgeSpawnEggItem;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -204,6 +205,14 @@ public final class ModItems {
 
     private static RegistryObject<Item> fireproof(String name) {
         return ITEMS.register(name, () -> new Item(new Item.Properties().fireResistant()));
+    }
+
+    /**
+     * Tough As Nails 가 있으면 이 모드 수통을 숨긴다 (창작 탭·JEI). 레시피는 데이터의 forge:mod_loaded 조건으로 막고,
+     * 가진 수통은 TaN 빈 가죽 수통으로 바꾸는 레시피(canteen_to_tan)가 열린다.
+     */
+    public static boolean canteenHidden() {
+        return ModList.get().isLoaded("toughasnails");
     }
 
     private ModItems() {

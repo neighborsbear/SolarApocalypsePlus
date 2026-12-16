@@ -6,9 +6,11 @@ import com.neighborsbear.solarapocalypseplus.world.ModTags;
 import com.neighborsbear.solarapocalypseplus.world.item.UmbrellaItem;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.constants.RecipeTypes;
+import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.recipe.vanilla.IJeiAnvilRecipe;
 import mezz.jei.api.recipe.vanilla.IVanillaRecipeFactory;
 import mezz.jei.api.registration.IRecipeRegistration;
+import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -61,5 +63,14 @@ public class JeiPlugin implements IModPlugin {
             recipes.add(factory.createAnvilRecipe(damaged, materials, List.of(repaired)));
         }
         registration.addRecipes(RecipeTypes.ANVIL, recipes);
+    }
+
+    /** Tough As Nails 가 있으면 이 모드 수통을 목록에서 숨긴다 (TaN 수통을 쓰게). */
+    @Override
+    public void onRuntimeAvailable(IJeiRuntime jeiRuntime) {
+        if (ModItems.canteenHidden()) {
+            jeiRuntime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK,
+                    List.of(new ItemStack(ModItems.CANTEEN.get())));
+        }
     }
 }

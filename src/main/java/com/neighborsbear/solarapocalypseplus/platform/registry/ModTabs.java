@@ -27,6 +27,9 @@ public final class ModTabs {
                             || item == ModItems.STRANGE_SUN_ICON.get() || item == ModItems.HEAT_ICON.get()) {
                         continue;
                     }
+                    if (item instanceof CanteenItem && ModItems.canteenHidden()) {
+                        continue;
+                    }
                     if (item instanceof HoodItem hood && hood.isWet()) {
                         output.accept(hood.filled());
                     } else {
