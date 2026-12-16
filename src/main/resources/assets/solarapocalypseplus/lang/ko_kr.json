@@ -358,6 +358,8 @@
   "solarapocalypseplus.config.key.meltSkyOnly.tooltip": "켜진 단계에서는 하늘빛 드는 공기(노출 최소 하늘빛 기준)나 용암에 닿은 암석만 녹는다.\n꺼진 단계에서는 최소 Y 위의 동굴 벽도 녹는다.",
   "solarapocalypseplus.config.key.meltNeighborBonus": "이웃 영향 배율",
   "solarapocalypseplus.config.key.meltNeighborBonus.tooltip": "암석이 이미 더 뜨거운 이웃 옆에 있으면 진행 확률에 이 배율을 곱한다.\n마그마가 되기 전의 돌: 옆에 마그마나 용암. 마그마: 옆에 용암. 1 = 영향 없음.",
+  "solarapocalypseplus.config.key.neighborBonus": "지표 이웃 영향 배율",
+  "solarapocalypseplus.config.key.neighborBonus.tooltip": "풍화·사암·잎·식물·눈 등 지표 사슬 블록의 동서남북 이웃 중 하나라도 같은 사슬에서 더 진행된 블록이면 진행 확률에 이 배율을 곱한다.\n변화가 점박이 대신 띠처럼 퍼진다. 1 = 영향 없음.",
   "solarapocalypseplus.config.key.gravel": "자갈",
   "solarapocalypseplus.config.key.gravel.tooltip": "돌 사슬에서 조약돌이 마그마가 되지 않았을 때 따로 자갈이 될 확률을 굴린다. 마그마 속도는 그대로다.\n자갈은 풍화 사슬(모래 칸)을 따라 재가 되고 사라진다.",
   "solarapocalypseplus.config.key.gravelChains": "자갈 갈림 사슬",

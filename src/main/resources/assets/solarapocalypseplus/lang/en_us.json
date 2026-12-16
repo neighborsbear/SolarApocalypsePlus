@@ -358,6 +358,8 @@
   "solarapocalypseplus.config.key.meltSkyOnly.tooltip": "In stages where this is on, only rock touching sky-lit air (see the exposed sky light minimum) or lava melts.\nWhere it is off, cave walls above the minimum Y melt too.",
   "solarapocalypseplus.config.key.meltNeighborBonus": "Neighbor Bonus",
   "solarapocalypseplus.config.key.meltNeighborBonus.tooltip": "Chance multiplier when a rock block already has a hotter neighbor.\nRock before magma: next to magma or lava. Magma: next to lava. 1 = no effect.",
+  "solarapocalypseplus.config.key.neighborBonus": "Surface Neighbor Bonus",
+  "solarapocalypseplus.config.key.neighborBonus.tooltip": "Chance multiplier for surface chain blocks (weathering, sandstone, leaves, plants, snow...) when one of the 4 horizontal neighbors is a block of the same chain at a later position.\nChanges spread in bands instead of spots. 1 = no effect.",
   "solarapocalypseplus.config.key.gravel": "Gravel",
   "solarapocalypseplus.config.key.gravel.tooltip": "In the rock chains, cobblestone that does not turn into magma when checked gets a second roll to turn into gravel. The magma speed is unchanged.\nGravel then follows the weathering chain (sand position): ash, then removed.",
   "solarapocalypseplus.config.key.gravelChains": "Gravel Chains",

@@ -37,6 +37,9 @@ public final class BlockChains {
     private static volatile boolean[] meltSkyOnly = {true, true, true, true, true, false, false};
     public static final double[] DEFAULT_MELT_NEIGHBOR_BONUS = {1, 1, 1, 1, 1, 3, 3.5};
     private static volatile double[] meltNeighborBonus = DEFAULT_MELT_NEIGHBOR_BONUS.clone();
+    /** SURFACE·TOP 사슬의 단계별 이웃 영향 배율 (유예, 1, 2, 3, 4, 라스트, 종말). 1 = 영향 없음 */
+    public static final double[] DEFAULT_NEIGHBOR_BONUS = {1, 1.5, 2, 2, 2.5, 3, 3.5};
+    private static volatile double[] neighborBonus = DEFAULT_NEIGHBOR_BONUS.clone();
 
     /** 자갈 갈림 기본값: 마그마가 되지 않은 조약돌이 자갈이 될 확률 (유예, 1, 2, 3, 4, 라스트, 종말) */
     public static final double[] DEFAULT_GRAVEL_CHANCE = {0, 0, 0, 0.05, 0.05, 0.6, 1.0};
@@ -111,6 +114,15 @@ public final class BlockChains {
 
     public static double meltNeighborBonus(int stage) {
         return meltNeighborBonus[stage];
+    }
+
+    /** SURFACE·TOP 사슬의 단계별 이웃 영향 배율 (옆에 같은 사슬의 더 뒤 칸 블록이 있으면 곱한다). */
+    public static void configureSurfaceNeighborBonus(double[] bonus) {
+        neighborBonus = bonus.clone();
+    }
+
+    public static double neighborBonus(int stage) {
+        return neighborBonus[stage];
     }
 
     /** 새 청크 자동 앞당김 기준 확률 (0 = 끔). */

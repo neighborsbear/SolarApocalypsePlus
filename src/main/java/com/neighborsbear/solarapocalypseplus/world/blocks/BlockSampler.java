@@ -477,6 +477,7 @@ public final class BlockSampler {
                     continue;
                 }
                 int current = code & 0xFF;
+                factor *= neighborFactor(level, pos, code, stage);
                 int next = ChainProgress.next(current, BlockChains.limit(chain), chain.step()[stage],
                         chain.jump()[stage], chain.floor()[stage], speed * factor, random.nextDouble());
                 if (next != current) {
@@ -638,11 +639,37 @@ public final class BlockSampler {
             speed *= chain.waterMultiplier();
         }
         int current = code & 0xFF;
+        speed *= neighborFactor(level, pos, code, stage);
         int next = ChainProgress.next(current, BlockChains.limit(chain), chain.step()[stage], chain.jump()[stage],
                 chain.floor()[stage], speed, random.nextDouble());
         if (next != current) {
             advance(level, pos, state, chain, next);
         }
+    }
+
+    /**
+     * SURFACE·TOP 사슬의 이웃 영향: 동서남북 4칸 중 하나라도 같은 사슬의 더 뒤 칸 블록이면 단계별 배율, 아니면 1.
+     * code 는 검사한 블록의 사슬 코드 (사슬 번호 << 8 | 칸). 로드되지 않은 이웃은 건너뛴다 (청크를 불러오지 않게).
+     */
+    private static double neighborFactor(ServerLevel level, BlockPos pos, int code, int stage) {
+        double bonus = BlockChains.neighborBonus(stage);
+        if (bonus == 1) {
+            return 1;
+        }
+        int chainIndex = code >> 8;
+        int current = code & 0xFF;
+        BlockPos.MutableBlockPos near = new BlockPos.MutableBlockPos();
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            near.setWithOffset(pos, dir);
+            if (!level.hasChunkAt(near)) {
+                continue;
+            }
+            int nearCode = BlockChains.lookup(level.getBlockState(near));
+            if (nearCode != BlockChains.NONE && nearCode >> 8 == chainIndex && (nearCode & 0xFF) > current) {
+                return bonus;
+            }
+        }
+        return 1;
     }
 
     /**

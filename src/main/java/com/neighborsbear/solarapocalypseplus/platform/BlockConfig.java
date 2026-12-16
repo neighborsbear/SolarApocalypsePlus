@@ -45,6 +45,7 @@ public final class BlockConfig {
     public final ForgeConfigSpec.DoubleValue smallShapeVolume;
     public final ForgeConfigSpec.BooleanValue[] meltSkyOnly = new ForgeConfigSpec.BooleanValue[STAGES];
     public final ForgeConfigSpec.DoubleValue[] meltNeighborBonus = new ForgeConfigSpec.DoubleValue[STAGES];
+    public final ForgeConfigSpec.DoubleValue[] neighborBonus = new ForgeConfigSpec.DoubleValue[STAGES];
     public final ForgeConfigSpec.DoubleValue[] gravelChance = new ForgeConfigSpec.DoubleValue[STAGES];
     public final ForgeConfigSpec.ConfigValue<List<? extends String>> gravelChains;
     public final ForgeConfigSpec.ConfigValue<String> gravelResult;
@@ -194,6 +195,15 @@ public final class BlockConfig {
         for (Stage stage : Stage.values()) {
             int i = stage.ordinal();
             meltNeighborBonus[i] = builder.defineInRange(stage.id(), BlockChains.DEFAULT_MELT_NEIGHBOR_BONUS[i], 0.0, 100.0);
+        }
+        builder.pop();
+        builder.comment("SURFACE and TOP chains (weathering, sandstone, leaves, plants, snow...): chance multiplier",
+                "when one of the 4 horizontal neighbors is a block of the same chain at a later position.",
+                "Makes changes spread in bands instead of spots. 1 = no effect.");
+        builder.push("neighborBonus");
+        for (Stage stage : Stage.values()) {
+            int i = stage.ordinal();
+            neighborBonus[i] = builder.defineInRange(stage.id(), BlockChains.DEFAULT_NEIGHBOR_BONUS[i], 0.0, 100.0);
         }
         builder.pop();
         builder.comment("Gravel branch. In the listed EXPOSED chains, a checked block one position before",
@@ -453,6 +463,11 @@ public final class BlockConfig {
             bonus[i] = meltNeighborBonus[i].get();
         }
         BlockChains.configureNeighborBonus(bonus);
+        double[] surfaceBonus = new double[STAGES];
+        for (int i = 0; i < STAGES; i++) {
+            surfaceBonus[i] = neighborBonus[i].get();
+        }
+        BlockChains.configureSurfaceNeighborBonus(surfaceBonus);
         double[] gravel = new double[STAGES];
         for (int i = 0; i < STAGES; i++) {
             gravel[i] = gravelChance[i].get();
