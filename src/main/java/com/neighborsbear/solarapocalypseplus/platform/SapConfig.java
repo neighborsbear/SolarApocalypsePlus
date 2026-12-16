@@ -654,6 +654,11 @@ public final class SapConfig {
         public final ForgeConfigSpec.BooleanValue netherEnabled;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> engulfedDimensions;
         public final ForgeConfigSpec.DoubleValue engulfedDamage;
+        public final ForgeConfigSpec.DoubleValue heatMoon;
+        public final ForgeConfigSpec.DoubleValue heatMoonOrbit;
+        public final ForgeConfigSpec.DoubleValue heatEarthOrbit;
+        public final ForgeConfigSpec.DoubleValue heatMars;
+        public final ForgeConfigSpec.DoubleValue heatMarsOrbit;
         public final ForgeConfigSpec.DoubleValue scorchingDamage;
         public final ForgeConfigSpec.IntValue scorchingRange;
         public final ForgeConfigSpec.BooleanValue fallEnabled;
@@ -944,6 +949,16 @@ public final class SapConfig {
             engulfedDamage = builder
                     .comment("Damage per second inside a swallowed planet (ignores armor and effects).")
                     .defineInRange("engulfedDamage", 4.0, 0.0, 1000.0);
+            builder.comment("Ad Astra: heat on other worlds of our solar system. Same sun, so the same stages, danger table,",
+                    "fire lines and heat stroke as the Overworld (and the doom END burn); sun and ambient heat are",
+                    "multiplied by this. No rain cooling there. 0 = no heat. Default: the Moon at 0.6, a bit safer than the Overworld.");
+            builder.push("planetHeat");
+            heatMoon = builder.defineInRange("heatMoon", 0.6, 0.0, 10.0);
+            heatMoonOrbit = builder.defineInRange("heatMoonOrbit", 0.0, 0.0, 10.0);
+            heatEarthOrbit = builder.defineInRange("heatEarthOrbit", 0.0, 0.0, 10.0);
+            heatMars = builder.defineInRange("heatMars", 0.0, 0.0, 10.0);
+            heatMarsOrbit = builder.defineInRange("heatMarsOrbit", 0.0, 0.0, 10.0);
+            builder.pop();
             builder.pop();
 
             builder.comment("Meteors. Scorching blocks (block tag #heat/scorching, default meteor block) hurt anything",
@@ -1390,6 +1405,12 @@ public final class SapConfig {
         DimensionLock.configure(SERVER.netherEnabled.get(), SERVER.endEnabled.get());
         DimensionLock.configureEngulfed(SERVER.engulfedDimensions());
         HeatSystem.configureEngulfed(SERVER.engulfedDamage.get());
+        HeatSystem.configureDimensions(java.util.Map.of(
+                new ResourceLocation("ad_astra", "moon"), SERVER.heatMoon.get(),
+                new ResourceLocation("ad_astra", "moon_orbit"), SERVER.heatMoonOrbit.get(),
+                new ResourceLocation("ad_astra", "earth_orbit"), SERVER.heatEarthOrbit.get(),
+                new ResourceLocation("ad_astra", "mars"), SERVER.heatMars.get(),
+                new ResourceLocation("ad_astra", "mars_orbit"), SERVER.heatMarsOrbit.get()));
         MeteorHeat.configure(SERVER.scorchingDamage.get(), SERVER.scorchingRange.get());
         MeteorFall.configureEntities(SERVER.smashEntities.get(), SERVER.entityDamage.get());
         MeteorFall.configure(SERVER.fallEnabled.get(), SERVER.fallIntervals(), SERVER.sizeWeights(),

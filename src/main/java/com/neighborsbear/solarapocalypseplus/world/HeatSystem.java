@@ -68,6 +68,27 @@ public final class HeatSystem {
         endDamage = damagePerSecond;
     }
 
+    /** 오버월드 밖에서 열기가 있는 차원과 그 배율 (Ad Astra 달 등). 0 이하는 넣지 않는다. */
+    private static volatile java.util.Map<net.minecraft.resources.ResourceLocation, Double> dimensionHeat = java.util.Map.of();
+
+    public static void configureDimensions(java.util.Map<net.minecraft.resources.ResourceLocation, Double> multipliers) {
+        java.util.Map<net.minecraft.resources.ResourceLocation, Double> map = new java.util.HashMap<>();
+        multipliers.forEach((id, value) -> {
+            if (value > 0) {
+                map.put(id, value);
+            }
+        });
+        dimensionHeat = java.util.Map.copyOf(map);
+    }
+
+    /** 이 차원의 열기 배율: 오버월드 1, 설정한 다른 차원(달 등)은 그 값, 그 밖은 0 (열기 없음). */
+    public static double dimensionMultiplier(Level level) {
+        if (level.dimension() == Level.OVERWORLD) {
+            return 1.0;
+        }
+        return dimensionHeat.getOrDefault(level.dimension().location(), 0.0);
+    }
+
     public static void configureEngulfed(double damagePerSecond) {
         engulfedDamage = damagePerSecond;
     }
@@ -177,7 +198,9 @@ public final class HeatSystem {
         boolean strokeAllowed = false;
         double protection = 0;
 
-        boolean active = level.dimension() == Level.OVERWORLD && !ApocalypseData.get(server).isRestored();
+        // 오버월드와, 열기 배율을 준 다른 차원(Ad Astra 달 등: 같은 태양이라 같은 단계·위험 표, 열기만 배율)
+        double dimension = dimensionMultiplier(level);
+        boolean active = dimension > 0 && !ApocalypseData.get(server).isRestored();
         if (active) {
             ProgressState state = Apocalypse.current(server);
             DangerLine line = danger.get(state.stage());
@@ -190,7 +213,7 @@ public final class HeatSystem {
             int armorPieces = HeatGear.heatArmorPieces(entity);
 
             if (exposedToSun && umbrella == null) {
-                sunRate = danger.sunRate(state, model.interpolate());
+                sunRate = danger.sunRate(state, model.interpolate()) * dimension;
                 if (wetHood) {
                     sunRate *= HeatGear.wetHoodSunFactor();
                 }
@@ -206,7 +229,7 @@ public final class HeatSystem {
             // 다른 모드(TaN) 목마름 방식: 보호가 클수록 열기당 목마름이 적다
             protection = HeatGear.protection(ambientFactor);
             if (entity.getY() >= line.ambientMinY()) {
-                ambientRate = danger.ambientRate(state, model.interpolate());
+                ambientRate = danger.ambientRate(state, model.interpolate()) * dimension;
                 ambientRate *= HeatGear.limitAmbientFactor(ambientFactor);
             }
             fire = (line.fireSky() && exposedToSun && !reflective)
