@@ -28,6 +28,8 @@ public final class ModTags {
     public static final TagKey<EntityType<?>> HEAT_IGNITES = entity("heat/ignites");
     /** 비생물 엔티티: 다른 태그에 들어 있어도 영향 없음 (기본: 경험치 구슬, 떨어지는 블록). 생물용 heat_immune과 다르다. */
     public static final TagKey<EntityType<?>> HEAT_UNAFFECTED = entity("heat/immune");
+    /** 떨어지는 메테오에 닿아도 부서지지 않는 엔티티 (기본: 마커·디스플레이·상호작용 같은 보이지 않는 기술용 엔티티) */
+    public static final TagKey<EntityType<?>> METEOR_IMMUNE = entity("meteor/immune");
     /** 떨어져도 타지 않는 아이템 (바닐라 내화성 아이템은 태그 없이도 해당) */
     public static final TagKey<Item> HEAT_IMMUNE_ITEMS = item("heat/immune_items");
 

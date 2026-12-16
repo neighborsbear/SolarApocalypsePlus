@@ -1,5 +1,6 @@
 package com.neighborsbear.solarapocalypseplus.world;
 
+import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModEntities;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChains;
@@ -8,18 +9,26 @@ import com.neighborsbear.solarapocalypseplus.world.gen.MeteorBody;
 import com.neighborsbear.solarapocalypseplus.world.gen.MeteorSize;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -47,6 +56,11 @@ public final class MeteorFall {
     private static volatile int[] sizeWeights = {6, 3, 1};
     private static volatile float[] explosionPower = {3.0f, 5.0f, 7.0f};
     private static volatile int minDistance = 0;
+    /** 떨어지는 메테오에 닿은 엔티티를 부수는가, 생물이 받는 피해 */
+    private static volatile boolean smashEntities = true;
+    private static volatile float entityDamage = 100.0f;
+    private static final ResourceKey<DamageType> METEOR_DAMAGE =
+            ResourceKey.create(Registries.DAMAGE_TYPE, SolarApocalypsePlus.id("meteor"));
 
     private MeteorFall() {
     }
@@ -62,6 +76,80 @@ public final class MeteorFall {
         }
         explosionPower = power;
         minDistance = newMin;
+    }
+
+    public static void configureEntities(boolean smash, double damage) {
+        smashEntities = smash;
+        entityDamage = (float) damage;
+    }
+
+    /** 메테오가 엔티티와 부딪히는 반지름: 뚫고 지나간 자리와 같은 크기 (1·1.5·2) */
+    private static double hitRadius(MeteorSize size) {
+        return 1.0 + 0.5 * size.ordinal();
+    }
+
+    /**
+     * 이번 틱에 메테오가 지나가는 길(from → to, 크기만큼 굵게)에 닿은 엔티티를 부순다. 메테오는 멈추지 않는다.
+     * 생물이 아닌 것(우주선·보트·광산 수레·갑옷 거치대·떨어진 아이템 등)은 남기는 것 없이 사라지고, 타고 있던 것은 내린다.
+     * 생물은 방어구를 무시하는 큰 피해를 받는다. 크리에이티브·관전 플레이어, #meteor/immune, 다른 메테오는 제외.
+     */
+    public static void smashEntities(ServerLevel level, FallingMeteor meteor, Vec3 from, Vec3 to) {
+        if (!smashEntities) {
+            return;
+        }
+        double radius = hitRadius(meteor.getSize());
+        // 빠르게 움직이는 엔티티(출발하는 우주선 등)도 찾도록 넉넉하게
+        AABB sweep = new AABB(from, to).inflate(radius + MAX_ENTITY_STEP);
+        List<Entity> hits = level.getEntities(meteor, sweep, entity -> entity.isAlive()
+                && !(entity instanceof FallingMeteor)
+                && !entity.getType().is(ModTags.METEOR_IMMUNE)
+                && !(entity instanceof Player player && (player.isCreative() || player.isSpectator()))
+                && touches(entity, from, to, radius));
+        for (Entity entity : hits) {
+            if (!entity.isAlive()) {
+                continue;
+            }
+            if (entity instanceof LivingEntity living) {
+                if (entityDamage > 0.0f) {
+                    living.hurt(meteorDamage(level), entityDamage);
+                }
+            } else {
+                entity.ejectPassengers();
+                entity.discard();
+            }
+        }
+    }
+
+    /** 엔티티가 한 틱에 움직이는 거리로 보는 최대값 (넓게 찾는 범위) */
+    private static final double MAX_ENTITY_STEP = 16.0;
+
+    /**
+     * 엔티티 상자를 반지름만큼 키운 것이 메테오의 이번 틱 길과 만나는가.
+     * 엔티티도 이번 틱에 움직였으면(출발하는 우주선 등) 서로 스쳐 지나가 놓치지 않도록, 엔티티가 틱 처음 자리에
+     * 멈춰 있다고 보고 메테오가 상대 이동(메테오 이동 − 엔티티 이동)만큼 움직인 길로도 확인한다.
+     * 메테오와 엔티티 중 누가 먼저 움직였는지 모르므로 지금 자리 기준도 함께 확인한다.
+     */
+    private static boolean touches(Entity entity, Vec3 from, Vec3 to, double radius) {
+        AABB box = entity.getBoundingBox().inflate(radius);
+        if (segmentHits(box, from, to)) {
+            return true;
+        }
+        Vec3 step = entity.position().subtract(entity.xo, entity.yo, entity.zo);
+        if (step.lengthSqr() < 1.0E-6) {
+            return false;
+        }
+        AABB start = box.move(step.reverse());
+        return segmentHits(start, from, from.add(to.subtract(from)).subtract(step))
+                || segmentHits(start, from.subtract(step), to.subtract(step));
+    }
+
+    private static boolean segmentHits(AABB box, Vec3 from, Vec3 to) {
+        return box.contains(from) || box.contains(to) || box.clip(from, to).isPresent();
+    }
+
+    private static DamageSource meteorDamage(ServerLevel level) {
+        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+                .getHolderOrThrow(METEOR_DAMAGE));
     }
 
     /** 1초마다 서버 틱에서 부른다. */

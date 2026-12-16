@@ -642,6 +642,8 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue[] sizeWeight = new ForgeConfigSpec.IntValue[MeteorSize.values().length];
         public final ForgeConfigSpec.DoubleValue[] explosionPower = new ForgeConfigSpec.DoubleValue[MeteorSize.values().length];
         public final ForgeConfigSpec.IntValue minDistance;
+        public final ForgeConfigSpec.BooleanValue smashEntities;
+        public final ForgeConfigSpec.DoubleValue entityDamage;
         public final ForgeConfigSpec.IntValue compassSearchRadius;
         public final ForgeConfigSpec.IntValue compassCooldown;
         public final ForgeConfigSpec.IntValue compassFailCooldown;
@@ -984,6 +986,15 @@ public final class SapConfig {
             minDistance = builder
                     .comment("Meteors never land closer than this to any player, in blocks (0 = can hit a player).")
                     .defineInRange("minDistance", 0, 0, 256);
+            smashEntities = builder
+                    .comment("A falling meteor smashes every entity it touches on its way and keeps falling:",
+                            "non-living ones (rockets and other vehicles, boats, minecarts, armor stands, dropped items) vanish",
+                            "without drops and their riders fall off; living ones take entityDamage (ignores armor).",
+                            "Creative and spectator players and entity tag #meteor/immune are safe.")
+                    .define("smashEntities", true);
+            entityDamage = builder
+                    .comment("Damage to a living entity hit by a falling meteor (ignores armor). 0 = none.")
+                    .defineInRange("entityDamage", 100.0, 0.0, 10000.0);
             builder.pop();
             builder.comment("Meteor compass: points at the nearest iridium ore (block tag #meteor/compass_targets) of the",
                     "nearest meteor (fallen or #meteors structure, including ungenerated chunks, like explorer maps).",
@@ -1361,6 +1372,7 @@ public final class SapConfig {
         DimensionLock.configureEngulfed(SERVER.engulfedDimensions());
         HeatSystem.configureEngulfed(SERVER.engulfedDamage.get());
         MeteorHeat.configure(SERVER.scorchingDamage.get(), SERVER.scorchingRange.get());
+        MeteorFall.configureEntities(SERVER.smashEntities.get(), SERVER.entityDamage.get());
         MeteorFall.configure(SERVER.fallEnabled.get(), SERVER.fallIntervals(), SERVER.sizeWeights(),
                 SERVER.explosionPowers(), SERVER.minDistance.get());
         MeteorCompassItem.configure(SERVER.compassSearchRadius.get(), SERVER.compassCooldown.get(),

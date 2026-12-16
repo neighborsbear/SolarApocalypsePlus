@@ -25,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * 하늘에서 떨어지는 메테오. 정해진 속도로 곧게 날아가다 블록에 닿으면
  * {@link MeteorFall#impact} 로 폭발하고 덩어리를 남긴다. 물과 녹지 않는 블록은 뚫고 지나간다.
+ * 지나가는 길에 닿은 엔티티는 부순다 ({@link MeteorFall#smashEntities}).
  */
 public class FallingMeteor extends Entity {
     private static final EntityDataAccessor<Integer> SIZE =
@@ -80,7 +81,9 @@ public class FallingMeteor extends Entity {
             level().playSound(null, getX(), getY(), getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.WEATHER,
                     6.0f, 0.5f + random.nextFloat() * 0.2f);
         }
-        // 아직 월드 위(빌드 높이 밖)면 부딪힐 것이 없다
+        // 지나가는 길의 엔티티(높이 날던 우주선 포함)를 부순다
+        MeteorFall.smashEntities((ServerLevel) level(), this, from, to);
+        // 아직 월드 위(빌드 높이 밖)면 부딪힐 블록이 없다
         if (from.y < level().getMaxBuildHeight() || to.y < level().getMaxBuildHeight()) {
             // 녹지 않는 블록(풍화·식물·눈 등)과 불에 타는 블록은 부수며 뚫고, 녹는 블록이나 그 밖의 블록에서 멈춘다
             for (int tries = 0; tries < MAX_CARVES_PER_TICK; tries++) {
