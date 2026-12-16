@@ -14,7 +14,9 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
@@ -55,6 +57,12 @@ public final class ClientEvents {
             event.registerAboveAll("flash", FlashOverlay.OVERLAY);
         }
 
+        /** 자원을 다시 불러오면 아지랑이 셰이더도 다시 만든다 */
+        @SubscribeEvent
+        public static void onRegisterReloadListeners(RegisterClientReloadListenersEvent event) {
+            event.registerReloadListener((ResourceManagerReloadListener) manager -> HeatHaze.reload());
+        }
+
         @SubscribeEvent
         public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
             // 항성 안정화 장치 레이저 빔 (22-6)
@@ -76,14 +84,17 @@ public final class ClientEvents {
                 AmbientSounds.tick();
                 RestoreSounds.tick();
                 ShootingStars.tick();
+                HeatHaze.tick();
             }
         }
 
-        /** 하늘을 그린 직후: 밤하늘 별똥별 */
+        /** 하늘을 그린 직후: 밤하늘 별똥별. 월드를 다 그린 뒤: 아지랑이 */
         @SubscribeEvent
         public static void onRenderLevelStage(RenderLevelStageEvent event) {
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
                 ShootingStars.render(event.getPoseStack(), event.getPartialTick());
+            } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+                HeatHaze.render(event.getPartialTick());
             }
         }
 
@@ -120,6 +131,7 @@ public final class ClientEvents {
             AmbientSounds.reset();
             RestoreSounds.reset();
             ShootingStars.reset();
+            HeatHaze.reset();
         }
     }
 }

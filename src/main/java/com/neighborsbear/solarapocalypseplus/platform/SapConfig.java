@@ -171,6 +171,10 @@ public final class SapConfig {
         public final ForgeConfigSpec.IntValue heatVignetteStart;
         public final ForgeConfigSpec.DoubleValue heatVignetteMaxOpacity;
         public final ForgeConfigSpec.BooleanValue heatVignettePulse;
+        public final ForgeConfigSpec.BooleanValue heatHaze;
+        public final ForgeConfigSpec.IntValue heatHazeStartLevel;
+        public final ForgeConfigSpec.DoubleValue heatHazeMaxStrength;
+        public final ForgeConfigSpec.BooleanValue heatHazeMotion;
         public final ForgeConfigSpec.BooleanValue ashParticles;
         public final ForgeConfigSpec.IntValue ashRadius;
         public final ForgeConfigSpec.DoubleValue[] ashPerTick = new ForgeConfigSpec.DoubleValue[Stage.values().length];
@@ -220,6 +224,10 @@ public final class SapConfig {
                     .comment("Doom END: opacity of the white light when you die (0.0 = none, 1.0 = fully white).",
                             "Turning on vanilla 'Hide Lightning Flashes' reduces it (and the fire) to 20%.")
                     .defineInRange("endWhiteOpacity", 1.0, 0.0, 1.0);
+            heatHazeMotion = builder
+                    .comment("Heat haze: the screen wobbles while you are hot. PHOTOSENSITIVITY / motion sickness:",
+                            "set to false to turn it off completely.")
+                    .define("heatHazeMotion", true);
             builder.pop();
 
             builder.comment("Sky effects in the Overworld. Shader packs may ignore them.");
@@ -366,6 +374,21 @@ public final class SapConfig {
             heatVignettePulse = builder
                     .comment("Slowly pulse like a heartbeat during heat stroke (heat IV). PHOTOSENSITIVITY: set to false to keep it steady.")
                     .define("heatVignettePulse", true);
+            builder.pop();
+
+            builder.comment("Heat haze: the world on screen wobbles sideways, more toward the bottom, while you are hot.",
+                    "No flashing. Overworld only, hidden in creative and spectator mode and after restoration.",
+                    "Shader packs may ignore it. See also accessibility.heatHazeMotion.");
+            builder.push("haze");
+            heatHaze = builder
+                    .comment("Show the heat haze.")
+                    .define("heatHaze", true);
+            heatHazeStartLevel = builder
+                    .comment("Heat effect level (1-4 = I-IV) at which the haze starts. It is strongest at IV.")
+                    .defineInRange("heatHazeStartLevel", 2, 1, 4);
+            heatHazeMaxStrength = builder
+                    .comment("Strength of the haze at heat IV (0.0 = none, 1.0 = default, 2.0 = double).")
+                    .defineInRange("heatHazeMaxStrength", 1.0, 0.0, 2.0);
             builder.pop();
 
             builder.comment("Ash particles drifting in the air around you, only where the sky is visible (overworld, before restoration).",

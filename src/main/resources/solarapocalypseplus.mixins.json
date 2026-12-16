@@ -8,7 +8,8 @@
   "client": [
     "ClientLevelMixin",
     "DimensionSpecialEffectsMixin",
-    "LevelRendererMixin"
+    "LevelRendererMixin",
+    "PostChainAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
