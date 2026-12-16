@@ -1,14 +1,8 @@
 package com.neighborsbear.solarapocalypseplus.platform.mixin;
 
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.math.Axis;
+import com.neighborsbear.solarapocalypseplus.platform.client.RestoreNebula;
 import com.neighborsbear.solarapocalypseplus.platform.client.SkyEffects;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.GameRenderer;
@@ -62,14 +56,6 @@ public abstract class LevelRendererMixin {
 
     /** 바닐라 태양 사각형 반지름 */
     private static final float SUN_RADIUS = 30.0F;
-    /** 바닐라 태양 사각형의 높이 (하늘 구 위) */
-    private static final float SUN_HEIGHT = 100.0F;
-    /** 성운 가스 겹: 회전 속도(도/틱), 크기 배율, 흔들림 위상 */
-    private static final float[][] NEBULA_LAYERS = {
-            {0.05F, 1.0F, 0.0F},
-            {-0.08F, 0.8F, 2.1F},
-            {0.12F, 1.2F, 4.3F}};
-
     /**
      * 태양을 그린 뒤, 달 텍스처를 고르기 직전 (한 곳에서 순서대로):
      * 1. 옅게 했던 원래 태양의 투명도를 되돌리고, 파란 태양을 남은 비율만큼 같은 자리에 겹쳐 그린다 (빛 더하기).
@@ -105,50 +91,12 @@ public abstract class LevelRendererMixin {
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderTexture(0, SkyEffects.restoredSunTexture());
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha * blue);
-        solarapocalypseplus$quad(matrix, size, 0.0F, 0.0F);
+        RestoreNebula.quad(matrix, size, 0.0F, 0.0F);
     }
 
+    /** 성운 가스 (오버월드와 Ad Astra 하늘 공용, RestoreNebula) */
     private static void solarapocalypseplus$drawNebula(PoseStack poseStack, float partialTick, float sunAlpha) {
-        float alpha = SkyEffects.nebulaAlpha();
-        if (alpha <= 0.0f) {
-            return;
-        }
-        float base = SUN_RADIUS * SkyEffects.nebulaScale();
-        net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
-        float time = level != null ? (level.getGameTime() % 72000L) + partialTick : 0.0F;
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderTexture(0, SkyEffects.NEBULA);
-        RenderSystem.defaultBlendFunc();
-        for (float[] layer : NEBULA_LAYERS) {
-            float phase = layer[2];
-            // 서로 맞지 않는 주기의 사인 둘을 더해 불규칙하게
-            float wobble = (float) (Math.sin(time * 0.031F + phase) * 0.6F + Math.sin(time * 0.0173F + phase * 1.7F) * 0.4F);
-            float layerAlpha = alpha * (0.65F + 0.35F * wobble);
-            if (layerAlpha <= 0.0F) {
-                continue;
-            }
-            float size = base * layer[1];
-            float driftX = (float) Math.sin(time * 0.013F + phase * 2.3F) * size * 0.15F;
-            float driftZ = (float) Math.cos(time * 0.011F + phase * 0.9F) * size * 0.15F;
-            poseStack.pushPose();
-            poseStack.mulPose(Axis.YP.rotationDegrees(time * layer[0] + phase * 57.0F));
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, sunAlpha * Math.min(1.0F, layerAlpha));
-            solarapocalypseplus$quad(poseStack.last().pose(), size, driftX, driftZ);
-            poseStack.popPose();
-        }
-        // 바닐라 renderSky 가 태양·달·별에 쓰는 혼합으로 되돌린다
-        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
-                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
-    }
-
-    /** 태양 자리(하늘 구 위 SUN_HEIGHT)에 반지름 size 사각형 하나. 셰이더·텍스처·색은 미리 정해 둔다. */
-    private static void solarapocalypseplus$quad(Matrix4f matrix, float size, float offsetX, float offsetZ) {
-        BufferBuilder builder = Tesselator.getInstance().getBuilder();
-        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        builder.vertex(matrix, offsetX - size, SUN_HEIGHT, offsetZ - size).uv(0.0F, 0.0F).endVertex();
-        builder.vertex(matrix, offsetX + size, SUN_HEIGHT, offsetZ - size).uv(1.0F, 0.0F).endVertex();
-        builder.vertex(matrix, offsetX + size, SUN_HEIGHT, offsetZ + size).uv(1.0F, 1.0F).endVertex();
-        builder.vertex(matrix, offsetX - size, SUN_HEIGHT, offsetZ + size).uv(0.0F, 1.0F).endVertex();
-        BufferUploader.drawWithShader(builder.end());
+        RestoreNebula.draw(poseStack, SUN_RADIUS * SkyEffects.nebulaScale(), SkyEffects.nebulaAlpha(), sunAlpha,
+                partialTick);
     }
 }

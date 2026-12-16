@@ -14,7 +14,7 @@ import net.minecraft.util.RandomSource;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 복원 연출 소리 (오버월드, 연출 시간표를 따라감): 시작음, 점점 높아지는 낮은 웅웅거림, 급격히 줄 때 붕괴음, 파란 태양이 될 때 완료음.
+ * 복원 연출 소리 (오버월드와 Ad Astra 하늘 목록의 차원, 연출 시간표를 따라감): 시작음, 점점 높아지는 낮은 웅웅거림, 급격히 줄 때 붕괴음, 파란 태양이 될 때 완료음.
  * 연출 중간에 들어오면 지난 소리는 내지 않는다. 소리 이름은 CLIENT 설정. 클라이언트 전용.
  */
 public final class RestoreSounds {
@@ -30,7 +30,7 @@ public final class RestoreSounds {
     public static void tick() {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
-        float t = SkyEffects.nebulaActive() ? SkyEffects.restoreProgress() : -1.0f;
+        float t = (SkyEffects.nebulaActive() || SkyEffects.spaceActive()) ? SkyEffects.restoreProgress() : -1.0f;
         if (player == null || t < 0.0f || !SapConfig.CLIENT.restoreSounds.get()) {
             lastT = -1.0f;
             return;
@@ -99,7 +99,7 @@ public final class RestoreSounds {
 
         @Override
         public void tick() {
-            float t = SkyEffects.nebulaActive() ? SkyEffects.restoreProgress() : -1.0f;
+            float t = (SkyEffects.nebulaActive() || SkyEffects.spaceActive()) ? SkyEffects.restoreProgress() : -1.0f;
             if (t < 0.0f || t >= RestoreTimeline.FAST_END || !SapConfig.CLIENT.restoreSounds.get()) {
                 stop();
                 if (hum == this) {

@@ -265,6 +265,80 @@ public final class SkyEffects {
         return r * 0.3f + g * 0.59f + b * 0.11f;
     }
 
+    // ---- Ad Astra 하늘 (37-1): 목록의 차원에서 우리 태양을 오버월드와 같은 단계별 크기·텍스처로 ----
+
+    /** 복원된 뒤 태양 후광이 향하는 색 */
+    private static final int RESTORED_GLOW = 0x6FA0FF;
+
+    /** Ad Astra 하늘에서 우리 태양을 바꾸는가: 상태를 받았고, 하늘 연출·Ad Astra 연동을 켰고, 지금 차원이 목록에 있다. */
+    public static boolean spaceActive() {
+        if (stage == null || !SapConfig.CLIENT.skyEffectsEnabled.get() || !SapConfig.CLIENT.adAstraSky.get()) {
+            return false;
+        }
+        ClientLevel level = Minecraft.getInstance().level;
+        return level != null && SapConfig.CLIENT.adAstraDimensions.get().contains(level.dimension().location().toString());
+    }
+
+    /** Ad Astra 하늘의 태양 크기 배율 (오버월드와 같은 단계별 값, 복원 중에는 같은 시간표로 줄어듦). */
+    public static float spaceSunScale() {
+        if (restored) {
+            float t = restoreProgress();
+            return t < 0.0f ? 1.0f : RestoreTimeline.sunScale(t, stageSunScale());
+        }
+        return stageSunScale();
+    }
+
+    /**
+     * Ad Astra 하늘의 원래(단계) 태양 텍스처. null = Ad Astra 그림 그대로 (유예).
+     * 복원 연출 중에는 단계 태양 위에 파란 태양을 spaceBlueAmount 만큼 겹치고, 연출이 끝나면 파란 태양.
+     */
+    @org.jetbrains.annotations.Nullable
+    public static ResourceLocation spaceSunTexture() {
+        if (restored && restoreProgress() < 0.0f) {
+            return SUN_RESTORED;
+        }
+        return SUN_TEXTURES[stage.ordinal()];
+    }
+
+    /** Ad Astra 하늘의 파란 태양 비율 0~1 (오버월드와 같은 시간표). 복원 전 0, 연출이 끝나면 1. */
+    public static float spaceBlueAmount() {
+        if (!restored) {
+            return 0.0f;
+        }
+        float t = restoreProgress();
+        return t < 0.0f ? 1.0f : RestoreTimeline.blueAmount(t);
+    }
+
+    /** Ad Astra 하늘의 성운 가스 투명도 0~1 (설정 불투명도 포함). 연출 중이 아니면 0. */
+    public static float spaceNebulaAlpha() {
+        float t = restoreProgress();
+        return t < 0.0f ? 0.0f : RestoreTimeline.gasAlpha(t) * SapConfig.CLIENT.nebulaOpacity.get().floatValue();
+    }
+
+    /** Ad Astra 태양 후광 색: 단계별 하늘 붉은 정도만큼 adAstraSunGlowTint 쪽으로, 복원되면 파랑 쪽으로. 알파는 그대로. */
+    public static int spaceSunGlow(int original) {
+        int target;
+        float amount;
+        if (restored) {
+            float t = restoreProgress();
+            target = RESTORED_GLOW;
+            amount = t < 0.0f ? 1.0f : RestoreTimeline.blueAmount(t);
+        } else {
+            target = SapConfig.parseColor(SapConfig.CLIENT.adAstraSunGlowTint.get(), 0xFF3C14);
+            int i = stage.ordinal();
+            float start = SapConfig.CLIENT.rednessStart[i].get().floatValue();
+            float end = SapConfig.CLIENT.rednessEnd[i].get().floatValue();
+            amount = Mth.clamp(Mth.lerp(progress, start, end), 0.0f, 1.0f);
+        }
+        if (amount <= 0.0f) {
+            return original;
+        }
+        int r = (int) Mth.lerp(amount, (original >> 16) & 0xFF, (target >> 16) & 0xFF);
+        int g = (int) Mth.lerp(amount, (original >> 8) & 0xFF, (target >> 8) & 0xFF);
+        int b = (int) Mth.lerp(amount, original & 0xFF, target & 0xFF);
+        return (original & 0xFF000000) | (r << 16) | (g << 8) | b;
+    }
+
     /** 태양 텍스처. null = 바닐라 태양. */
     public static ResourceLocation sunTexture() {
         if (!active()) {

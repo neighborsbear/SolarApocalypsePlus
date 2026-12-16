@@ -164,6 +164,9 @@ public final class SapConfig {
         public final ForgeConfigSpec.DoubleValue[] moonRednessStart = new ForgeConfigSpec.DoubleValue[Stage.values().length];
         public final ForgeConfigSpec.DoubleValue[] moonRednessEnd = new ForgeConfigSpec.DoubleValue[Stage.values().length];
         public final ForgeConfigSpec.ConfigValue<String> moonTint;
+        public final ForgeConfigSpec.BooleanValue adAstraSky;
+        public final ForgeConfigSpec.ConfigValue<String> adAstraSunGlowTint;
+        public final ForgeConfigSpec.ConfigValue<List<? extends String>> adAstraDimensions;
         public final ForgeConfigSpec.BooleanValue restoreAnimation;
         public final ForgeConfigSpec.IntValue restoreSeconds;
         public final ForgeConfigSpec.DoubleValue nebulaOpacity;
@@ -308,6 +311,28 @@ public final class SapConfig {
             moonTint = builder
                     .comment("Tint color of the moon (#RRGGBB). The moon texture is multiplied by it, so dark parts stay dark.")
                     .define("moonTint", "#FF6A46", SapConfig::isColor);
+            builder.pop();
+
+            builder.comment("Ad Astra skies (only when Ad Astra is installed): in the listed dimensions our sun grows and reddens",
+                    "with the stages like in the Overworld (sunSizeStart/End, sun textures, no size limit, it may fill the sky),",
+                    "and the restoration animation (blue sun, nebula, sounds) plays the same as in the Overworld.",
+                    "Other star systems are not listed. Needs skyEffectsEnabled.");
+            builder.push("adAstra");
+            adAstraSky = builder
+                    .comment("Change our sun in Ad Astra skies.")
+                    .define("adAstraSky", true);
+            adAstraSunGlowTint = builder
+                    .comment("Color the glow around the sun moves toward as the stages advance (#RRGGBB), as far as the sky redness.",
+                            "After restoration the glow turns blue.")
+                    .define("adAstraSunGlowTint", "#FF3C14", SapConfig::isColor);
+            adAstraDimensions = builder
+                    .comment("Dimensions whose sky shows our sun (Ad Astra: orbit, Moon, Mars, Venus, Mercury).",
+                            "Add planets of our solar system from data packs here.")
+                    .defineListAllowEmpty(List.of("adAstraDimensions"), () -> List.of(
+                                    "ad_astra:earth_orbit", "ad_astra:moon", "ad_astra:moon_orbit",
+                                    "ad_astra:mars", "ad_astra:mars_orbit", "ad_astra:venus", "ad_astra:venus_orbit",
+                                    "ad_astra:mercury", "ad_astra:mercury_orbit"),
+                            o -> o instanceof String);
             builder.pop();
 
             builder.comment("Restoration animation in the Overworld: the sun shrinks slowly inside a nebula-like gas,",
