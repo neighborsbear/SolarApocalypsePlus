@@ -24,13 +24,14 @@ public final class PlanetClimate {
      * @param melting    암석 용융(EXPOSED 사슬: 돌·흑요석·점토 등) 속도 배율
      * @param evaporation 물 증발 확률 배율 (즉시 증발은 그대로)
      * @param meteorRate  메테오 배율 (39-5): 떨어지는 메테오 빈도(그곳의 단계)와 별똥별 개수(오버월드 단계)에 곱한다
+     * @param airless     대기가 없는 곳: 별똥별이 낮에도 비에도 보인다
      */
     public record Planet(double danger, Stage maxStage, Stage noColdFrom, double weathering, double burning,
-                         double melting, double evaporation, double meteorRate) {
+                         double melting, double evaporation, double meteorRate, boolean airless) {
     }
 
     /** 오버월드의 블록 변화·메테오 배율 (모두 1). 단계 상한 없음. */
-    private static final Planet OVERWORLD = new Planet(1, Stage.DOOM, Stage.GRACE, 1, 1, 1, 1, 1);
+    private static final Planet OVERWORLD = new Planet(1, Stage.DOOM, Stage.GRACE, 1, 1, 1, 1, 1, false);
 
     private static volatile Map<ResourceLocation, Planet> planets = Map.of();
     /** 추위가 없어진 곳의 온도 (Ad Astra 단위 °C, 지구 15) */
@@ -110,8 +111,8 @@ public final class PlanetClimate {
     }
 
     /**
-     * Ad Astra 온도를 고친다: 추위가 없어지는 단계 이상이고 복원 전이면, 춥던 곳을 지구 온도까지 올린다
-     * (원래 더 따뜻하면 그대로).
+     * Ad Astra 온도를 고친다: 오버월드 단계가 추위가 없어지는 단계 이상이고 복원 전이면, 춥던 곳을 지구 온도까지 올린다
+     * (원래 더 따뜻하면 그대로). 최대 단계로 자르지 않는다 (화성은 1단계까지만 겪어도 라스트부터 따뜻하다).
      */
     public static short temperature(ResourceLocation dimension, short original) {
         Stage stage = currentStage;
@@ -119,7 +120,6 @@ public final class PlanetClimate {
         if (stage == null || restored || planet == null || original >= comfortTemperature) {
             return original;
         }
-        Stage felt = stage.ordinal() > planet.maxStage().ordinal() ? planet.maxStage() : stage;
-        return felt.ordinal() >= planet.noColdFrom().ordinal() ? comfortTemperature : original;
+        return stage.ordinal() >= planet.noColdFrom().ordinal() ? comfortTemperature : original;
     }
 }

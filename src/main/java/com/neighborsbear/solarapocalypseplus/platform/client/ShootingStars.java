@@ -158,8 +158,10 @@ public final class ShootingStars {
         if (level == null || STREAKS.isEmpty() || !active()) {
             return;
         }
-        float sky = Mth.clamp(level.getStarBrightness(partialTick) * 2.0f, 0.0f, 1.0f)
-                * (1.0f - level.getRainLevel(partialTick))
+        // 대기가 없는 곳(달·궤도)은 낮에도 비에도 그대로 보인다
+        float sky = (SkyEffects.airless() ? 1.0f
+                : Mth.clamp(level.getStarBrightness(partialTick) * 2.0f, 0.0f, 1.0f)
+                * (1.0f - level.getRainLevel(partialTick)))
                 * SapConfig.CLIENT.shootingStarBrightness.get().floatValue();
         if (sky <= 0.0f) {
             return;

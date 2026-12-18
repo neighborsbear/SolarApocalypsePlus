@@ -42,6 +42,8 @@ public final class SkyEffects {
     private static volatile java.util.Map<String, Float> sunScales = java.util.Map.of();
     /** 서버가 알려 준 행성별 별똥별 배율 (39-5). 오버월드는 1, 목록에 없는 곳은 0. */
     private static volatile java.util.Map<String, Float> starRates = java.util.Map.of();
+    /** 서버가 알려 준 대기 없는 행성: 별똥별이 낮에도 보인다 */
+    private static volatile java.util.Set<String> airless = java.util.Set.of();
 
     private SkyEffects() {
     }
@@ -53,10 +55,11 @@ public final class SkyEffects {
     public static void update(int stageOrdinal, float newProgress, boolean newRestored, boolean newEnd,
                               long newRestoredAt, float newStarsPerMinute, float newStarMaxLength,
                               java.util.List<ResourceLocation> newEngulfed, java.util.Map<String, Float> newSunScales,
-                              java.util.Map<String, Float> newStarRates) {
+                              java.util.Map<String, Float> newStarRates, java.util.List<String> newAirless) {
         engulfed = java.util.Set.copyOf(newEngulfed);
         sunScales = java.util.Map.copyOf(newSunScales);
         starRates = java.util.Map.copyOf(newStarRates);
+        airless = java.util.Set.copyOf(newAirless);
         end = newEnd;
         restoredAt = newRestoredAt;
         starsPerMinute = Math.max(0.0f, newStarsPerMinute);
@@ -110,6 +113,7 @@ public final class SkyEffects {
         engulfed = java.util.Set.of();
         sunScales = java.util.Map.of();
         starRates = java.util.Map.of();
+        airless = java.util.Set.of();
     }
 
     /**
@@ -125,6 +129,12 @@ public final class SkyEffects {
             return 1.0f;
         }
         return starRates.getOrDefault(level.dimension().location().toString(), 0.0f);
+    }
+
+    /** 지금 있는 곳에 대기가 없는가 (별똥별이 낮에도 보임). */
+    public static boolean airless() {
+        net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+        return level != null && airless.contains(level.dimension().location().toString());
     }
 
     /** 종말 END 가 진행 중이고 오버월드에 있는가 (불·하얀 화면 연출). 하늘 연출 설정과 무관. */

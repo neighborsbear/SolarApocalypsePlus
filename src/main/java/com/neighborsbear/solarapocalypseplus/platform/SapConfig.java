@@ -673,6 +673,9 @@ public final class SapConfig {
         private static final double[][] PLANET_RATES = {
                 {1.5, 0.5, 1.0, 2.0, 2.0}, {1.5, 0.5, 1.0, 2.0, 2.0}, {1.5, 0.5, 1.0, 2.0, 2.0},
                 {1.2, 0.5, 1.0, 1.5, 1.0}, {1.5, 0.5, 1.0, 2.0, 1.0}};
+        /** 대기가 없는 곳: 별똥별이 낮에도 보인다. 달·궤도는 켬, 화성은 끔. */
+        private static final boolean[] PLANET_AIRLESS = {true, true, true, false, true};
+        public final ForgeConfigSpec.BooleanValue[] planetAirless = new ForgeConfigSpec.BooleanValue[PLANETS.length];
         public final ForgeConfigSpec.DoubleValue[][] planetRates =
                 new ForgeConfigSpec.DoubleValue[PLANETS.length][PLANET_RATE_KEYS.length];
         public final ForgeConfigSpec.DoubleValue[] planetDanger = new ForgeConfigSpec.DoubleValue[PLANETS.length];
@@ -986,7 +989,7 @@ public final class SapConfig {
                         .comment("The latest stage this world goes through.")
                         .defineEnum("planetMaxStage", PLANET_MAX[i]);
                 planetNoColdFrom[i] = builder
-                        .comment("From this stage (until restoration) Ad Astra's cold is gone: freezing places get comfortTemperature.")
+                        .comment("From this Overworld stage (until restoration, not capped by planetMaxStage) Ad Astra's cold is gone: freezing places get comfortTemperature.")
                         .defineEnum("planetNoColdFrom", PLANET_NO_COLD[i]);
                 planetRates[i][0] = builder
                         .comment("Block changes here follow this world's stage (capped at planetMaxStage).",
@@ -1008,6 +1011,9 @@ public final class SapConfig {
                                 "and shooting stars (follow the Overworld stage, seen here whenever the Overworld sees them).",
                                 "0 = none.")
                         .defineInRange(PLANET_RATE_KEYS[4], PLANET_RATES[i][4], 0.0, 100.0);
+                planetAirless[i] = builder
+                        .comment("No atmosphere here: shooting stars are seen by day too (and rain does not dim them).")
+                        .define("planetAirless", PLANET_AIRLESS[i]);
                 builder.pop();
             }
             comfortTemperature = builder
@@ -1465,7 +1471,7 @@ public final class SapConfig {
             planets.put(new ResourceLocation(Server.PLANETS[i][0]), new PlanetClimate.Planet(
                     SERVER.planetDanger[i].get(), SERVER.planetMaxStage[i].get(), SERVER.planetNoColdFrom[i].get(),
                     SERVER.planetRates[i][0].get(), SERVER.planetRates[i][1].get(), SERVER.planetRates[i][2].get(),
-                    SERVER.planetRates[i][3].get(), SERVER.planetRates[i][4].get()));
+                    SERVER.planetRates[i][3].get(), SERVER.planetRates[i][4].get(), SERVER.planetAirless[i].get()));
         }
         PlanetClimate.configure(planets, SERVER.comfortTemperature.get());
         MeteorHeat.configure(SERVER.scorchingDamage.get(), SERVER.scorchingRange.get());

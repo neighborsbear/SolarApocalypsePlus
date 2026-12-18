@@ -39,10 +39,13 @@ public final class SkyPacket {
     private final List<ResourceLocation> engulfed;
     private final Map<String, Float> sunScales;
     private final Map<String, Float> starRates;
+    /** 대기가 없는 행성 (별똥별이 낮에도 보임) */
+    private final List<String> airless;
 
     public SkyPacket(int stage, float progress, boolean restored, boolean end, long restoredAt,
                      float starsPerMinute, float starMaxLength, List<ResourceLocation> engulfed,
-                     Map<String, Float> sunScales, Map<String, Float> starRates) {
+                     Map<String, Float> sunScales, Map<String, Float> starRates,
+                     List<String> airless) {
         this.stage = stage;
         this.progress = progress;
         this.restored = restored;
@@ -53,6 +56,7 @@ public final class SkyPacket {
         this.engulfed = List.copyOf(engulfed);
         this.sunScales = Map.copyOf(sunScales);
         this.starRates = Map.copyOf(starRates);
+        this.airless = List.copyOf(airless);
     }
 
     /** 행성별 별똥별 배율 (메테오 배율). 오버월드는 넣지 않는다 (늘 1). */
@@ -62,6 +66,12 @@ public final class SkyPacket {
         return table;
     }
 
+    /** 대기가 없는 행성 id (정렬). */
+    private static List<String> airless() {
+        return PlanetClimate.planets().entrySet().stream().filter(entry -> entry.getValue().airless())
+                .map(entry -> entry.getKey().toString()).sorted().toList();
+    }
+
     public static SkyPacket of(MinecraftServer server) {
         ProgressState state = Apocalypse.current(server);
         ApocalypseData data = ApocalypseData.get(server);
@@ -69,7 +79,7 @@ public final class SkyPacket {
                 data.isRestored(), HeatSystem.endActive(server), data.getRestoredAt(),
                 SapConfig.SERVER.shootingStarsPerMinute[state.stage().ordinal()].get().floatValue(),
                 SapConfig.SERVER.shootingStarMaxLength.get().floatValue(), DimensionLock.engulfedNow(server),
-                SapConfig.adAstraSunScales(), starRates());
+                SapConfig.adAstraSunScales(), starRates(), airless());
     }
 
     /** 보이는 차이가 없을 만큼 같은가. */
@@ -84,6 +94,7 @@ public final class SkyPacket {
                 && engulfed.equals(other.engulfed)
                 && sunScales.equals(other.sunScales)
                 && starRates.equals(other.starRates)
+                && airless.equals(other.airless)
                 && Math.abs(progress - other.progress) < PROGRESS_STEP;
     }
 
@@ -98,6 +109,7 @@ public final class SkyPacket {
         buffer.writeCollection(packet.engulfed, FriendlyByteBuf::writeResourceLocation);
         buffer.writeMap(packet.sunScales, FriendlyByteBuf::writeUtf, FriendlyByteBuf::writeFloat);
         buffer.writeMap(packet.starRates, FriendlyByteBuf::writeUtf, FriendlyByteBuf::writeFloat);
+        buffer.writeCollection(packet.airless, FriendlyByteBuf::writeUtf);
     }
 
     public static SkyPacket decode(FriendlyByteBuf buffer) {
@@ -105,7 +117,8 @@ public final class SkyPacket {
                 buffer.readLong(), buffer.readFloat(), buffer.readFloat(),
                 buffer.readList(FriendlyByteBuf::readResourceLocation),
                 buffer.readMap(FriendlyByteBuf::readUtf, FriendlyByteBuf::readFloat),
-                buffer.readMap(FriendlyByteBuf::readUtf, FriendlyByteBuf::readFloat));
+                buffer.readMap(FriendlyByteBuf::readUtf, FriendlyByteBuf::readFloat),
+                buffer.readList(FriendlyByteBuf::readUtf));
     }
 
     public static void handle(SkyPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
@@ -114,7 +127,7 @@ public final class SkyPacket {
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> SkyEffects.update(packet.stage, packet.progress, packet.restored, packet.end,
                         packet.restoredAt, packet.starsPerMinute, packet.starMaxLength, packet.engulfed, packet.sunScales,
-                        packet.starRates)));
+                        packet.starRates, packet.airless)));
         context.setPacketHandled(true);
     }
 }
