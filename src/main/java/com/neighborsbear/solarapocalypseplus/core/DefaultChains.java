@@ -183,6 +183,9 @@ public final class DefaultChains {
             "minecraft:cobbled_deepslate");
     public static final ChainDef BASALT = stone("basalt", "minecraft:polished_basalt", "minecraft:basalt",
             "solarapocalypseplus:cobbled_basalt");
+    /** Ad Astra 달 돌 (39-3): 다듬은 달 돌·달 돌 벽돌 등(0) → 달 돌·달 심층암(1) → 달 조약돌(2) → 마그마 블록(3). */
+    public static final ChainDef MOON_STONE = stone("moon_stone", "ad_astra:polished_moon_stone", "ad_astra:moon_stone",
+            "ad_astra:moon_cobblestone");
     /** 응회암(0) → 응회암 조약돌(1) → 마그마 블록(2). 1.20.1 에는 다듬은 응회암이 없다. */
     public static final ChainDef TUFF = new ChainDef(
             "tuff",
@@ -400,7 +403,8 @@ public final class DefaultChains {
 
     public static final List<ChainDef> ALL = Stream.concat(Stream.of(WEATHERING, SANDSTONE, RED_SANDSTONE, LEAVES,
             PLANTS, CROPS, PLANTS_DROP, PLANTS_BURN, MOSSY_COBBLESTONE, MOSSY_STONE_BRICKS, MOSS_BLOCK, VINES,
-            SNOW, ICE, ROCK, GRANITE, DIORITE, ANDESITE, DEEPSLATE, BASALT, TUFF, CARBONATE, POINTED_DRIPSTONE,
+            SNOW, ICE, ROCK, GRANITE, DIORITE, ANDESITE, DEEPSLATE, BASALT, MOON_STONE, TUFF, CARBONATE,
+            POINTED_DRIPSTONE,
             OBSIDIAN, CLAY), Stream.concat(COLORED_TERRACOTTA.stream(), Stream.of(REFRACTORY, MUD,
             MANGROVE_ROOTS, DEBRIS, BONE, CORAL))).toList();
 

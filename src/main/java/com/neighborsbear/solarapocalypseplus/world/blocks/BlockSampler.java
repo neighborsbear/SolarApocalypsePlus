@@ -35,8 +35,10 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 
-import java.lang.ref.WeakReference;
+import com.neighborsbear.solarapocalypseplus.world.PlanetClimate;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * 플레이어 주변의 로드된 청크(렌더 거리)에서 블록 사슬을 진행시킨다.
@@ -100,10 +102,10 @@ public final class BlockSampler {
     /** 이번 틱 작업을 멈출 시각 (System.nanoTime). 서버 스레드 전용. */
     private static long deadline = Long.MAX_VALUE;
 
-    /** 단계 전환 감지용 (서버 스레드 전용). 월드가 바뀌면 새로 시작한다. */
-    private static WeakReference<ServerLevel> lastLevel = new WeakReference<>(null);
-    private static int lastStage = -1;
-    private static long transitionStart;
+    /** 단계 전환 감지용, 차원마다 {단계, 시작 게임 시각} (서버 스레드 전용). 월드가 바뀌면 새로 시작한다. */
+    private static final Map<ServerLevel, long[]> TRANSITIONS = new WeakHashMap<>();
+    /** 이번 틱에 라스트 일괄 소멸을 하는가 (발화 배율 0 인 곳은 안 함). 서버 스레드 전용. */
+    private static boolean burnAwayAllowed = true;
 
     private BlockSampler() {
     }
@@ -194,9 +196,19 @@ public final class BlockSampler {
         return minY[stage.ordinal()];
     }
 
+    /** 이번 틱의 곳에서 라스트 일괄 소멸을 하는가 (발화 배율 0 인 곳은 안 함). */
+    private static boolean burnAway(int stage) {
+        return burnAwayAllowed && BurnAway.active(stage);
+    }
+
     /** 서버 레벨 틱마다 호출. */
     public static void tick(ServerLevel level) {
-        if (!enabled || level.dimension() != Level.OVERWORLD || level.players().isEmpty()) {
+        if (!enabled || level.players().isEmpty()) {
+            return;
+        }
+        // 오버월드와 행성 기후 목록의 곳(39-3)만. 행성은 그곳의 단계 상한과 블록 변화 배율을 따른다.
+        PlanetClimate.Planet planet = PlanetClimate.blockPlanet(level);
+        if (planet == null) {
             return;
         }
         MinecraftServer server = level.getServer();
@@ -207,7 +219,12 @@ public final class BlockSampler {
         if (chains.isEmpty()) {
             return;
         }
-        int stage = Apocalypse.current(server).stage().ordinal();
+        int stage = PlanetClimate.blockStage(level, Apocalypse.current(server).stage()).ordinal();
+        double weathering = planet.weathering();
+        double burning = planet.burning();
+        double melting = planet.melting();
+        double evaporation = planet.evaporation();
+        burnAwayAllowed = burning > 0;
         int stageMinY = minY[stage];
         int waterMinY = WaterEvaporation.minY(stage);
         if (stageMinY >= OFF && waterMinY >= OFF) {
@@ -242,23 +259,27 @@ public final class BlockSampler {
         }
         int columns = Math.max(surfaceColumns, topColumns);
         boolean fireAllowed = level.isDay() && level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK);
-        double ignition = fireAllowed ? skyIgnition[stage] : 0;
-        double burn = fireAllowed ? burnInSun[stage] : 0;
+        // 하늘 아래 발화는 전체 속도 배율도 받는다 (풍화 배율은 받지 않음)
+        double ignition = fireAllowed ? skyIgnition[stage] * burning * speedMultiplier : 0;
+        double burn = fireAllowed ? Math.min(1, burnInSun[stage] * burning) : 0;
+        if (melting <= 0) {
+            meltSamples = 0;
+        }
         // 물 증발: 자체 열 수로 검사하고, 즉시 단계면 최소 위치 정리에서도 물을 지운다. 둘 다 틱당 한도를 함께 쓴다.
         int waterFloorY = WaterEvaporation.floorLowestY(stage);
-        boolean waterAny = (WaterEvaporation.anyChance(stage) && speedMultiplier > 0) || waterFloorY < OFF;
+        boolean waterAny = (WaterEvaporation.anyChance(stage) && speedMultiplier * evaporation > 0) || waterFloorY < OFF;
         int waterColumns = waterAny ? WaterEvaporation.columns(stage) : 0;
 
         // 단계 전환 완충 구간: 단계가 바뀌었거나 월드를 처음 불러왔으면 지금부터 시작
         long now = level.getGameTime();
-        if (lastLevel.get() != level || lastStage != stage) {
-            lastLevel = new WeakReference<>(level);
-            lastStage = stage;
-            transitionStart = now;
+        long[] transition = TRANSITIONS.get(level);
+        if (transition == null || transition[0] != stage) {
+            transition = new long[]{stage, now};
+            TRANSITIONS.put(level, transition);
         }
         double ratio = 1;
         int waterLimit = -1;
-        long elapsed = now - transitionStart;
+        long elapsed = now - transition[1];
         if (transitionTicks > 0 && elapsed >= 0 && elapsed < transitionTicks) {
             double start = transitionStartRatio;
             ratio = start + (1 - start) * elapsed / transitionTicks;
@@ -309,23 +330,24 @@ public final class BlockSampler {
                     // 바로 타는 블록은 맨 위 블록 검사로 주로 잡으므로 사슬 열이 0이어도 돌린다
                     if (surfaceNow > 0 || topNow > 0 || burn > 0) {
                         sampleSurface(level, chunk, random, chains, stage, stageMinY, surfaceNow, topNow,
-                                speed, ignition, burn);
+                                speed * weathering, ignition, burn);
                     }
                     int waterNow = scaled(waterColumns, ratio, random);
                     if (waterNow > 0 && WaterEvaporation.hasBudget()) {
-                        WaterEvaporation.sampleChunk(level, chunk, random, stage, speedMultiplier, waterNow);
+                        WaterEvaporation.sampleChunk(level, chunk, random, stage, speedMultiplier * evaporation,
+                                waterNow);
                     }
                     int exposedNow = scaled(exposedSamples, ratio, random);
                     if (exposedNow > 0) {
                         sampleExposed(level, chunk, random, chains, stage, Math.max(stageMinY, skyMinY(chunk)),
-                                exposedNow, speed, ignition, burn);
+                                exposedNow, speed * weathering, ignition, burn);
                     }
                     int meltNow = scaled(meltSamples, ratio, random);
                     if (meltNow > 0) {
                         // 하늘빛이 필요한 단계면 땅속 구간은 건너뛴다
                         int meltMinY = BlockChains.meltSkyOnly(stage)
                                 ? Math.max(stageMinY, skyMinY(chunk)) : stageMinY;
-                        sampleMelt(level, chunk, random, chains, stage, meltMinY, meltNow, speed);
+                        sampleMelt(level, chunk, random, chains, stage, meltMinY, meltNow, speed * melting);
                     }
                     int floorNow = scaled(floorSamples, ratio, random);
                     if (floorNow > 0) {
@@ -373,8 +395,8 @@ public final class BlockSampler {
                         && burnInSun(level, top, chunk.getBlockState(top), burn, random)) {
                     continue;
                 }
-                if (ignition > 0 || BurnAway.active(stage)) {
-                    ignite(level, chunk, random, stage, stageMinY, ignition * speed, top);
+                if (ignition > 0 || burnAway(stage)) {
+                    ignite(level, chunk, random, stage, stageMinY, ignition, top);
                 }
             }
         }
@@ -419,8 +441,8 @@ public final class BlockSampler {
                 }
                 // 불에 탈 수 있는 블록이 하늘빛 드는 공기에 닿아 있으면 확률로 그 칸에 불 (사슬 블록이 아니어도)
                 // 일괄 소멸 단계에는 확률 없이, 불 대신 맞닿은 불에 타는 블록을 통째로 지운다
-                boolean burnAway = BurnAway.active(stage);
-                if ((ignition > 0 && random.nextDouble() < ignition * speed) || burnAway) {
+                boolean burnAway = burnAway(stage);
+                if ((ignition > 0 && random.nextDouble() < ignition) || burnAway) {
                     BlockPos pos = new BlockPos(minX + x, baseY + y, minZ + z);
                     if (canIgnite(level, pos, state)) {
                         int start = random.nextInt(DIRECTIONS.length);
@@ -564,7 +586,7 @@ public final class BlockSampler {
             return;
         }
         // 일괄 소멸 단계: 확률 없이, 맞닿은 불에 타는 블록을 통째로 지운다
-        if (BurnAway.active(stage)) {
+        if (burnAway(stage)) {
             BurnAway.consume(level, pos, stageMinY);
             return;
         }

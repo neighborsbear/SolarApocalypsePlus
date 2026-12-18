@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ad_astra:moon_stone",
+      "required": false
+    },
+    {
+      "id": "ad_astra:moon_deepslate",
+      "required": false
+    }
+  ]
+}

@@ -2,8 +2,11 @@ package com.neighborsbear.solarapocalypseplus.world.blocks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -13,6 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * 받침 재검사 목록. 이웃 갱신 없이 블록을 바꾼 곳(물 증발, 새 청크 생성·로드)에서 위쪽 위치를 넣어 두면,
  * 서버 틱에서 주변 청크가 로드된 위치부터 꺼내 더 버틸 수 없는 블록(받침 잃은 사탕수수·선인장·식물 등)을
  * 아이템을 떨어뜨리며 부순다. 생성 작업 스레드에서도 넣을 수 있다 (동시성 큐).
+ * 위치마다 차원을 기억해, 그 차원의 틱에서만 꺼내 검사한다 (39-3: 행성에서도 블록이 바뀜).
  */
 public final class SupportCheck {
     /** 목록 상한. 넘치면 새 위치는 버린다. */
@@ -21,7 +25,7 @@ public final class SupportCheck {
     private static final int MAX_TRIES = 200;
     private static final Direction[] HORIZONTAL = {Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
 
-    private record Entry(long pos, int tries) {
+    private record Entry(ResourceKey<Level> dimension, long pos, int tries) {
     }
 
     private static final ConcurrentLinkedQueue<Entry> QUEUE = new ConcurrentLinkedQueue<>();
@@ -30,12 +34,23 @@ public final class SupportCheck {
     private SupportCheck() {
     }
 
-    private static void add(long pos, int tries) {
+    private static void add(ResourceKey<Level> dimension, long pos, int tries) {
         if (SIZE.get() >= MAX) {
             return;
         }
         SIZE.incrementAndGet();
-        QUEUE.add(new Entry(pos, tries));
+        QUEUE.add(new Entry(dimension, pos, tries));
+    }
+
+    /** getter 의 차원. 월드나 로드된 청크가 아니면(새 청크 생성 중, 오버월드만) 오버월드. */
+    private static ResourceKey<Level> dimensionOf(BlockGetter getter) {
+        if (getter instanceof Level level) {
+            return level.dimension();
+        }
+        if (getter instanceof LevelChunk chunk) {
+            return chunk.getLevel().dimension();
+        }
+        return Level.OVERWORLD;
     }
 
     /**
@@ -58,7 +73,7 @@ public final class SupportCheck {
                 return;
             }
         }
-        add(pos.asLong(), 0);
+        add(dimensionOf(getter), pos.asLong(), 0);
     }
 
     /** 서버 스레드에서 틱마다 호출. 지금 들어 있는 만큼만 꺼낸다. 시간 예산을 다 쓰면 멈춘다. */
@@ -75,12 +90,17 @@ public final class SupportCheck {
                 return;
             }
             SIZE.decrementAndGet();
+            if (entry.dimension() != level.dimension()) {
+                // 다른 차원의 위치는 그 차원의 틱에서 (횟수는 그대로)
+                add(entry.dimension(), entry.pos(), entry.tries());
+                continue;
+            }
             BlockPos pos = BlockPos.of(entry.pos());
             from.setWithOffset(pos, -1, -1, -1);
             to.setWithOffset(pos, 1, 1, 1);
             if (!level.hasChunksAt(from, to)) {
                 if (entry.tries() < MAX_TRIES) {
-                    add(entry.pos(), entry.tries() + 1);
+                    add(entry.dimension(), entry.pos(), entry.tries() + 1);
                 }
                 continue;
             }

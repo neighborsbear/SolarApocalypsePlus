@@ -664,6 +664,14 @@ public final class SapConfig {
         private static final Stage[] PLANET_MAX = {Stage.DOOM, Stage.LAST, Stage.LAST, Stage.STAGE_1, Stage.STAGE_1};
         private static final Stage[] PLANET_NO_COLD = {Stage.STAGE_1, Stage.STAGE_1, Stage.STAGE_1, Stage.LAST,
                 Stage.LAST};
+        /** 행성별 블록 변화 배율 (39-3): 풍화, 발화, 용융, 물 증발. 대기가 없으면 풍화·증발은 빠르고 불은 덜 붙는다. */
+        private static final String[] PLANET_RATE_KEYS = {"weatheringRate", "burningRate", "meltingRate",
+                "evaporationRate"};
+        private static final double[][] PLANET_RATES = {
+                {1.5, 0.5, 1.0, 2.0}, {1.5, 0.5, 1.0, 2.0}, {1.5, 0.5, 1.0, 2.0}, {1.2, 0.5, 1.0, 1.5},
+                {1.5, 0.5, 1.0, 2.0}};
+        public final ForgeConfigSpec.DoubleValue[][] planetRates =
+                new ForgeConfigSpec.DoubleValue[PLANETS.length][PLANET_RATE_KEYS.length];
         public final ForgeConfigSpec.DoubleValue[] planetDanger = new ForgeConfigSpec.DoubleValue[PLANETS.length];
         @SuppressWarnings("unchecked")
         public final ForgeConfigSpec.EnumValue<Stage>[] planetMaxStage = new ForgeConfigSpec.EnumValue[PLANETS.length];
@@ -977,6 +985,21 @@ public final class SapConfig {
                 planetNoColdFrom[i] = builder
                         .comment("From this stage (until restoration) Ad Astra's cold is gone: freezing places get comfortTemperature.")
                         .defineEnum("planetNoColdFrom", PLANET_NO_COLD[i]);
+                planetRates[i][0] = builder
+                        .comment("Block changes here follow this world's stage (capped at planetMaxStage).",
+                                "Speed of weathering chains (SURFACE/TOP: dirt, sand, sandstone, leaves, plants, snow...).",
+                                "0 = none.")
+                        .defineInRange(PLANET_RATE_KEYS[0], PLANET_RATES[i][0], 0.0, 100.0);
+                planetRates[i][1] = builder
+                        .comment("Chance multiplier of burning under the sky (ignition, blocks that burn in the sun).",
+                                "0 = nothing catches fire, and no burn-away from the last stage.")
+                        .defineInRange(PLANET_RATE_KEYS[1], PLANET_RATES[i][1], 0.0, 100.0);
+                planetRates[i][2] = builder
+                        .comment("Speed of melting chains (EXPOSED: stone, obsidian, clay...). 0 = none.")
+                        .defineInRange(PLANET_RATE_KEYS[2], PLANET_RATES[i][2], 0.0, 100.0);
+                planetRates[i][3] = builder
+                        .comment("Chance multiplier of water evaporation (instant evaporation is not affected).")
+                        .defineInRange(PLANET_RATE_KEYS[3], PLANET_RATES[i][3], 0.0, 100.0);
                 builder.pop();
             }
             comfortTemperature = builder
@@ -1432,7 +1455,9 @@ public final class SapConfig {
         java.util.Map<ResourceLocation, PlanetClimate.Planet> planets = new java.util.HashMap<>();
         for (int i = 0; i < Server.PLANETS.length; i++) {
             planets.put(new ResourceLocation(Server.PLANETS[i][0]), new PlanetClimate.Planet(
-                    SERVER.planetDanger[i].get(), SERVER.planetMaxStage[i].get(), SERVER.planetNoColdFrom[i].get()));
+                    SERVER.planetDanger[i].get(), SERVER.planetMaxStage[i].get(), SERVER.planetNoColdFrom[i].get(),
+                    SERVER.planetRates[i][0].get(), SERVER.planetRates[i][1].get(), SERVER.planetRates[i][2].get(),
+                    SERVER.planetRates[i][3].get()));
         }
         PlanetClimate.configure(planets, SERVER.comfortTemperature.get());
         MeteorHeat.configure(SERVER.scorchingDamage.get(), SERVER.scorchingRange.get());

@@ -19,9 +19,17 @@ public final class PlanetClimate {
      * @param danger     열기 배율 (오버월드 1). 0 이하면 열기 없음.
      * @param maxStage   이 곳이 겪는 가장 높은 단계 (지금 단계가 더 뒤면 이 단계의 끝으로 본다)
      * @param noColdFrom 이 단계부터 Ad Astra 추위가 없어진다 (복원 전까지)
+     * @param weathering 풍화(SURFACE·TOP 사슬: 풍화·사암·잎·식물·눈 등) 속도 배율 (39-3)
+     * @param burning    하늘 아래 발화·바로 타는 블록 확률 배율. 0 이면 라스트 일괄 소멸도 없음
+     * @param melting    암석 용융(EXPOSED 사슬: 돌·흑요석·점토 등) 속도 배율
+     * @param evaporation 물 증발 확률 배율 (즉시 증발은 그대로)
      */
-    public record Planet(double danger, Stage maxStage, Stage noColdFrom) {
+    public record Planet(double danger, Stage maxStage, Stage noColdFrom, double weathering, double burning,
+                         double melting, double evaporation) {
     }
+
+    /** 오버월드의 블록 변화 배율 (모두 1). 단계 상한 없음. */
+    private static final Planet OVERWORLD = new Planet(1, Stage.DOOM, Stage.GRACE, 1, 1, 1, 1);
 
     private static volatile Map<ResourceLocation, Planet> planets = Map.of();
     /** 추위가 없어진 곳의 온도 (Ad Astra 단위 °C, 지구 15) */
@@ -54,6 +62,27 @@ public final class PlanetClimate {
     @Nullable
     public static Planet planet(Level level) {
         return planets.get(level.dimension().location());
+    }
+
+    /**
+     * 블록 변화(사슬·발화·물 증발)가 도는 곳의 설정: 오버월드는 배율 1, 목록의 곳은 그 설정, 그 밖은 null (변화 없음).
+     */
+    @Nullable
+    public static Planet blockPlanet(Level level) {
+        return level.dimension() == Level.OVERWORLD ? OVERWORLD : planet(level);
+    }
+
+    /**
+     * 이 곳에서 블록 변화가 따르는 단계: 단계 상한으로 자른다. 블록 변화가 없는 곳이거나 stage 가 null 이면 null.
+     * 어느 스레드에서도 호출 가능.
+     */
+    @Nullable
+    public static Stage blockStage(Level level, @Nullable Stage stage) {
+        Planet planet = blockPlanet(level);
+        if (planet == null || stage == null) {
+            return null;
+        }
+        return stage.ordinal() > planet.maxStage().ordinal() ? planet.maxStage() : stage;
     }
 
     /** 열기 배율: 오버월드 1, 목록의 곳은 위험도, 그 밖 0. */

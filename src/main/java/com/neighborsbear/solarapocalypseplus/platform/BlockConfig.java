@@ -574,6 +574,11 @@ public final class BlockConfig {
                     ResourceLocation location = ResourceLocation.tryParse(ids.get(i));
                     Block block = location == null ? null : BuiltInRegistries.BLOCK.getOptional(location).orElse(null);
                     if (block == null) {
+                        // 다른 모드 사슬(달 돌 등)은 그 모드가 없으면 조용히 건너뛴다
+                        if (location != null && !"minecraft".equals(location.getNamespace())
+                                && !net.minecraftforge.fml.ModList.get().isLoaded(location.getNamespace())) {
+                            return null;
+                        }
                         throw new IllegalArgumentException("unknown block '" + ids.get(i) + "'");
                     }
                     states[i] = block.defaultBlockState();

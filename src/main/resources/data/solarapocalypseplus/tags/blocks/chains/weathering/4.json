@@ -4,6 +4,7 @@
     "minecraft:sand",
     "minecraft:red_sand",
     { "id": "#forge:sand", "required": false },
+    { "id": "ad_astra:moon_sand", "required": false },
     "minecraft:gravel",
     "minecraft:suspicious_gravel",
     { "id": "#forge:gravel", "required": false },

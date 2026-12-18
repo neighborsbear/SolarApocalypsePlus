@@ -5,6 +5,7 @@ import com.neighborsbear.solarapocalypseplus.core.Clump;
 import com.neighborsbear.solarapocalypseplus.core.DangerLine;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
+import com.neighborsbear.solarapocalypseplus.world.PlanetClimate;
 import com.neighborsbear.solarapocalypseplus.world.block.SteamBlock;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
@@ -31,9 +32,10 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import javax.annotation.Nullable;
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * 물 증발. 바닐라 무한 물 규칙과 흐름 때문에 사슬과 따로 처리한다.
@@ -121,12 +123,17 @@ public final class WaterEvaporation {
 
     /** 이번 틱에 남은 증발 칸 수 (서버 스레드 전용) */
     private static int budget;
-    /** 새로 흘러 놓인, 햇빛에 증발할 수 있는 흐르는 물 위치 (서버 스레드 전용) */
-    private static final LongOpenHashSet pending = new LongOpenHashSet();
-    /** 다 훑은 청크 → 훑은 게임 시각 (서버 스레드 전용). 월드나 단계가 바뀌면 비운다. */
-    private static final Long2LongOpenHashMap swept = new Long2LongOpenHashMap();
-    private static WeakReference<ServerLevel> sweptLevel = new WeakReference<>(null);
-    private static int sweptStage = -1;
+    /** 차원마다, 새로 흘러 놓인, 햇빛에 증발할 수 있는 흐르는 물 위치 (서버 스레드 전용) */
+    private static final Map<ServerLevel, LongOpenHashSet> PENDING = new WeakHashMap<>();
+
+    /** 차원마다 햇빛 물 전부 증발 기록: 다 훑은 청크 → 훑은 게임 시각. 단계가 바뀌면 비운다. */
+    private static final class Swept {
+        final Long2LongOpenHashMap chunks = new Long2LongOpenHashMap();
+        int stage = -1;
+    }
+
+    /** 서버 스레드 전용. 월드가 바뀌면 새 레벨 객체라 새로 시작한다. */
+    private static final Map<ServerLevel, Swept> SWEPT = new WeakHashMap<>();
 
     private WaterEvaporation() {
     }
@@ -246,18 +253,24 @@ public final class WaterEvaporation {
      * 이벤트 안에서 바로 바꾸지 않고 틱 끝에 처리한다 (블록을 놓는 처리 도중에 다시 바꾸지 않도록).
      */
     public static void queueFlowing(LevelAccessor level, BlockPos pos, BlockState state) {
-        if (!(level instanceof ServerLevel server) || server.dimension() != Level.OVERWORLD || !isFlowing(state)) {
+        if (!(level instanceof ServerLevel server) || !isFlowing(state)) {
             return;
         }
-        Stage stage = Apocalypse.generationStage();
-        if (stage != null && flowingInstant[stage.ordinal()] && pending.size() < maxPending) {
+        // 오버월드와 행성 기후 목록의 곳만, 그곳의 단계로 (39-3)
+        Stage stage = PlanetClimate.blockStage(server, Apocalypse.generationStage());
+        if (stage == null || !flowingInstant[stage.ordinal()]) {
+            return;
+        }
+        LongOpenHashSet pending = PENDING.computeIfAbsent(server, k -> new LongOpenHashSet());
+        if (pending.size() < maxPending) {
             pending.add(pos.asLong());
         }
     }
 
     /** 모아 둔 흐르는 물 중 아직 흐르는 물이고 햇빛이 들면 증발시킨다. 틱당 한도와 별개 (모아 둘 수 있는 수로 제한). */
     static void processPending(ServerLevel level, int stage) {
-        if (pending.isEmpty()) {
+        LongOpenHashSet pending = PENDING.get(level);
+        if (pending == null || pending.isEmpty()) {
             return;
         }
         if (flowingInstant[stage]) {
@@ -439,10 +452,11 @@ public final class WaterEvaporation {
             return;
         }
         long now = level.getGameTime();
-        if (sweptLevel.get() != level || sweptStage != stage) {
+        Swept state = SWEPT.computeIfAbsent(level, k -> new Swept());
+        Long2LongOpenHashMap swept = state.chunks;
+        if (state.stage != stage) {
             swept.clear();
-            sweptLevel = new WeakReference<>(level);
-            sweptStage = stage;
+            state.stage = stage;
         }
         int interval = sweepInterval;
         if (swept.size() > 65536) {
@@ -582,16 +596,15 @@ public final class WaterEvaporation {
 
     /**
      * 무한 물 수원 생성을 막아야 하는가. pos/state 는 수원으로 세어지려는 이웃 물 (Forge 이벤트의 값).
-     * 오버월드, 복원 상태 아님에서:
+     * 오버월드와 행성 기후 목록의 곳(그곳의 단계), 복원 상태 아님에서:
      * 즉시 증발 높이 이상이면 어디서나, 물 시작 높이 이상이고 증발 확률이 0 보다 큰 단계면
      * 햇빛(하늘빛)이 기준 이상 드는 물을 막는다 (지하여도). 하늘빛이 들지 않는 지하 무한 물 장치는 그대로 동작한다.
      */
     public static boolean blocksSource(Level level, BlockPos pos, BlockState state) {
-        if (!stopInfiniteWater || level.dimension() != Level.OVERWORLD
-                || !state.getFluidState().is(FluidTags.WATER)) {
+        if (!stopInfiniteWater || !state.getFluidState().is(FluidTags.WATER)) {
             return false;
         }
-        Stage stage = Apocalypse.generationStage();
+        Stage stage = PlanetClimate.blockStage(level, Apocalypse.generationStage());
         if (stage == null) {
             return false;
         }
