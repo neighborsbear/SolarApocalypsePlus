@@ -8,6 +8,7 @@ import com.neighborsbear.solarapocalypseplus.core.DangerTable;
 import com.neighborsbear.solarapocalypseplus.core.DoomMode;
 import com.neighborsbear.solarapocalypseplus.core.HeatModel;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
+import com.neighborsbear.solarapocalypseplus.world.PlanetClimate;
 import net.minecraft.resources.ResourceLocation;
 import com.neighborsbear.solarapocalypseplus.core.StageSchedule;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
@@ -654,11 +655,21 @@ public final class SapConfig {
         public final ForgeConfigSpec.BooleanValue netherEnabled;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> engulfedDimensions;
         public final ForgeConfigSpec.DoubleValue engulfedDamage;
-        public final ForgeConfigSpec.DoubleValue heatMoon;
-        public final ForgeConfigSpec.DoubleValue heatMoonOrbit;
-        public final ForgeConfigSpec.DoubleValue heatEarthOrbit;
-        public final ForgeConfigSpec.DoubleValue heatMars;
-        public final ForgeConfigSpec.DoubleValue heatMarsOrbit;
+        /** Ad Astra 행성별 기후: 차원 id, 설정 키, 위험도, 최대 단계, 추위 없어지는 단계 */
+        public static final String[][] PLANETS = {
+                {"ad_astra:earth_orbit", "planetEarthOrbit"}, {"ad_astra:moon", "planetMoon"},
+                {"ad_astra:moon_orbit", "planetMoonOrbit"}, {"ad_astra:mars", "planetMars"},
+                {"ad_astra:mars_orbit", "planetMarsOrbit"}};
+        private static final double[] PLANET_DANGER = {0.9, 0.6, 0.5, 0.2, 0.1};
+        private static final Stage[] PLANET_MAX = {Stage.DOOM, Stage.LAST, Stage.LAST, Stage.STAGE_1, Stage.STAGE_1};
+        private static final Stage[] PLANET_NO_COLD = {Stage.STAGE_1, Stage.STAGE_1, Stage.STAGE_1, Stage.LAST,
+                Stage.LAST};
+        public final ForgeConfigSpec.DoubleValue[] planetDanger = new ForgeConfigSpec.DoubleValue[PLANETS.length];
+        @SuppressWarnings("unchecked")
+        public final ForgeConfigSpec.EnumValue<Stage>[] planetMaxStage = new ForgeConfigSpec.EnumValue[PLANETS.length];
+        @SuppressWarnings("unchecked")
+        public final ForgeConfigSpec.EnumValue<Stage>[] planetNoColdFrom = new ForgeConfigSpec.EnumValue[PLANETS.length];
+        public final ForgeConfigSpec.IntValue comfortTemperature;
         public final ForgeConfigSpec.DoubleValue scorchingDamage;
         public final ForgeConfigSpec.IntValue scorchingRange;
         public final ForgeConfigSpec.BooleanValue fallEnabled;
@@ -949,15 +960,28 @@ public final class SapConfig {
             engulfedDamage = builder
                     .comment("Damage per second inside a swallowed planet (ignores armor and effects).")
                     .defineInRange("engulfedDamage", 4.0, 0.0, 1000.0);
-            builder.comment("Ad Astra: heat on other worlds of our solar system. Same sun, so the same stages, danger table,",
-                    "fire lines and heat stroke as the Overworld (and the doom END burn); sun and ambient heat are",
-                    "multiplied by this. No rain cooling there. 0 = no heat. Default: the Moon at 0.6, a bit safer than the Overworld.");
+            builder.comment("Ad Astra: climate on other worlds of our solar system. Same sun, so the same stages, danger table,",
+                    "fire lines and heat stroke as the Overworld (the Overworld is danger 1, no stage limit).",
+                    "Farther from the sun, a world never goes past its max stage (later stages count as the end of it,",
+                    "so the doom END burn only happens where the max stage is doom). No rain cooling there.");
             builder.push("planetHeat");
-            heatMoon = builder.defineInRange("heatMoon", 0.6, 0.0, 10.0);
-            heatMoonOrbit = builder.defineInRange("heatMoonOrbit", 0.0, 0.0, 10.0);
-            heatEarthOrbit = builder.defineInRange("heatEarthOrbit", 0.0, 0.0, 10.0);
-            heatMars = builder.defineInRange("heatMars", 0.0, 0.0, 10.0);
-            heatMarsOrbit = builder.defineInRange("heatMarsOrbit", 0.0, 0.0, 10.0);
+            for (int i = 0; i < PLANETS.length; i++) {
+                builder.comment(PLANETS[i][0]);
+                builder.push(PLANETS[i][1]);
+                planetDanger[i] = builder
+                        .comment("Heat multiplier (Overworld = 1). 0 = no heat.")
+                        .defineInRange("planetDanger", PLANET_DANGER[i], 0.0, 10.0);
+                planetMaxStage[i] = builder
+                        .comment("The latest stage this world goes through.")
+                        .defineEnum("planetMaxStage", PLANET_MAX[i]);
+                planetNoColdFrom[i] = builder
+                        .comment("From this stage (until restoration) Ad Astra's cold is gone: freezing places get comfortTemperature.")
+                        .defineEnum("planetNoColdFrom", PLANET_NO_COLD[i]);
+                builder.pop();
+            }
+            comfortTemperature = builder
+                    .comment("Ad Astra temperature (Celsius) of a world whose cold is gone (Earth = 15).")
+                    .defineInRange("comfortTemperature", 15, -49, 69);
             builder.pop();
             builder.pop();
 
@@ -1405,12 +1429,12 @@ public final class SapConfig {
         DimensionLock.configure(SERVER.netherEnabled.get(), SERVER.endEnabled.get());
         DimensionLock.configureEngulfed(SERVER.engulfedDimensions());
         HeatSystem.configureEngulfed(SERVER.engulfedDamage.get());
-        HeatSystem.configureDimensions(java.util.Map.of(
-                new ResourceLocation("ad_astra", "moon"), SERVER.heatMoon.get(),
-                new ResourceLocation("ad_astra", "moon_orbit"), SERVER.heatMoonOrbit.get(),
-                new ResourceLocation("ad_astra", "earth_orbit"), SERVER.heatEarthOrbit.get(),
-                new ResourceLocation("ad_astra", "mars"), SERVER.heatMars.get(),
-                new ResourceLocation("ad_astra", "mars_orbit"), SERVER.heatMarsOrbit.get()));
+        java.util.Map<ResourceLocation, PlanetClimate.Planet> planets = new java.util.HashMap<>();
+        for (int i = 0; i < Server.PLANETS.length; i++) {
+            planets.put(new ResourceLocation(Server.PLANETS[i][0]), new PlanetClimate.Planet(
+                    SERVER.planetDanger[i].get(), SERVER.planetMaxStage[i].get(), SERVER.planetNoColdFrom[i].get()));
+        }
+        PlanetClimate.configure(planets, SERVER.comfortTemperature.get());
         MeteorHeat.configure(SERVER.scorchingDamage.get(), SERVER.scorchingRange.get());
         MeteorFall.configureEntities(SERVER.smashEntities.get(), SERVER.entityDamage.get());
         MeteorFall.configure(SERVER.fallEnabled.get(), SERVER.fallIntervals(), SERVER.sizeWeights(),

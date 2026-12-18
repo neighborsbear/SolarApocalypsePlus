@@ -3,6 +3,7 @@ package com.neighborsbear.solarapocalypseplus.platform;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.platform.network.SapNetwork;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
+import com.neighborsbear.solarapocalypseplus.world.PlanetClimate;
 import com.neighborsbear.solarapocalypseplus.world.ApocalypseData;
 import com.neighborsbear.solarapocalypseplus.world.MeteorFall;
 import com.neighborsbear.solarapocalypseplus.world.SapAdvancements;
@@ -43,6 +44,7 @@ public final class ServerEvents {
             return;
         }
         Apocalypse.trackHighest(server);
+        PlanetClimate.update(server);
         Apocalypse.updateGenerationStage(server);
         WeatherControl.apply(server);
         SapNetwork.syncSky(server);
@@ -73,6 +75,7 @@ public final class ServerEvents {
     public static void onServerStopped(ServerStoppedEvent event) {
         Apocalypse.clearGenerationStage();
         SapNetwork.clearSky();
+        PlanetClimate.reset();
     }
 
     @SubscribeEvent

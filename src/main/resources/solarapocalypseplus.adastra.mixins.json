@@ -6,7 +6,8 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "solarapocalypseplus.refmap.json",
   "mixins": [
-    "AdAstraModUtilsMixin"
+    "AdAstraModUtilsMixin",
+    "AdAstraTemperatureMixin"
   ],
   "client": [
     "AdAstraPlanetsScreenMixin",

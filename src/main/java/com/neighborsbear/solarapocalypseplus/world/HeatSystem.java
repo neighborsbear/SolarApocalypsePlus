@@ -68,27 +68,6 @@ public final class HeatSystem {
         endDamage = damagePerSecond;
     }
 
-    /** 오버월드 밖에서 열기가 있는 차원과 그 배율 (Ad Astra 달 등). 0 이하는 넣지 않는다. */
-    private static volatile java.util.Map<net.minecraft.resources.ResourceLocation, Double> dimensionHeat = java.util.Map.of();
-
-    public static void configureDimensions(java.util.Map<net.minecraft.resources.ResourceLocation, Double> multipliers) {
-        java.util.Map<net.minecraft.resources.ResourceLocation, Double> map = new java.util.HashMap<>();
-        multipliers.forEach((id, value) -> {
-            if (value > 0) {
-                map.put(id, value);
-            }
-        });
-        dimensionHeat = java.util.Map.copyOf(map);
-    }
-
-    /** 이 차원의 열기 배율: 오버월드 1, 설정한 다른 차원(달 등)은 그 값, 그 밖은 0 (열기 없음). */
-    public static double dimensionMultiplier(Level level) {
-        if (level.dimension() == Level.OVERWORLD) {
-            return 1.0;
-        }
-        return dimensionHeat.getOrDefault(level.dimension().location(), 0.0);
-    }
-
     public static void configureEngulfed(double damagePerSecond) {
         engulfedDamage = damagePerSecond;
     }
@@ -198,11 +177,12 @@ public final class HeatSystem {
         boolean strokeAllowed = false;
         double protection = 0;
 
-        // 오버월드와, 열기 배율을 준 다른 차원(Ad Astra 달 등: 같은 태양이라 같은 단계·위험 표, 열기만 배율)
-        double dimension = dimensionMultiplier(level);
+        // 오버월드와, 위험도를 준 다른 곳(Ad Astra 달 등): 같은 태양이라 같은 단계·위험 표를 쓰되,
+        // 그곳이 겪는 단계의 상한까지만 (PlanetClimate) 그리고 열기는 위험도만큼
+        double dimension = PlanetClimate.danger(level);
         boolean active = dimension > 0 && !ApocalypseData.get(server).isRestored();
+        ProgressState state = active ? PlanetClimate.effective(level, Apocalypse.current(server)) : null;
         if (active) {
-            ProgressState state = Apocalypse.current(server);
             DangerLine line = danger.get(state.stage());
             boolean exposedToSun = level.isDay() && level.canSeeSky(head) && !inRain;
             boolean aboveFireLine = entity.getY() >= line.fireMinY();
@@ -243,7 +223,7 @@ public final class HeatSystem {
             }
         }
         // 종말 END: 물속이어도 불이 붙고(바닐라가 물속 불은 끈다) 지속 피해로 결국 죽는다
-        boolean end = active && endActive(server);
+        boolean end = active && endActive(server) && state.stage() == Stage.DOOM;
 
         int maxAmplifier = strokeAllowed ? HeatModel.STROKE_AMPLIFIER : NO_STROKE_MAX;
         boolean hadHeat = entity.hasEffect(heatEffect.get());
