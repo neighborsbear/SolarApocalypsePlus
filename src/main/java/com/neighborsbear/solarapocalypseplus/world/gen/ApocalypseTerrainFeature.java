@@ -61,6 +61,14 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
      * @param withChunkAdvance true 면 chunkAdvance 만큼 앞당기고, false 면 최소 위치까지만 올린다
      */
     public static boolean advance(LevelAccessor tickLevel, ChunkAccess chunk, Stage stage, boolean withChunkAdvance) {
+        return advance(tickLevel, chunk, stage, withChunkAdvance, true);
+    }
+
+    /**
+     * advance 와 같고, burnAllowed 가 false 면 불탄 채 생성(chunkBurnStage)을 하지 않는다 (발화 배율 0 인 행성, 39-4).
+     */
+    public static boolean advance(LevelAccessor tickLevel, ChunkAccess chunk, Stage stage, boolean withChunkAdvance,
+                                  boolean burnAllowed) {
         int si = stage.ordinal();
         int minY = BlockSampler.minY(stage);
         int waterMinY = WaterEvaporation.instantMinY(si);
@@ -74,7 +82,7 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
         double infestedChance = BlockSampler.infestedChance(si);
         boolean infested = infestedChance > 0 && minY < BlockSampler.OFF;
         // 라스트부터(설정) 새 청크는 시작 높이 위의 불에 타는 블록이 모두 사라진 채 생성 (하늘에 드러났는지 상관없이)
-        boolean burnAll = withChunkAdvance && minY < BlockSampler.OFF && BlockSampler.chunkBurns(stage);
+        boolean burnAll = burnAllowed && withChunkAdvance && minY < BlockSampler.OFF && BlockSampler.chunkBurns(stage);
         boolean anyChange = water || infested || burnAll;
         // 이번 호출에서 바뀔 수 있는 사슬 (생성: 앞당김·최소 위치, 로드: 최소 위치만)
         boolean[] active = new boolean[chains.size()];

@@ -9,6 +9,7 @@ import com.neighborsbear.solarapocalypseplus.world.blocks.BlockSampler;
 import com.neighborsbear.solarapocalypseplus.world.blocks.WaterEvaporation;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
+import com.neighborsbear.solarapocalypseplus.world.PlanetClimate;
 import com.neighborsbear.solarapocalypseplus.world.gen.ApocalypseTerrainFeature;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -40,18 +41,27 @@ public final class BlockEvents {
     }
 
     /**
-     * 새로 생성된 청크가 처음 로드될 때 최소 위치를 한 번 더 적용한다.
-     * 생성 단계 뒤에 옆 청크의 나무가 이 청크로 뻗어 놓은 잎 같은 것을 잡기 위함.
+     * 새로 생성된 청크가 처음 로드될 때:
+     * 오버월드는 최소 위치를 한 번 더 적용한다 (생성 단계 뒤에 옆 청크의 나무가 이 청크로 뻗어 놓은 잎 같은 것을 잡기 위함).
+     * 행성 기후 목록의 곳(39-4)은 생성 단계 처리가 없으므로, 여기서 오버월드 생성 처리와 같은 것(앞당김 포함)을
+     * 그곳의 단계(최대 단계까지)로 한 번 적용한다. 발화 배율이 0 이면 불탄 채 생성은 하지 않는다.
      */
     @SubscribeEvent
     public static void onChunkLoad(ChunkEvent.Load event) {
-        if (!event.isNewChunk() || !(event.getLevel() instanceof ServerLevel level)
-                || level.dimension() != Level.OVERWORLD) {
+        if (!event.isNewChunk() || !(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
-        Stage stage = Apocalypse.generationStage();
-        if (stage != null) {
-            ApocalypseTerrainFeature.advance(level, event.getChunk(), stage, false);
+        if (level.dimension() == Level.OVERWORLD) {
+            Stage stage = Apocalypse.generationStage();
+            if (stage != null) {
+                ApocalypseTerrainFeature.advance(level, event.getChunk(), stage, false);
+            }
+            return;
+        }
+        PlanetClimate.Planet planet = PlanetClimate.planet(level);
+        Stage stage = PlanetClimate.blockStage(level, Apocalypse.generationStage());
+        if (planet != null && stage != null) {
+            ApocalypseTerrainFeature.advance(level, event.getChunk(), stage, true, planet.burning() > 0);
         }
     }
 
