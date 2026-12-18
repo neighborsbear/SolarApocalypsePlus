@@ -173,7 +173,7 @@ public final class ModCommands {
             throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
         ServerPlayer player = source.getPlayerOrException();
-        if (player.level().dimension() != Level.OVERWORLD) {
+        if (com.neighborsbear.solarapocalypseplus.world.PlanetClimate.blockPlanet(player.level()) == null) {
             source.sendFailure(Component.translatable("commands.solarapocalypseplus.meteor.overworld"));
             return 0;
         }
@@ -197,7 +197,7 @@ public final class ModCommands {
 
     private static int nearestMeteor(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        MeteorData data = MeteorData.get(source.getServer());
+        MeteorData data = MeteorData.get(source.getLevel());
         MeteorData.Fallen nearest = data.nearest(BlockPos.containing(source.getPosition()));
         if (nearest == null) {
             source.sendFailure(Component.translatable("commands.solarapocalypseplus.meteor.none"));

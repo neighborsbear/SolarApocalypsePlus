@@ -664,12 +664,15 @@ public final class SapConfig {
         private static final Stage[] PLANET_MAX = {Stage.DOOM, Stage.LAST, Stage.LAST, Stage.STAGE_1, Stage.STAGE_1};
         private static final Stage[] PLANET_NO_COLD = {Stage.STAGE_1, Stage.STAGE_1, Stage.STAGE_1, Stage.LAST,
                 Stage.LAST};
-        /** 행성별 블록 변화 배율 (39-3): 풍화, 발화, 용융, 물 증발. 대기가 없으면 풍화·증발은 빠르고 불은 덜 붙는다. */
+        /**
+         * 행성별 배율 (39-3·39-5): 풍화, 발화, 용융, 물 증발, 메테오. 대기가 없으면 풍화·증발은 빠르고 불은 덜 붙고,
+         * 메테오가 타서 없어지지 않아 더 많이 떨어진다.
+         */
         private static final String[] PLANET_RATE_KEYS = {"weatheringRate", "burningRate", "meltingRate",
-                "evaporationRate"};
+                "evaporationRate", "meteorRate"};
         private static final double[][] PLANET_RATES = {
-                {1.5, 0.5, 1.0, 2.0}, {1.5, 0.5, 1.0, 2.0}, {1.5, 0.5, 1.0, 2.0}, {1.2, 0.5, 1.0, 1.5},
-                {1.5, 0.5, 1.0, 2.0}};
+                {1.5, 0.5, 1.0, 2.0, 2.0}, {1.5, 0.5, 1.0, 2.0, 2.0}, {1.5, 0.5, 1.0, 2.0, 2.0},
+                {1.2, 0.5, 1.0, 1.5, 1.0}, {1.5, 0.5, 1.0, 2.0, 1.0}};
         public final ForgeConfigSpec.DoubleValue[][] planetRates =
                 new ForgeConfigSpec.DoubleValue[PLANETS.length][PLANET_RATE_KEYS.length];
         public final ForgeConfigSpec.DoubleValue[] planetDanger = new ForgeConfigSpec.DoubleValue[PLANETS.length];
@@ -1000,6 +1003,11 @@ public final class SapConfig {
                 planetRates[i][3] = builder
                         .comment("Chance multiplier of water evaporation (instant evaporation is not affected).")
                         .defineInRange(PLANET_RATE_KEYS[3], PLANET_RATES[i][3], 0.0, 100.0);
+                planetRates[i][4] = builder
+                        .comment("Meteors: falling meteor frequency (follows this world's stage, capped at planetMaxStage)",
+                                "and shooting stars (follow the Overworld stage, seen here whenever the Overworld sees them).",
+                                "0 = none.")
+                        .defineInRange(PLANET_RATE_KEYS[4], PLANET_RATES[i][4], 0.0, 100.0);
                 builder.pop();
             }
             comfortTemperature = builder
@@ -1457,7 +1465,7 @@ public final class SapConfig {
             planets.put(new ResourceLocation(Server.PLANETS[i][0]), new PlanetClimate.Planet(
                     SERVER.planetDanger[i].get(), SERVER.planetMaxStage[i].get(), SERVER.planetNoColdFrom[i].get(),
                     SERVER.planetRates[i][0].get(), SERVER.planetRates[i][1].get(), SERVER.planetRates[i][2].get(),
-                    SERVER.planetRates[i][3].get()));
+                    SERVER.planetRates[i][3].get(), SERVER.planetRates[i][4].get()));
         }
         PlanetClimate.configure(planets, SERVER.comfortTemperature.get());
         MeteorHeat.configure(SERVER.scorchingDamage.get(), SERVER.scorchingRange.get());

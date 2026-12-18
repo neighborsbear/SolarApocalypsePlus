@@ -7,6 +7,7 @@ import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.ApocalypseData;
 import com.neighborsbear.solarapocalypseplus.world.DimensionLock;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
+import com.neighborsbear.solarapocalypseplus.world.PlanetClimate;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -21,7 +22,8 @@ import java.util.function.Supplier;
 /**
  * 서버 → 클라이언트: 하늘 연출에 쓰는 진행 상태 (단계, 단계 안 진행률, 복원 여부와 복원된 게임 틱, 종말 END 진행 여부,
  * 지금 단계의 별똥별 분당 개수와 최대 길이 — 모두가 같은 별똥별을 보도록 서버 설정 값,
- * 지금 삼켜진 행성 차원 — Ad Astra 행성 선택 화면 경고용, Ad Astra 행성별 태양 크기 — 모두가 같은 태양을 보도록).
+ * 지금 삼켜진 행성 차원 — Ad Astra 행성 선택 화면 경고용, Ad Astra 행성별 태양 크기 — 모두가 같은 태양을 보도록,
+ * 행성별 별똥별 배율 — 39-5, 차원 id → 메테오 배율).
  */
 public final class SkyPacket {
     /** 진행률이 이보다 적게 바뀌면 다시 보내지 않는다. */
@@ -36,10 +38,11 @@ public final class SkyPacket {
     private final float starMaxLength;
     private final List<ResourceLocation> engulfed;
     private final Map<String, Float> sunScales;
+    private final Map<String, Float> starRates;
 
     public SkyPacket(int stage, float progress, boolean restored, boolean end, long restoredAt,
                      float starsPerMinute, float starMaxLength, List<ResourceLocation> engulfed,
-                     Map<String, Float> sunScales) {
+                     Map<String, Float> sunScales, Map<String, Float> starRates) {
         this.stage = stage;
         this.progress = progress;
         this.restored = restored;
@@ -49,6 +52,14 @@ public final class SkyPacket {
         this.starMaxLength = starMaxLength;
         this.engulfed = List.copyOf(engulfed);
         this.sunScales = Map.copyOf(sunScales);
+        this.starRates = Map.copyOf(starRates);
+    }
+
+    /** 행성별 별똥별 배율 (메테오 배율). 오버월드는 넣지 않는다 (늘 1). */
+    private static Map<String, Float> starRates() {
+        Map<String, Float> table = new java.util.TreeMap<>();
+        PlanetClimate.planets().forEach((id, planet) -> table.put(id.toString(), (float) planet.meteorRate()));
+        return table;
     }
 
     public static SkyPacket of(MinecraftServer server) {
@@ -58,7 +69,7 @@ public final class SkyPacket {
                 data.isRestored(), HeatSystem.endActive(server), data.getRestoredAt(),
                 SapConfig.SERVER.shootingStarsPerMinute[state.stage().ordinal()].get().floatValue(),
                 SapConfig.SERVER.shootingStarMaxLength.get().floatValue(), DimensionLock.engulfedNow(server),
-                SapConfig.adAstraSunScales());
+                SapConfig.adAstraSunScales(), starRates());
     }
 
     /** 보이는 차이가 없을 만큼 같은가. */
@@ -72,6 +83,7 @@ public final class SkyPacket {
                 && starMaxLength == other.starMaxLength
                 && engulfed.equals(other.engulfed)
                 && sunScales.equals(other.sunScales)
+                && starRates.equals(other.starRates)
                 && Math.abs(progress - other.progress) < PROGRESS_STEP;
     }
 
@@ -85,12 +97,14 @@ public final class SkyPacket {
         buffer.writeFloat(packet.starMaxLength);
         buffer.writeCollection(packet.engulfed, FriendlyByteBuf::writeResourceLocation);
         buffer.writeMap(packet.sunScales, FriendlyByteBuf::writeUtf, FriendlyByteBuf::writeFloat);
+        buffer.writeMap(packet.starRates, FriendlyByteBuf::writeUtf, FriendlyByteBuf::writeFloat);
     }
 
     public static SkyPacket decode(FriendlyByteBuf buffer) {
         return new SkyPacket(buffer.readByte(), buffer.readFloat(), buffer.readBoolean(), buffer.readBoolean(),
                 buffer.readLong(), buffer.readFloat(), buffer.readFloat(),
                 buffer.readList(FriendlyByteBuf::readResourceLocation),
+                buffer.readMap(FriendlyByteBuf::readUtf, FriendlyByteBuf::readFloat),
                 buffer.readMap(FriendlyByteBuf::readUtf, FriendlyByteBuf::readFloat));
     }
 
@@ -99,7 +113,8 @@ public final class SkyPacket {
         // 클라이언트에서만 SkyEffects 클래스를 불러온다 (전용 서버 크래시 방지)
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> SkyEffects.update(packet.stage, packet.progress, packet.restored, packet.end,
-                        packet.restoredAt, packet.starsPerMinute, packet.starMaxLength, packet.engulfed, packet.sunScales)));
+                        packet.restoredAt, packet.starsPerMinute, packet.starMaxLength, packet.engulfed, packet.sunScales,
+                        packet.starRates)));
         context.setPacketHandled(true);
     }
 }

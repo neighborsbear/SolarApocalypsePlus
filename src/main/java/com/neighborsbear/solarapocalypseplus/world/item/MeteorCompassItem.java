@@ -14,6 +14,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import com.neighborsbear.solarapocalypseplus.world.PlanetClimate;
 
 import java.util.Map;
 import java.util.UUID;
@@ -27,6 +31,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class MeteorCompassItem extends Item {
     private static final String TARGET = "Target";
     private static final String EXACT = "Exact";
+    /** 대상이 있는 차원 (39-5). 없으면 오버월드 (이전에 저장된 나침반). */
+    private static final String DIMENSION = "Dimension";
 
     private static volatile int searchRadius = 100;
     private static volatile int cooldownTicks = 100;
@@ -51,19 +57,24 @@ public class MeteorCompassItem extends Item {
         if (tag == null || !tag.contains(TARGET)) {
             return null;
         }
-        return GlobalPos.of(Level.OVERWORLD, BlockPos.of(tag.getLong(TARGET)));
+        ResourceLocation id = tag.contains(DIMENSION) ? ResourceLocation.tryParse(tag.getString(DIMENSION)) : null;
+        ResourceKey<Level> dimension = id == null ? Level.OVERWORLD : ResourceKey.create(Registries.DIMENSION, id);
+        return GlobalPos.of(dimension, BlockPos.of(tag.getLong(TARGET)));
     }
 
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         if (!(level instanceof ServerLevel server) || !(entity instanceof Player player)
-                || level.dimension() != Level.OVERWORLD || level.getGameTime() % 20 != 0) {
+                || PlanetClimate.blockPlanet(level) == null || level.getGameTime() % 20 != 0) {
             return;
         }
         if (!selected && player.getOffhandItem() != stack) {
             return;
         }
-        if (stillValid(server, stack)) {
+        if (!inThisWorld(server, stack)) {
+            // 다른 차원의 대상은 버리고 여기서 다시 찾는다
+            clearTarget(stack);
+        } else if (stillValid(server, stack)) {
             return;
         }
         // 같은 메테오에 남은 광석이 있으면 그쪽으로 (가볍다)
@@ -72,7 +83,7 @@ public class MeteorCompassItem extends Item {
             BlockPos old = BlockPos.of(tag.getLong(TARGET));
             BlockPos next = nearbyOre(server, old, player.blockPosition());
             if (next != null) {
-                setTarget(stack, new MeteorLocator.Target(next, true));
+                setTarget(stack, new MeteorLocator.Target(next, true), server);
                 return;
             }
         }
@@ -87,7 +98,7 @@ public class MeteorCompassItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (level instanceof ServerLevel server) {
-            if (level.dimension() != Level.OVERWORLD) {
+            if (PlanetClimate.blockPlanet(level) == null) {
                 player.displayClientMessage(Component.translatable("item.solarapocalypseplus.meteor_compass.overworld"), true);
             } else if (level.getGameTime() >= NEXT_SEARCH.getOrDefault(player.getUUID(), 0L)) {
                 search(server, player, stack, true);
@@ -147,17 +158,30 @@ public class MeteorCompassItem extends Item {
             return;
         }
         NEXT_SEARCH.put(player.getUUID(), now + cooldownTicks);
-        setTarget(stack, target);
+        setTarget(stack, target, level);
     }
 
-    private static void setTarget(ItemStack stack, MeteorLocator.Target target) {
+    private static void setTarget(ItemStack stack, MeteorLocator.Target target, Level level) {
         CompoundTag tag = stack.getOrCreateTag();
         long packed = target.pos().asLong();
-        if (tag.contains(TARGET) && tag.getLong(TARGET) == packed && tag.getBoolean(EXACT) == target.exact()) {
+        String dimension = level.dimension().location().toString();
+        if (tag.contains(TARGET) && tag.getLong(TARGET) == packed && tag.getBoolean(EXACT) == target.exact()
+                && dimension.equals(tag.getString(DIMENSION))) {
             return;
         }
         tag.putLong(TARGET, packed);
         tag.putBoolean(EXACT, target.exact());
+        tag.putString(DIMENSION, dimension);
+    }
+
+    /** 대상이 없거나 이 차원의 대상인가 (이전에 저장된 나침반은 오버월드) */
+    private static boolean inThisWorld(Level level, ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        if (tag == null || !tag.contains(TARGET)) {
+            return true;
+        }
+        String dimension = tag.contains(DIMENSION) ? tag.getString(DIMENSION) : Level.OVERWORLD.location().toString();
+        return dimension.equals(level.dimension().location().toString());
     }
 
     private static void clearTarget(ItemStack stack) {

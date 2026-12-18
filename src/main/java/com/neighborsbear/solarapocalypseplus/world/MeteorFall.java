@@ -152,18 +152,31 @@ public final class MeteorFall {
                 .getHolderOrThrow(METEOR_DAMAGE));
     }
 
-    /** 1초마다 서버 틱에서 부른다. */
+    /**
+     * 1초마다 서버 틱에서 부른다. 오버월드와 행성 기후 목록의 곳(39-5)에서, 그곳의 단계(최대 단계까지)의 간격을
+     * 메테오 배율로 나눈 평균 간격으로 떨어진다. 배율 0 이면 없음.
+     */
     public static void tick(MinecraftServer server) {
         if (!enabled || ApocalypseData.get(server).isRestored()) {
             return;
         }
         Stage stage = Apocalypse.current(server).stage();
-        double seconds = intervalSeconds[stage.ordinal()];
-        if (seconds <= 0) {
-            return;
+        int viewDistance = server.getPlayerList().getViewDistance();
+        for (ServerLevel level : server.getAllLevels()) {
+            PlanetClimate.Planet planet = PlanetClimate.blockPlanet(level);
+            if (planet == null || planet.meteorRate() <= 0 || level.players().isEmpty()) {
+                continue;
+            }
+            double seconds = intervalSeconds[PlanetClimate.blockStage(level, stage).ordinal()];
+            if (seconds > 0) {
+                tick(level, seconds / planet.meteorRate(), viewDistance);
+            }
         }
-        ServerLevel level = server.overworld();
-        List<ChunkPos> chunks = tickingChunks(level, server.getPlayerList().getViewDistance());
+    }
+
+    /** 한 차원: 플레이어 시야 안의 청크에 평균 seconds 초(기준 청크 수)마다 하나. */
+    private static void tick(ServerLevel level, double seconds, int viewDistance) {
+        List<ChunkPos> chunks = tickingChunks(level, viewDistance);
         if (chunks.isEmpty()) {
             return;
         }
@@ -205,6 +218,22 @@ public final class MeteorFall {
             }
         }
         return chunks;
+    }
+
+    /** 수평으로 가장 가까운 플레이어의 Y. 없으면 해수면. */
+    private static int nearestPlayerY(ServerLevel level, int x, int z) {
+        int y = level.getSeaLevel();
+        double best = Double.MAX_VALUE;
+        for (ServerPlayer player : level.players()) {
+            double dx = player.getX() - (x + 0.5);
+            double dz = player.getZ() - (z + 0.5);
+            double distance = dx * dx + dz * dz;
+            if (distance < best) {
+                best = distance;
+                y = player.getBlockY();
+            }
+        }
+        return y;
     }
 
     private static boolean nearPlayer(ServerLevel level, int x, int z) {
@@ -264,6 +293,10 @@ public final class MeteorFall {
             return false;
         }
         int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        if (surface <= level.getMinBuildHeight()) {
+            // 땅이 없는 열 (궤도): 가장 가까운 플레이어 높이(우주 정거장)를 지나 아래 허공으로 빠지게
+            surface = nearestPlayerY(level, x, z);
+        }
         Vec3 target = new Vec3(x + 0.5, surface, z + 0.5);
 
         Vec3 horizontal = new Vec3(direction.x, 0.0, direction.z);
@@ -342,6 +375,6 @@ public final class MeteorFall {
         // 덩어리 절반쯤이 땅에 묻히게
         BlockPos center = hit.below(Math.max(1, Math.round(size.height * 0.5f)));
         MeteorBody.place(level, center, level.random.nextLong(), size, true, null, 3);
-        MeteorData.get(level.getServer()).add(center, size, level.getGameTime());
+        MeteorData.get(level).add(center, size, level.getGameTime());
     }
 }

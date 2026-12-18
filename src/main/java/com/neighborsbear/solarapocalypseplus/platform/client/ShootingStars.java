@@ -81,7 +81,7 @@ public final class ShootingStars {
     /** 지금 별똥별을 보여 주는가 */
     private static boolean active() {
         Stage stage = SkyEffects.stage();
-        return stage != null && !SkyEffects.restored() && SkyEffects.nebulaActive()
+        return stage != null && !SkyEffects.restored() && SkyEffects.shootingStarRate() > 0.0f
                 && SapConfig.CLIENT.shootingStars.get();
     }
 
@@ -112,7 +112,8 @@ public final class ShootingStars {
         STREAKS.removeIf(streak -> tick - streak.born >= streak.life);
         RandomSource random = RandomSource.create(tick * 0x9E3779B97F4A7C15L ^ SALT);
         // 틱당 평균 개수: 정수 부분은 그대로, 남은 부분은 확률로 (설정이 커도 한 틱에 여러 개)
-        double perTick = SkyEffects.starsPerMinute() / 1200.0;
+        // 행성에서는 그곳의 메테오 배율만큼 (오버월드 단계 기준, 39-5)
+        double perTick = SkyEffects.starsPerMinute() * SkyEffects.shootingStarRate() / 1200.0;
         int count = (int) perTick + (random.nextDouble() < perTick - Math.floor(perTick) ? 1 : 0);
         for (int i = 0; i < count && STREAKS.size() < MAX_STREAKS; i++) {
             STREAKS.add(spawn(random, tick));

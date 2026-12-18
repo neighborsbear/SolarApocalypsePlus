@@ -50,7 +50,7 @@ public final class MeteorLocator {
 
     /** 가장 가까운 대상. 반경(청크) 안에 없으면 null. */
     public static Target find(ServerLevel level, BlockPos from, int radiusChunks) {
-        MeteorData data = MeteorData.get(level.getServer());
+        MeteorData data = MeteorData.get(level);
         int[] scans = {0};
         Target best = null;
         double bestDistance = Double.MAX_VALUE;

@@ -8,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.ArrayList;
@@ -18,7 +18,7 @@ import java.util.List;
 /**
  * 하늘에서 떨어진 메테오 기록 (오버월드). 미리 계산하지 않고 실제로 떨어진 순간에만 추가한다.
  * 나침반이 읽는다. 이리듐을 다 캔 메테오(떨어진 것, 구조물)도 기록해 나침반이 다시 훑지 않게 한다.
- * 오버월드의 data/solarapocalypseplus_meteors.dat 에 저장된다.
+ * 차원마다 그 차원의 data/solarapocalypseplus_meteors.dat 에 저장된다 (39-5: 행성에도 떨어짐, 오버월드 파일은 그대로).
  */
 public class MeteorData extends SavedData {
     private static final String FILE_NAME = SolarApocalypsePlus.MODID + "_meteors";
@@ -32,8 +32,8 @@ public class MeteorData extends SavedData {
     /** 이리듐을 다 캔 메테오 구조물 (시작 청크 ChunkPos.toLong) */
     private final LongSet exhaustedStructures = new LongOpenHashSet();
 
-    public static MeteorData get(MinecraftServer server) {
-        return server.overworld().getDataStorage()
+    public static MeteorData get(ServerLevel level) {
+        return level.getDataStorage()
                 .computeIfAbsent(MeteorData::load, MeteorData::new, FILE_NAME);
     }
 
