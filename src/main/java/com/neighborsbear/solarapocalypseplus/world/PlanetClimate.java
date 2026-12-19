@@ -23,15 +23,17 @@ public final class PlanetClimate {
      * @param burning    하늘 아래 발화·바로 타는 블록 확률 배율. 0 이면 라스트 일괄 소멸도 없음
      * @param melting    암석 용융(EXPOSED 사슬: 돌·흑요석·점토 등) 속도 배율
      * @param evaporation 물 증발 확률 배율 (즉시 증발은 그대로)
-     * @param meteorRate  메테오 배율 (39-5): 떨어지는 메테오 빈도(그곳의 단계)와 별똥별 개수(오버월드 단계)에 곱한다
+     * @param meteorRate  메테오 배율 (39-5): 떨어지는 메테오 빈도(그곳의 단계)에 곱한다
+     * @param shootingStarRate 별똥별 배율 (39-7): 별똥별 개수(오버월드 단계)에 곱한다
      * @param airless     대기가 없는 곳: 별똥별이 낮에도 비에도 보인다
      */
     public record Planet(double danger, Stage maxStage, Stage noColdFrom, double weathering, double burning,
-                         double melting, double evaporation, double meteorRate, boolean airless) {
+                         double melting, double evaporation, double meteorRate, double shootingStarRate,
+                         boolean airless) {
     }
 
     /** 오버월드의 블록 변화·메테오 배율 (모두 1). 단계 상한 없음. */
-    private static final Planet OVERWORLD = new Planet(1, Stage.DOOM, Stage.GRACE, 1, 1, 1, 1, 1, false);
+    private static final Planet OVERWORLD = new Planet(1, Stage.DOOM, Stage.GRACE, 1, 1, 1, 1, 1, 1, false);
 
     private static volatile Map<ResourceLocation, Planet> planets = Map.of();
     /** 추위가 없어진 곳의 온도 (Ad Astra 단위 °C, 지구 15) */

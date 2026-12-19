@@ -62,7 +62,7 @@ public final class SkyPacket {
     /** 행성별 별똥별 배율 (메테오 배율). 오버월드는 넣지 않는다 (늘 1). */
     private static Map<String, Float> starRates() {
         Map<String, Float> table = new java.util.TreeMap<>();
-        PlanetClimate.planets().forEach((id, planet) -> table.put(id.toString(), (float) planet.meteorRate()));
+        PlanetClimate.planets().forEach((id, planet) -> table.put(id.toString(), (float) planet.shootingStarRate()));
         return table;
     }
 

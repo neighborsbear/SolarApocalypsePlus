@@ -665,14 +665,14 @@ public final class SapConfig {
         private static final Stage[] PLANET_NO_COLD = {Stage.STAGE_1, Stage.STAGE_1, Stage.STAGE_1, Stage.LAST,
                 Stage.LAST};
         /**
-         * 행성별 배율 (39-3·39-5): 풍화, 발화, 용융, 물 증발, 메테오. 대기가 없으면 풍화·증발은 빠르고 불은 덜 붙고,
+         * 행성별 배율 (39-3·39-5·39-7): 풍화, 발화, 용융, 물 증발, 메테오, 별똥별. 대기가 없으면 풍화·증발은 빠르고 불은 덜 붙고,
          * 메테오가 타서 없어지지 않아 더 많이 떨어진다.
          */
         private static final String[] PLANET_RATE_KEYS = {"weatheringRate", "burningRate", "meltingRate",
-                "evaporationRate", "meteorRate"};
+                "evaporationRate", "meteorRate", "shootingStarRate"};
         private static final double[][] PLANET_RATES = {
-                {1.5, 0.5, 1.0, 2.0, 2.0}, {1.5, 0.5, 1.0, 2.0, 2.0}, {1.5, 0.5, 1.0, 2.0, 2.0},
-                {1.2, 0.5, 1.0, 1.5, 1.0}, {1.5, 0.5, 1.0, 2.0, 1.0}};
+                {1.5, 0.5, 1.0, 2.0, 2.0, 2.0}, {1.5, 0.5, 1.0, 2.0, 20.0, 2.0}, {1.5, 0.5, 1.0, 2.0, 20.0, 2.0},
+                {1.2, 0.5, 1.0, 1.5, 1.0, 1.0}, {1.5, 0.5, 1.0, 2.0, 1.0, 1.0}};
         /** 대기가 없는 곳: 별똥별이 낮에도 보인다. 달·궤도는 켬, 화성은 끔. */
         private static final boolean[] PLANET_AIRLESS = {true, true, true, false, true};
         public final ForgeConfigSpec.BooleanValue[] planetAirless = new ForgeConfigSpec.BooleanValue[PLANETS.length];
@@ -957,23 +957,7 @@ public final class SapConfig {
             sunScaleVenus = builder.defineInRange("sunScaleVenus", 1.0, 0.01, 10.0);
             sunScaleMercury = builder.defineInRange("sunScaleMercury", 1.0, 0.01, 10.0);
             builder.pop();
-            builder.pop();
 
-            builder.push("dimensions");
-            netherEnabled = builder.define("netherEnabled", false);
-            endEnabled = builder.define("endEnabled", false);
-            engulfedDimensions = builder
-                    .comment("Planets swallowed by the red giant, as \"dimension=stage\" (grace, stage_1 ... stage_4, last, doom).",
-                            "From that stage until restoration nobody can travel there, and anything inside burns",
-                            "and takes engulfedDamage per second whatever it does (water, armor and effects do not help).",
-                            "Default: Ad Astra Mercury from stage 1, Venus from stage 2.")
-                    .defineListAllowEmpty(List.of("engulfedDimensions"), () -> List.of(
-                                    "ad_astra:mercury=stage_1", "ad_astra:mercury_orbit=stage_1",
-                                    "ad_astra:venus=stage_2", "ad_astra:venus_orbit=stage_2"),
-                            SapConfig::isEngulfedEntry);
-            engulfedDamage = builder
-                    .comment("Damage per second inside a swallowed planet (ignores armor and effects).")
-                    .defineInRange("engulfedDamage", 4.0, 0.0, 1000.0);
             builder.comment("Ad Astra: climate on other worlds of our solar system. Same sun, so the same stages, danger table,",
                     "fire lines and heat stroke as the Overworld (the Overworld is danger 1, no stage limit).",
                     "Farther from the sun, a world never goes past its max stage (later stages count as the end of it,",
@@ -1007,10 +991,12 @@ public final class SapConfig {
                         .comment("Chance multiplier of water evaporation (instant evaporation is not affected).")
                         .defineInRange(PLANET_RATE_KEYS[3], PLANET_RATES[i][3], 0.0, 100.0);
                 planetRates[i][4] = builder
-                        .comment("Meteors: falling meteor frequency (follows this world's stage, capped at planetMaxStage)",
-                                "and shooting stars (follow the Overworld stage, seen here whenever the Overworld sees them).",
-                                "0 = none.")
+                        .comment("Falling meteor frequency multiplier (follows this world's stage, capped at planetMaxStage). 0 = none.")
                         .defineInRange(PLANET_RATE_KEYS[4], PLANET_RATES[i][4], 0.0, 100.0);
+                planetRates[i][5] = builder
+                        .comment("Shooting star count multiplier (follows the Overworld stage, seen here whenever the Overworld sees them).",
+                                "0 = none.")
+                        .defineInRange(PLANET_RATE_KEYS[5], PLANET_RATES[i][5], 0.0, 100.0);
                 planetAirless[i] = builder
                         .comment("No atmosphere here: shooting stars are seen by day too (and rain does not dim them).")
                         .define("planetAirless", PLANET_AIRLESS[i]);
@@ -1020,6 +1006,23 @@ public final class SapConfig {
                     .comment("Ad Astra temperature (Celsius) of a world whose cold is gone (Earth = 15).")
                     .defineInRange("comfortTemperature", 15, -49, 69);
             builder.pop();
+            builder.pop();
+
+            builder.push("dimensions");
+            netherEnabled = builder.define("netherEnabled", false);
+            endEnabled = builder.define("endEnabled", false);
+            engulfedDimensions = builder
+                    .comment("Planets swallowed by the red giant, as \"dimension=stage\" (grace, stage_1 ... stage_4, last, doom).",
+                            "From that stage until restoration nobody can travel there, and anything inside burns",
+                            "and takes engulfedDamage per second whatever it does (water, armor and effects do not help).",
+                            "Default: Ad Astra Mercury from stage 1, Venus from stage 2.")
+                    .defineListAllowEmpty(List.of("engulfedDimensions"), () -> List.of(
+                                    "ad_astra:mercury=stage_1", "ad_astra:mercury_orbit=stage_1",
+                                    "ad_astra:venus=stage_2", "ad_astra:venus_orbit=stage_2"),
+                            SapConfig::isEngulfedEntry);
+            engulfedDamage = builder
+                    .comment("Damage per second inside a swallowed planet (ignores armor and effects).")
+                    .defineInRange("engulfedDamage", 4.0, 0.0, 1000.0);
             builder.pop();
 
             builder.comment("Meteors. Scorching blocks (block tag #heat/scorching, default meteor block) hurt anything",
@@ -1471,7 +1474,8 @@ public final class SapConfig {
             planets.put(new ResourceLocation(Server.PLANETS[i][0]), new PlanetClimate.Planet(
                     SERVER.planetDanger[i].get(), SERVER.planetMaxStage[i].get(), SERVER.planetNoColdFrom[i].get(),
                     SERVER.planetRates[i][0].get(), SERVER.planetRates[i][1].get(), SERVER.planetRates[i][2].get(),
-                    SERVER.planetRates[i][3].get(), SERVER.planetRates[i][4].get(), SERVER.planetAirless[i].get()));
+                    SERVER.planetRates[i][3].get(), SERVER.planetRates[i][4].get(), SERVER.planetRates[i][5].get(),
+                    SERVER.planetAirless[i].get()));
         }
         PlanetClimate.configure(planets, SERVER.comfortTemperature.get());
         MeteorHeat.configure(SERVER.scorchingDamage.get(), SERVER.scorchingRange.get());
