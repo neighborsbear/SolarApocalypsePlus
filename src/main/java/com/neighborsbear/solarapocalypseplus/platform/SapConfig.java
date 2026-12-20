@@ -255,6 +255,7 @@ public final class SapConfig {
         public final ForgeConfigSpec.BooleanValue heartbeat;
         public final ForgeConfigSpec.DoubleValue heartbeatVolume;
         public final ForgeConfigSpec.BooleanValue sweat;
+        public final ForgeConfigSpec.DoubleValue umbrellaArmSwing;
         public final ForgeConfigSpec.BooleanValue wind;
         public final ForgeConfigSpec.ConfigValue<String> windSound;
         public final ForgeConfigSpec.DoubleValue[] windVolume = new ForgeConfigSpec.DoubleValue[Stage.values().length];
@@ -558,6 +559,14 @@ public final class SapConfig {
             sweat = builder
                     .comment("Show sweat drops around your head from heat II (third person only).")
                     .define("sweat", true);
+            builder.pop();
+
+            builder.comment("How players holding an umbrella look in third person.");
+            builder.push("umbrellaPose");
+            umbrellaArmSwing = builder
+                    .comment("How much the arm holding an umbrella swings while walking, compared to an empty hand.",
+                            "0.0 = still, 0.5 = like any other item.")
+                    .defineInRange("umbrellaArmSwing", 0.1, 0.0, 1.0);
             builder.pop();
 
             builder.comment("Ambient sounds in the overworld and on planets (see planetEffects) before restoration (vanilla Ambient/Environment volume).",

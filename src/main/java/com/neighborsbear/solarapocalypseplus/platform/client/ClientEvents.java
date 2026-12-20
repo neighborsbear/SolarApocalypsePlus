@@ -40,6 +40,8 @@ public final class ClientEvents {
             event.enqueueWork(() -> {
                 ItemProperties.register(ModItems.METEOR_COMPASS.get(), new ResourceLocation("angle"),
                         new CompassItemPropertyFunction((level, stack, entity) -> MeteorCompassItem.target(stack)));
+                // 우산을 든 팔 자세 (사람 모델을 처음 그리기 전에)
+                UmbrellaArmPose.init();
                 // 항성 안정화 장치 GUI
                 MenuScreens.register(ModMenus.STELLAR_STABILIZER.get(), StellarStabilizerScreen::new);
                 // Curios 칸 장비 그리기 (Curios 가 있을 때만 연동 클래스를 불러온다)
