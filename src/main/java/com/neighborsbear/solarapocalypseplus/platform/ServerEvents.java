@@ -74,6 +74,7 @@ public final class ServerEvents {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         Apocalypse.clearGenerationStage();
+        BeltDrink.clear();
         SapNetwork.clearSky();
         PlanetClimate.reset();
     }
@@ -82,6 +83,7 @@ public final class ServerEvents {
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             SapNetwork.forgetHeat(player);
+            BeltDrink.forget(player);
         }
     }
 

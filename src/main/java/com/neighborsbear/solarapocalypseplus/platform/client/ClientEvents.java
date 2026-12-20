@@ -16,6 +16,9 @@ import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.ScreenEvent;
@@ -49,6 +52,14 @@ public final class ClientEvents {
                     com.neighborsbear.solarapocalypseplus.platform.compat.CuriosClientCompat.init();
                 }
             });
+        }
+
+        /** 허리띠 수통 마시기 키 (42-1). Curios 가 있을 때만 조작 설정에 나온다. */
+        @SubscribeEvent
+        public static void onRegisterKeys(RegisterKeyMappingsEvent event) {
+            if (net.minecraftforge.fml.ModList.get().isLoaded("curios")) {
+                event.register(BeltDrinkClient.KEY);
+            }
         }
 
         @SubscribeEvent
@@ -88,7 +99,22 @@ public final class ClientEvents {
                 RestoreSounds.tick();
                 ShootingStars.tick();
                 HeatHaze.tick();
+                BeltDrinkClient.tick();
             }
+        }
+
+        /** 허리띠 수통: 공격하거나 아이템을 쓰면 그만 마신다 */
+        @SubscribeEvent
+        public static void onInteraction(InputEvent.InteractionKeyMappingTriggered event) {
+            if (event.isAttack() || event.isUseItem()) {
+                BeltDrinkClient.onInteraction();
+            }
+        }
+
+        /** 허리띠 수통: 1인칭 마시기 모션 */
+        @SubscribeEvent
+        public static void onRenderHand(RenderHandEvent event) {
+            BeltDrinkClient.onRenderHand(event);
         }
 
         /** 하늘을 그린 직후: 밤하늘 별똥별. 월드를 다 그린 뒤: 아지랑이 */
@@ -136,6 +162,7 @@ public final class ClientEvents {
             RestoreSounds.reset();
             ShootingStars.reset();
             HeatHaze.reset();
+            BeltDrinkClient.reset();
         }
     }
 }

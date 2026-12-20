@@ -1,0 +1,78 @@
+{
+  "replace": false,
+  "values": [
+    "solarapocalypseplus:canteen",
+    {
+      "id": "toughasnails:leather_water_canteen",
+      "required": false
+    },
+    {
+      "id": "toughasnails:leather_purified_water_canteen",
+      "required": false
+    },
+    {
+      "id": "toughasnails:copper_water_canteen",
+      "required": false
+    },
+    {
+      "id": "toughasnails:copper_purified_water_canteen",
+      "required": false
+    },
+    {
+      "id": "toughasnails:iron_water_canteen",
+      "required": false
+    },
+    {
+      "id": "toughasnails:iron_purified_water_canteen",
+      "required": false
+    },
+    {
+      "id": "toughasnails:gold_water_canteen",
+      "required": false
+    },
+    {
+      "id": "toughasnails:gold_purified_water_canteen",
+      "required": false
+    },
+    {
+      "id": "toughasnails:diamond_water_canteen",
+      "required": false
+    },
+    {
+      "id": "toughasnails:diamond_purified_water_canteen",
+      "required": false
+    },
+    {
+      "id": "toughasnails:netherite_water_canteen",
+      "required": false
+    },
+    {
+      "id": "toughasnails:netherite_purified_water_canteen",
+      "required": false
+    },
+    {
+      "id": "toughasnails:leather_dirty_water_canteen",
+      "required": false
+    },
+    {
+      "id": "toughasnails:copper_dirty_water_canteen",
+      "required": false
+    },
+    {
+      "id": "toughasnails:iron_dirty_water_canteen",
+      "required": false
+    },
+    {
+      "id": "toughasnails:gold_dirty_water_canteen",
+      "required": false
+    },
+    {
+      "id": "toughasnails:diamond_dirty_water_canteen",
+      "required": false
+    },
+    {
+      "id": "toughasnails:netherite_dirty_water_canteen",
+      "required": false
+    }
+  ]
+}

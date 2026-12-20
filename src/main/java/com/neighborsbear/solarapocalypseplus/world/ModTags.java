@@ -37,6 +37,8 @@ public final class ModTags {
     public static final TagKey<Item> UMBRELLAS = item("umbrellas");
     /** 반사 우산: 햇빛 열기에 더해 하늘 아래 발화를 막고 주변 열기를 줄인다. */
     public static final TagKey<Item> REFLECTIVE_UMBRELLAS = item("umbrellas/reflective");
+    /** 허리띠 칸(Curios)에 넣고 키로 마실 수 있는 수통. */
+    public static final TagKey<Item> BELT_DRINKS = item("belt_drinks");
     /** 젖은 두건: 머리에 쓰면 열기 쌓이는 속도를 줄인다 (햇빛·주변 열기 배율은 설정). */
     public static final TagKey<Item> WET_HOODS = item("wet_hoods");
     /** 내열 장비: 입은 부위마다 주변 열기를 줄이고, 4부위를 다 입으면 발화선 위에서도 불이 붙지 않는다. */

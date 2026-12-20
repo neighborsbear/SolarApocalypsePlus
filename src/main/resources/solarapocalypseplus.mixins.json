@@ -8,6 +8,8 @@
   "client": [
     "ClientLevelMixin",
     "DimensionSpecialEffectsMixin",
+    "HumanoidModelMixin",
+    "ItemInHandLayerMixin",
     "LevelRendererMixin",
     "PostChainAccessor"
   ],

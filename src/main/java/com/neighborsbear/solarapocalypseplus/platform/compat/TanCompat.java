@@ -1,8 +1,11 @@
 package com.neighborsbear.solarapocalypseplus.platform.compat;
 
+import com.neighborsbear.solarapocalypseplus.platform.BeltDrink;
 import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.registries.ForgeRegistries;
 import toughasnails.api.temperature.ITemperature;
 import toughasnails.api.temperature.TemperatureHelper;
 import toughasnails.api.temperature.TemperatureLevel;
@@ -41,6 +44,7 @@ public final class TanCompat {
 
     public static void init() {
         TemperatureHelper.registerPlayerTemperatureModifier(TanCompat::modify);
+        BeltDrink.setAllowed(TanCompat::canDrink);
         HeatSystem.setExternalTemperature(new com.neighborsbear.solarapocalypseplus.world.ExternalTemperature() {
             @Override
             public boolean drainThirst(Player player, double heatGain, double protection) {
@@ -62,6 +66,12 @@ public final class TanCompat {
                 TanCompat.update(player, amplifier, seconds, fireExposed, fullHeatArmor);
             }
         });
+    }
+
+    /** 허리띠 칸의 TaN 수통은 손에 들 때처럼 TaN 이 허락할 때(목마를 때)만 마신다. 다른 수통은 상관없다. */
+    private static boolean canDrink(Player player, ItemStack stack) {
+        var id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        return id == null || !id.getNamespace().equals("toughasnails") || ThirstHelper.canDrink(player, false);
     }
 
     /** TaN 체온 기능이 켜져 있는가 */

@@ -3,6 +3,7 @@ package com.neighborsbear.solarapocalypseplus.platform.client.curios;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
+import com.neighborsbear.solarapocalypseplus.platform.client.BeltDrinkClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
@@ -30,6 +31,10 @@ public final class CanteenCurioRenderer implements ICurioRenderer {
             return;
         }
         LivingEntity entity = slotContext.entity();
+        // 마시는 동안에는 손에 보이므로 허리에서 숨긴다
+        if (ItemStack.isSameItemSameTags(stack, BeltDrinkClient.drinking(entity))) {
+            return;
+        }
         poseStack.pushPose();
         humanoid.body.translateAndRotate(poseStack);
         // 모델 좌표: 몸통 윗면이 0, 아래로 + (1픽셀 = 1/16), 오른쪽이 -x. 허리 오른쪽 옆에서 2픽셀 더 아래

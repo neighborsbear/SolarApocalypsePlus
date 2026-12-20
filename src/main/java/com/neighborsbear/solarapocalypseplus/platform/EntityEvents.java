@@ -7,6 +7,7 @@ import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import net.minecraft.tags.DamageTypeTags;
 import com.neighborsbear.solarapocalypseplus.world.SapAdvancements;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
@@ -35,6 +36,14 @@ public final class EntityEvents {
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
         HeatSystem.tick(event.getEntity());
+    }
+
+    /** 허리띠 수통 마시기 진행 (42-1) */
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player) {
+            BeltDrink.tick(player);
+        }
     }
 
     /** 비생물 엔티티(떨어진 아이템, 눈덩이)의 열기 */

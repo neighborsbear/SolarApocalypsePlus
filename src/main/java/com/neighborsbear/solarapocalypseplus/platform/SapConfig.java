@@ -117,6 +117,11 @@ public final class SapConfig {
         return !SERVER_SPEC.isLoaded() || SERVER.curiosEnabled.get();
     }
 
+    /** 허리띠 칸의 수통을 키로 마실 수 있는가. Curios 연동이 꺼져 있으면 칸을 찾지 못해 함께 꺼진다. */
+    public static boolean beltDrink() {
+        return !SERVER_SPEC.isLoaded() || SERVER.beltDrink.get();
+    }
+
     private static boolean isSoundName(Object value) {
         return value instanceof String s && net.minecraft.resources.ResourceLocation.tryParse(s) != null;
     }
@@ -256,6 +261,7 @@ public final class SapConfig {
         public final ForgeConfigSpec.DoubleValue heartbeatVolume;
         public final ForgeConfigSpec.BooleanValue sweat;
         public final ForgeConfigSpec.DoubleValue umbrellaArmSwing;
+        public final ForgeConfigSpec.BooleanValue canteenDrinkPose;
         public final ForgeConfigSpec.BooleanValue wind;
         public final ForgeConfigSpec.ConfigValue<String> windSound;
         public final ForgeConfigSpec.DoubleValue[] windVolume = new ForgeConfigSpec.DoubleValue[Stage.values().length];
@@ -569,6 +575,14 @@ public final class SapConfig {
                     .defineInRange("umbrellaArmSwing", 0.1, 0.0, 1.0);
             builder.pop();
 
+            builder.comment("How players drinking from a canteen look in third person.");
+            builder.push("canteenPose");
+            canteenDrinkPose = builder
+                    .comment("Raise the arm to the mouth when drinking a held canteen (item tag solarapocalypseplus:belt_drinks).",
+                            "Vanilla has no third person drinking pose. Drinking from the belt always shows it.")
+                    .define("canteenDrinkPose", true);
+            builder.pop();
+
             builder.comment("Ambient sounds in the overworld and on planets (see planetEffects) before restoration (vanilla Ambient/Environment volume).",
                     "Sound names can be any sound event, e.g. from a resource pack or another mod.");
             builder.push("ambient");
@@ -695,6 +709,7 @@ public final class SapConfig {
         public final ForgeConfigSpec.DoubleValue[] shootingStarsPerMinute = new ForgeConfigSpec.DoubleValue[Stage.values().length];
         public final ForgeConfigSpec.DoubleValue shootingStarMaxLength;
         public final ForgeConfigSpec.BooleanValue curiosEnabled;
+        public final ForgeConfigSpec.BooleanValue beltDrink;
         public final ForgeConfigSpec.DoubleValue sunScaleEarthOrbit;
         public final ForgeConfigSpec.DoubleValue sunScaleMoon;
         public final ForgeConfigSpec.DoubleValue sunScaleMars;
@@ -999,6 +1014,10 @@ public final class SapConfig {
                             "with the same effects as in the armor slots, and are drawn on the player.",
                             "false = gear in Curios slots does nothing and is not drawn (the slots stay).")
                     .define("curiosEnabled", true);
+            beltDrink = builder
+                    .comment("Curios: a canteen in the belt slot (item tag solarapocalypseplus:belt_drinks) can be drunk by holding a key,",
+                            "without taking it in hand. It uses up water and works like drinking by hand.")
+                    .define("beltDrink", true);
             temperatureSystem = builder
                     .comment("Which system handles player body temperature.",
                             "AUTO = Tough As Nails if it is installed with temperature on, otherwise built in.",

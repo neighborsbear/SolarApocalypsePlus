@@ -45,6 +45,10 @@ public final class SapNetwork {
                 RestoreFlashPacket::encode, RestoreFlashPacket::decode, RestoreFlashPacket::handle);
         CHANNEL.registerMessage(id++, SteamPacket.class,
                 SteamPacket::encode, SteamPacket::decode, SteamPacket::handle);
+        CHANNEL.registerMessage(id++, BeltDrinkKeyPacket.class,
+                BeltDrinkKeyPacket::encode, BeltDrinkKeyPacket::decode, BeltDrinkKeyPacket::handle);
+        CHANNEL.registerMessage(id++, BeltDrinkPacket.class,
+                BeltDrinkPacket::encode, BeltDrinkPacket::decode, BeltDrinkPacket::handle);
     }
 
     /** 증발 증기 (28): 이 레벨의 블록 틱에서 모은 증발 위치를 청크마다 그 청크를 보는 플레이어에게 보낸다. */
