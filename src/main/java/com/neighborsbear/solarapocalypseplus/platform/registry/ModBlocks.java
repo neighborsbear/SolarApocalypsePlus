@@ -89,6 +89,8 @@ public final class ModBlocks {
     public static final RegistryObject<Block> METEOR_BLOCK = BLOCKS.register("meteor_block",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).requiresCorrectToolForDrops()
                     .strength(30.0f, 1200.0f).sound(SoundType.ANCIENT_DEBRIS).lightLevel(state -> 3)
+                    // 바닐라 마그마 블록처럼 어두운 곳에서도 그림이 밝게 보인다
+                    .hasPostProcess((state, level, pos) -> true).emissiveRendering((state, level, pos) -> true)
                     .isValidSpawn((state, level, pos, type) -> type.fireImmune())));
     /** 이리듐 광석: 네더라이트 곡괭이 이상. 다이아몬드처럼 이리듐이 바로 나온다. 녹지 않는다. */
     public static final RegistryObject<Block> IRIDIUM_ORE = BLOCKS.register("iridium_ore",
