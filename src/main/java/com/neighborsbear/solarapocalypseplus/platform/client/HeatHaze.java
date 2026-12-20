@@ -11,7 +11,6 @@ import net.minecraft.client.renderer.PostChain;
 import net.minecraft.client.renderer.PostPass;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.Level;
 
 /**
  * 아지랑이: 더위가 시작 단계 이상이면 화면(월드)이 아래쪽일수록 세게 가로로 일렁인다. 깜빡임은 없다.
@@ -56,7 +55,7 @@ public final class HeatHaze {
         LocalPlayer player = minecraft.player;
         if (!config.heatHaze.get() || !config.heatHazeMotion.get() || player == null
                 || player.isCreative() || player.isSpectator()
-                || player.level().dimension() != Level.OVERWORLD || SkyEffects.restored()) {
+                || !config.hazeIn(player.level().dimension()) || SkyEffects.restored()) {
             return 0.0f;
         }
         int amplifier = HeatHud.amplifier();

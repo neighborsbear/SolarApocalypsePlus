@@ -44,6 +44,8 @@ public final class SkyEffects {
     private static volatile java.util.Map<String, Float> starRates = java.util.Map.of();
     /** 서버가 알려 준 대기 없는 행성: 별똥별이 낮에도 보인다 */
     private static volatile java.util.Set<String> airless = java.util.Set.of();
+    /** 서버가 알려 준 행성별 최대 단계 (차원 → Stage 순번, 40-1) */
+    private static volatile java.util.Map<String, Integer> maxStages = java.util.Map.of();
 
     private SkyEffects() {
     }
@@ -55,7 +57,9 @@ public final class SkyEffects {
     public static void update(int stageOrdinal, float newProgress, boolean newRestored, boolean newEnd,
                               long newRestoredAt, float newStarsPerMinute, float newStarMaxLength,
                               java.util.List<ResourceLocation> newEngulfed, java.util.Map<String, Float> newSunScales,
-                              java.util.Map<String, Float> newStarRates, java.util.List<String> newAirless) {
+                              java.util.Map<String, Float> newStarRates, java.util.List<String> newAirless,
+                              java.util.Map<String, Integer> newMaxStages) {
+        maxStages = java.util.Map.copyOf(newMaxStages);
         engulfed = java.util.Set.copyOf(newEngulfed);
         sunScales = java.util.Map.copyOf(newSunScales);
         starRates = java.util.Map.copyOf(newStarRates);
@@ -74,6 +78,24 @@ public final class SkyEffects {
     @org.jetbrains.annotations.Nullable
     public static Stage stage() {
         return stage;
+    }
+
+    /**
+     * 지금 있는 곳이 겪는 단계 (40-1): 오버월드는 지금 단계, 행성 기후 목록의 곳은 최대 단계까지.
+     * 그 밖의 차원이거나 아직 못 받았으면 null (재·환경음 없음).
+     */
+    @org.jetbrains.annotations.Nullable
+    public static Stage localStage() {
+        ClientLevel level = Minecraft.getInstance().level;
+        Stage now = stage;
+        if (level == null || now == null || level.dimension() == Level.OVERWORLD) {
+            return level == null ? null : now;
+        }
+        Integer max = maxStages.get(level.dimension().location().toString());
+        if (max == null) {
+            return null;
+        }
+        return Stage.values()[Mth.clamp(max, 0, now.ordinal())];
     }
 
     /** 서버가 정한 별똥별 분당 개수 (지금 단계) */
@@ -114,6 +136,7 @@ public final class SkyEffects {
         sunScales = java.util.Map.of();
         starRates = java.util.Map.of();
         airless = java.util.Set.of();
+        maxStages = java.util.Map.of();
     }
 
     /**

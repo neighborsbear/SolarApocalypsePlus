@@ -12,11 +12,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 환경음 (오버월드, 복원 전): 하늘이 보이는 곳의 바람(이어지는 소리, 실내로 들어가면 서서히 작아짐)과 타닥 소리,
+ * 환경음 (오버월드와 행성, 복원 전. 행성은 그곳의 단계와 행성별 배율): 하늘이 보이는 곳의 바람(이어지는 소리, 실내로 들어가면 서서히 작아짐)과 타닥 소리,
  * 라스트부터 지하·실내의 낮은 울림. 소리 이름은 CLIENT 설정. 클라이언트 전용.
  */
 public final class AmbientSounds {
@@ -38,9 +37,8 @@ public final class AmbientSounds {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         LocalPlayer player = minecraft.player;
-        Stage stage = SkyEffects.stage();
-        boolean active = level != null && player != null && stage != null && !SkyEffects.restored()
-                && level.dimension() == Level.OVERWORLD;
+        Stage stage = SkyEffects.localStage();
+        boolean active = level != null && player != null && stage != null && !SkyEffects.restored();
         if (!active) {
             windTarget = 0.0f;
             return;
@@ -54,7 +52,8 @@ public final class AmbientSounds {
         int i = stage.ordinal();
 
         // 바람
-        float windVolume = config.wind.get() ? config.windVolume[i].get().floatValue() : 0.0f;
+        float windVolume = config.wind.get()
+                ? (float) Math.min(1.0, config.windVolume[i].get() * config.windRate(level.dimension())) : 0.0f;
         windTarget = outdoors ? windVolume : 0.0f;
         if (windTarget > 0.0f && (wind == null || !minecraft.getSoundManager().isActive(wind))) {
             SoundEvent event = sound(config.windSound.get());
@@ -66,7 +65,7 @@ public final class AmbientSounds {
 
         // 타닥 소리
         if (outdoors && config.crackle.get()) {
-            double perTick = config.cracklePerSecond[i].get() / 20.0;
+            double perTick = config.cracklePerSecond[i].get() * config.crackleRate(level.dimension()) / 20.0;
             if (random.nextDouble() < perTick) {
                 SoundEvent event = sound(config.crackleSound.get());
                 if (event != null) {
@@ -80,7 +79,7 @@ public final class AmbientSounds {
         }
 
         // 지하 울림
-        if (!outdoors && config.rumble.get() && i >= config.rumbleStage.get().ordinal()) {
+        if (!outdoors && config.rumble.get() && config.rumbleIn(level.dimension()) && i >= config.rumbleStage.get().ordinal()) {
             double perTick = 1.0 / (config.rumbleInterval.get() * 20.0);
             if (random.nextDouble() < perTick) {
                 SoundEvent event = sound(config.rumbleSound.get());

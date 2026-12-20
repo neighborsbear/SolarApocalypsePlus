@@ -23,7 +23,7 @@ import java.util.function.Supplier;
  * 서버 → 클라이언트: 하늘 연출에 쓰는 진행 상태 (단계, 단계 안 진행률, 복원 여부와 복원된 게임 틱, 종말 END 진행 여부,
  * 지금 단계의 별똥별 분당 개수와 최대 길이 — 모두가 같은 별똥별을 보도록 서버 설정 값,
  * 지금 삼켜진 행성 차원 — Ad Astra 행성 선택 화면 경고용, Ad Astra 행성별 태양 크기 — 모두가 같은 태양을 보도록,
- * 행성별 별똥별 배율 — 39-5, 차원 id → 메테오 배율).
+ * 행성별 별똥별 배율 — 39-5, 차원 id → 메테오 배율, 행성별 최대 단계 — 40-1, 화면 효과가 그곳의 단계를 따르도록).
  */
 public final class SkyPacket {
     /** 진행률이 이보다 적게 바뀌면 다시 보내지 않는다. */
@@ -41,11 +41,13 @@ public final class SkyPacket {
     private final Map<String, Float> starRates;
     /** 대기가 없는 행성 (별똥별이 낮에도 보임) */
     private final List<String> airless;
+    /** 행성별 최대 단계 (차원 id → Stage 순번) */
+    private final Map<String, Integer> maxStages;
 
     public SkyPacket(int stage, float progress, boolean restored, boolean end, long restoredAt,
                      float starsPerMinute, float starMaxLength, List<ResourceLocation> engulfed,
                      Map<String, Float> sunScales, Map<String, Float> starRates,
-                     List<String> airless) {
+                     List<String> airless, Map<String, Integer> maxStages) {
         this.stage = stage;
         this.progress = progress;
         this.restored = restored;
@@ -57,6 +59,7 @@ public final class SkyPacket {
         this.sunScales = Map.copyOf(sunScales);
         this.starRates = Map.copyOf(starRates);
         this.airless = List.copyOf(airless);
+        this.maxStages = Map.copyOf(maxStages);
     }
 
     /** 행성별 별똥별 배율 (메테오 배율). 오버월드는 넣지 않는다 (늘 1). */
@@ -72,6 +75,13 @@ public final class SkyPacket {
                 .map(entry -> entry.getKey().toString()).sorted().toList();
     }
 
+    /** 행성별 최대 단계. 오버월드는 넣지 않는다 (상한 없음). */
+    private static Map<String, Integer> maxStages() {
+        Map<String, Integer> table = new java.util.TreeMap<>();
+        PlanetClimate.planets().forEach((id, planet) -> table.put(id.toString(), planet.maxStage().ordinal()));
+        return table;
+    }
+
     public static SkyPacket of(MinecraftServer server) {
         ProgressState state = Apocalypse.current(server);
         ApocalypseData data = ApocalypseData.get(server);
@@ -79,7 +89,7 @@ public final class SkyPacket {
                 data.isRestored(), HeatSystem.endActive(server), data.getRestoredAt(),
                 SapConfig.SERVER.shootingStarsPerMinute[state.stage().ordinal()].get().floatValue(),
                 SapConfig.SERVER.shootingStarMaxLength.get().floatValue(), DimensionLock.engulfedNow(server),
-                SapConfig.adAstraSunScales(), starRates(), airless());
+                SapConfig.adAstraSunScales(), starRates(), airless(), maxStages());
     }
 
     /** 보이는 차이가 없을 만큼 같은가. */
@@ -95,6 +105,7 @@ public final class SkyPacket {
                 && sunScales.equals(other.sunScales)
                 && starRates.equals(other.starRates)
                 && airless.equals(other.airless)
+                && maxStages.equals(other.maxStages)
                 && Math.abs(progress - other.progress) < PROGRESS_STEP;
     }
 
@@ -110,6 +121,7 @@ public final class SkyPacket {
         buffer.writeMap(packet.sunScales, FriendlyByteBuf::writeUtf, FriendlyByteBuf::writeFloat);
         buffer.writeMap(packet.starRates, FriendlyByteBuf::writeUtf, FriendlyByteBuf::writeFloat);
         buffer.writeCollection(packet.airless, FriendlyByteBuf::writeUtf);
+        buffer.writeMap(packet.maxStages, FriendlyByteBuf::writeUtf, FriendlyByteBuf::writeVarInt);
     }
 
     public static SkyPacket decode(FriendlyByteBuf buffer) {
@@ -118,7 +130,8 @@ public final class SkyPacket {
                 buffer.readList(FriendlyByteBuf::readResourceLocation),
                 buffer.readMap(FriendlyByteBuf::readUtf, FriendlyByteBuf::readFloat),
                 buffer.readMap(FriendlyByteBuf::readUtf, FriendlyByteBuf::readFloat),
-                buffer.readList(FriendlyByteBuf::readUtf));
+                buffer.readList(FriendlyByteBuf::readUtf),
+                buffer.readMap(FriendlyByteBuf::readUtf, FriendlyByteBuf::readVarInt));
     }
 
     public static void handle(SkyPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
@@ -127,7 +140,7 @@ public final class SkyPacket {
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> SkyEffects.update(packet.stage, packet.progress, packet.restored, packet.end,
                         packet.restoredAt, packet.starsPerMinute, packet.starMaxLength, packet.engulfed, packet.sunScales,
-                        packet.starRates, packet.airless)));
+                        packet.starRates, packet.airless, packet.maxStages)));
         context.setPacketHandled(true);
     }
 }

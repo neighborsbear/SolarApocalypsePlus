@@ -9,7 +9,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.Level;
 
 /**
  * 공중의 재 입자: 단계별 개수만큼 플레이어 주변의 하늘이 보이는 공기 칸에 바닐라 재 입자를 띄운다.
@@ -28,16 +27,17 @@ public final class AshParticles {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         LocalPlayer player = minecraft.player;
-        Stage stage = SkyEffects.stage();
+        Stage stage = SkyEffects.localStage();
         if (level == null || player == null || stage == null || SkyEffects.restored() || minecraft.isPaused()
-                || level.dimension() != Level.OVERWORLD || !SapConfig.CLIENT.ashParticles.get()) {
+                || !SapConfig.CLIENT.ashParticles.get()) {
             return;
         }
         ParticleStatus status = minecraft.options.particles().get();
         if (status == ParticleStatus.MINIMAL) {
             return;
         }
-        double count = SapConfig.CLIENT.ashPerTick[stage.ordinal()].get();
+        double count = SapConfig.CLIENT.ashPerTick[stage.ordinal()].get()
+                * SapConfig.CLIENT.ashRate(level.dimension());
         if (status == ParticleStatus.DECREASED) {
             count *= 0.5;
         }

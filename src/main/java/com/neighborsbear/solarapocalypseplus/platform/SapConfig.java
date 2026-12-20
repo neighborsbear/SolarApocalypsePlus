@@ -9,7 +9,9 @@ import com.neighborsbear.solarapocalypseplus.core.DoomMode;
 import com.neighborsbear.solarapocalypseplus.core.HeatModel;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.world.PlanetClimate;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
 import com.neighborsbear.solarapocalypseplus.core.StageSchedule;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.CharredRules;
@@ -264,6 +266,19 @@ public final class SapConfig {
         public final ForgeConfigSpec.EnumValue<Stage> rumbleStage;
         public final ForgeConfigSpec.IntValue rumbleInterval;
 
+        /** 행성별 화면 효과 (40-1), Server.PLANETS 순서: 지구 궤도, 달, 달 궤도, 화성, 화성 궤도 */
+        private static final double[] DEFAULT_PLANET_ASH = {0.0, 0.3, 0.0, 0.5, 0.0};
+        /** 바람·타닥 소리: 공기가 있는 화성만 */
+        private static final double[] DEFAULT_PLANET_WIND = {0.0, 0.0, 0.0, 0.5, 0.0};
+        private static final double[] DEFAULT_PLANET_CRACKLE = {0.0, 0.0, 0.0, 0.5, 0.0};
+        /** 울림: 땅으로 전해지므로 땅이 있는 달·화성만 */
+        private static final boolean[] DEFAULT_PLANET_RUMBLE = {false, true, false, true, false};
+        public final ForgeConfigSpec.BooleanValue[] planetHaze = new ForgeConfigSpec.BooleanValue[Server.PLANETS.length];
+        public final ForgeConfigSpec.DoubleValue[] planetAshRate = new ForgeConfigSpec.DoubleValue[Server.PLANETS.length];
+        public final ForgeConfigSpec.DoubleValue[] planetWindRate = new ForgeConfigSpec.DoubleValue[Server.PLANETS.length];
+        public final ForgeConfigSpec.DoubleValue[] planetCrackleRate = new ForgeConfigSpec.DoubleValue[Server.PLANETS.length];
+        public final ForgeConfigSpec.BooleanValue[] planetRumble = new ForgeConfigSpec.BooleanValue[Server.PLANETS.length];
+
         /** 바람 크기·타닥 소리 초당 횟수 기본값 (유예~종말) */
         private static final double[] DEFAULT_WIND_VOLUME = {0.0, 0.0, 0.0, 0.3, 0.5, 0.7, 0.9};
         private static final double[] DEFAULT_CRACKLE_PER_SECOND = {0.0, 0.0, 0.0, 0.2, 0.5, 1.0, 1.5};
@@ -488,7 +503,7 @@ public final class SapConfig {
             builder.pop();
 
             builder.comment("Heat haze: the world on screen wobbles sideways, more toward the bottom, while you are hot.",
-                    "No flashing. Overworld only, hidden in creative and spectator mode and after restoration.",
+                    "No flashing. Overworld and planets (see planetEffects), hidden in creative and spectator mode and after restoration.",
                     "Shader packs may ignore it. See also accessibility.heatHazeMotion.");
             builder.push("haze");
             heatHaze = builder
@@ -502,7 +517,7 @@ public final class SapConfig {
                     .defineInRange("heatHazeMaxStrength", 1.0, 0.0, 2.0);
             builder.pop();
 
-            builder.comment("Ash particles drifting in the air around you, only where the sky is visible (overworld, before restoration).",
+            builder.comment("Ash particles drifting in the air around you, only where the sky is visible (overworld and planets, see planetEffects; before restoration).",
                     "Follows the vanilla particle setting: Decreased = half, Minimal = none.");
             builder.push("ash");
             ashParticles = builder
@@ -545,7 +560,7 @@ public final class SapConfig {
                     .define("sweat", true);
             builder.pop();
 
-            builder.comment("Ambient sounds in the overworld before restoration (vanilla Ambient/Environment volume).",
+            builder.comment("Ambient sounds in the overworld and on planets (see planetEffects) before restoration (vanilla Ambient/Environment volume).",
                     "Sound names can be any sound event, e.g. from a resource pack or another mod.");
             builder.push("ambient");
             wind = builder
@@ -587,6 +602,81 @@ public final class SapConfig {
                     .comment("Average seconds between rumbles.")
                     .defineInRange("rumbleInterval", 20, 1, 3600);
             builder.pop();
+
+            builder.comment("Screen and sound effects on other places of our solar system (Ad Astra), before restoration.",
+                    "They follow that world's stage (capped at the server's planetMaxStage) and the haze, ash and ambient",
+                    "settings above; these values are multiplied on top (Overworld = 1). Other dimensions have none.");
+            builder.push("planetEffects");
+            for (int i = 0; i < Server.PLANETS.length; i++) {
+                builder.comment(Server.PLANETS[i][0]);
+                builder.push(Server.PLANETS[i][1]);
+                planetHaze[i] = builder
+                        .comment("Show the heat haze here while you are hot.")
+                        .define("planetHaze", true);
+                planetAshRate[i] = builder
+                        .comment("Ash particle count multiplier. 0 = none.")
+                        .defineInRange("planetAshRate", DEFAULT_PLANET_ASH[i], 0.0, 10.0);
+                planetWindRate[i] = builder
+                        .comment("Wind volume multiplier (the result is at most 1). 0 = none.")
+                        .defineInRange("planetWindRate", DEFAULT_PLANET_WIND[i], 0.0, 10.0);
+                planetCrackleRate[i] = builder
+                        .comment("Crackling frequency multiplier. 0 = none.")
+                        .defineInRange("planetCrackleRate", DEFAULT_PLANET_CRACKLE[i], 0.0, 10.0);
+                planetRumble[i] = builder
+                        .comment("Play the rumble here where the sky is not visible.")
+                        .define("planetRumble", DEFAULT_PLANET_RUMBLE[i]);
+                builder.pop();
+            }
+            builder.pop();
+        }
+
+        /** Server.PLANETS 에서 이 차원의 순번. 없으면 -1. */
+        private static int planetIndex(ResourceKey<Level> dimension) {
+            String id = dimension.location().toString();
+            for (int i = 0; i < Server.PLANETS.length; i++) {
+                if (Server.PLANETS[i][0].equals(id)) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        /** 이 차원의 배율: 오버월드 1, 행성은 설정, 그 밖 0. */
+        private static double planetRate(ForgeConfigSpec.DoubleValue[] rates, ResourceKey<Level> dimension) {
+            if (dimension == Level.OVERWORLD) {
+                return 1.0;
+            }
+            int i = planetIndex(dimension);
+            return i < 0 ? 0.0 : rates[i].get();
+        }
+
+        /** 이 차원에서 켜져 있는가: 오버월드 켬, 행성은 설정, 그 밖 끔. */
+        private static boolean planetFlag(ForgeConfigSpec.BooleanValue[] flags, ResourceKey<Level> dimension) {
+            if (dimension == Level.OVERWORLD) {
+                return true;
+            }
+            int i = planetIndex(dimension);
+            return i >= 0 && flags[i].get();
+        }
+
+        public boolean hazeIn(ResourceKey<Level> dimension) {
+            return planetFlag(planetHaze, dimension);
+        }
+
+        public boolean rumbleIn(ResourceKey<Level> dimension) {
+            return planetFlag(planetRumble, dimension);
+        }
+
+        public double ashRate(ResourceKey<Level> dimension) {
+            return planetRate(planetAshRate, dimension);
+        }
+
+        public double windRate(ResourceKey<Level> dimension) {
+            return planetRate(planetWindRate, dimension);
+        }
+
+        public double crackleRate(ResourceKey<Level> dimension) {
+            return planetRate(planetCrackleRate, dimension);
         }
     }
 
