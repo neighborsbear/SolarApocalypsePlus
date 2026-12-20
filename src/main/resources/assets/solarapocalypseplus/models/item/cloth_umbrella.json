@@ -1,4 +1,27 @@
 {
-  "parent": "minecraft:item/handheld",
-  "textures": { "layer0": "solarapocalypseplus:item/cloth_umbrella" }
+  "loader": "forge:separate_transforms",
+  "gui_light": "front",
+  "textures": {
+    "particle": "solarapocalypseplus:item/cloth_umbrella"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "solarapocalypseplus:item/cloth_umbrella"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "solarapocalypseplus:item/cloth_umbrella_in_hand"
+    },
+    "thirdperson_lefthand": {
+      "parent": "solarapocalypseplus:item/cloth_umbrella_in_hand"
+    },
+    "firstperson_righthand": {
+      "parent": "solarapocalypseplus:item/cloth_umbrella_in_hand"
+    },
+    "firstperson_lefthand": {
+      "parent": "solarapocalypseplus:item/cloth_umbrella_in_hand"
+    }
+  }
 }

@@ -1,0 +1,6 @@
+{
+  "parent": "solarapocalypseplus:item/umbrella_in_hand",
+  "textures": {
+    "0": "solarapocalypseplus:item/cloth_umbrella_3d"
+  }
+}
