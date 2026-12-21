@@ -7,6 +7,7 @@ import com.neighborsbear.solarapocalypseplus.world.item.SolarCellItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.DeferredRegister;
@@ -30,8 +31,12 @@ public final class ModTabs {
                     if (item instanceof CanteenItem && ModItems.canteenHidden()) {
                         continue;
                     }
-                    if (item instanceof HoodItem hood && hood.isWet()) {
-                        output.accept(hood.filled());
+                    if (item instanceof HoodItem hood) {
+                        // 두건은 양털 16색 모두 (젖은 두건은 가득 젖은 것)
+                        for (DyeColor color : DyeColor.values()) {
+                            ItemStack stack = hood.isWet() ? hood.filled() : new ItemStack(hood);
+                            output.accept(HoodItem.withColor(stack, color));
+                        }
                     } else {
                         output.accept(item);
                         if (item instanceof CanteenItem) {

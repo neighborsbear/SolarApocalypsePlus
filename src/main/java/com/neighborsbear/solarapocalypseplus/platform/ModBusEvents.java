@@ -63,17 +63,25 @@ public final class ModBusEvents {
             event.accept(ModItems.SOLAR_COLLECTOR);
             event.accept(ModItems.STELLAR_STABILIZER);
         } else if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            event.accept(ModItems.METEOR_COMPASS);
             event.accept(ModItems.CLOTH_UMBRELLA);
             event.accept(ModItems.REFLECTIVE_UMBRELLA);
             for (DyeColor color : DyeColor.values()) {
                 event.accept(HoodItem.withColor(new ItemStack(ModItems.HOOD.get()), color));
             }
             event.accept(((HoodItem) ModItems.WET_HOOD.get()).filled());
+        } else if (event.getTabKey() == CreativeModeTabs.COMBAT) {
+            event.accept(ModItems.HEAT_RESISTANT_HELMET);
+            event.accept(ModItems.HEAT_RESISTANT_CHESTPLATE);
+            event.accept(ModItems.HEAT_RESISTANT_LEGGINGS);
+            event.accept(ModItems.HEAT_RESISTANT_BOOTS);
         } else if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS && !ModItems.canteenHidden()) {
             event.accept(ModItems.CANTEEN);
             event.accept(CanteenItem.filled(ModItems.CANTEEN.get()));
         } else if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(ModItems.IRIDIUM);
+            event.accept(ModItems.HEAT_RESISTANT_METAL_PLATE);
+            event.accept(ModItems.HEAT_RESISTANT_UPGRADE_SMITHING_TEMPLATE);
             event.accept(ModItems.CERAMIC_PASTE);
             event.accept(ModItems.HEAT_RESISTANT_CERAMIC);
             event.accept(ModItems.GOLD_REFLECTOR);
