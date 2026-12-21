@@ -5,6 +5,7 @@ import com.neighborsbear.solarapocalypseplus.platform.registry.ModBlockEntities;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModEntities;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModMenus;
+import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
 import com.neighborsbear.solarapocalypseplus.world.item.MeteorCompassItem;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.item.CompassItemPropertyFunction;
@@ -15,6 +16,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
+import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
@@ -52,6 +54,13 @@ public final class ClientEvents {
                     com.neighborsbear.solarapocalypseplus.platform.compat.CuriosClientCompat.init();
                 }
             });
+        }
+
+        /** 두건 색: 첫 겹(회색조 그림, 3D 모델 포함)에 양털 색을 곱한다. 젖은 두건의 물방울 겹은 그대로. */
+        @SubscribeEvent
+        public static void onItemColors(RegisterColorHandlersEvent.Item event) {
+            event.register((stack, tintIndex) -> tintIndex == 0 ? 0xFF000000 | HoodItem.tintOf(stack) : -1,
+                    ModItems.HOOD.get(), ModItems.WET_HOOD.get());
         }
 
         /** 허리띠 수통 마시기 키 (42-1). Curios 가 있을 때만 조작 설정에 나온다. */

@@ -1,4 +1,17 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": { "layer0": "solarapocalypseplus:item/hood" }
+  "loader": "forge:separate_transforms",
+  "textures": {
+    "particle": "solarapocalypseplus:item/hood"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "solarapocalypseplus:item/hood"
+    }
+  },
+  "perspectives": {
+    "head": {
+      "parent": "solarapocalypseplus:item/hood_on_head"
+    }
+  }
 }

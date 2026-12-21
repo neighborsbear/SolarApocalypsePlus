@@ -1,5 +1,6 @@
 package com.neighborsbear.solarapocalypseplus.world.item;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -12,6 +13,7 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -34,11 +36,17 @@ import java.util.function.Supplier;
  * 두건: 머리 칸에 쓴다. 젖은 두건은 열기 쌓이는 속도를 줄이고(HeatSystem·HeatGear), 머리에 쓰고 있을 때만 마른다.
  * 물 원천·물 가마솥에 우클릭하거나, 물에 던지거나, 쓴 채로 물·비에 들어가면 가득 젖는다.
  * 남은 시간(Wet)과 가득 젖었을 때의 시간(Total)을 NBT에 저장한다. 내구도는 없다.
+ * 색(Color, 양털 색 번호)은 만들 때 쓴 양털에서 정해지고(HoodRecipe), 젖고 마를 때도 유지된다. 없으면 흰색.
  */
 public class HoodItem extends Item implements Equipable {
     private static final String WET_KEY = "Wet";
     private static final String TOTAL_KEY = "Total";
     private static final int BAR_COLOR = 0x3F76E4;
+    private static final String COLOR_KEY = "Color";
+    /** 바닐라 양털 그림의 평균색 (DyeColor 번호 순). 회색조 두건 그림에 곱한다. */
+    private static final int[] WOOL_COLORS = {
+            0xEAECED, 0xF17614, 0xBE45B4, 0x3AAFD9, 0xF9C628, 0x70B91A, 0xEE8DAC, 0x3F4448,
+            0x8E8E87, 0x158A91, 0x7A2AAD, 0x35399D, 0x724829, 0x556E1C, 0xA12723, 0x15151A};
 
     private static volatile int wetSeconds = 300;
 
@@ -116,6 +124,33 @@ public class HoodItem extends Item implements Equipable {
             result.setTag(stack.getTag().copy());
         }
         return result;
+    }
+
+    /** 두건 색. 저장된 색이 없으면 흰색. */
+    public static DyeColor colorOf(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        if (tag == null || !tag.contains(COLOR_KEY)) {
+            return DyeColor.WHITE;
+        }
+        return DyeColor.byId(tag.getInt(COLOR_KEY));
+    }
+
+    /** 같은 두건에 색을 정해 돌려준다. */
+    public static ItemStack withColor(ItemStack stack, DyeColor color) {
+        stack.getOrCreateTag().putInt(COLOR_KEY, color.getId());
+        return stack;
+    }
+
+    /** 그림에 곱할 색 (RGB). 젖은 두건은 어둡고 조금 푸르게. */
+    public static int tintOf(ItemStack stack) {
+        int rgb = WOOL_COLORS[colorOf(stack).getId()];
+        if (!(stack.getItem() instanceof HoodItem hood) || !hood.wet) {
+            return rgb;
+        }
+        int r = Math.min(255, Math.round(((rgb >> 16) & 0xFF) * 0.68f) + 10);
+        int g = Math.min(255, Math.round(((rgb >> 8) & 0xFF) * 0.68f) + 18);
+        int b = Math.min(255, Math.round((rgb & 0xFF) * 0.68f) + 34);
+        return (r << 16) | (g << 8) | b;
     }
 
     /** 가득 젖은 두건 (창작 탭용). */
@@ -208,5 +243,6 @@ public class HoodItem extends Item implements Equipable {
         } else {
             tooltip.add(Component.translatable("item.solarapocalypseplus.hood.dry"));
         }
+        tooltip.add(Component.translatable("color.minecraft." + colorOf(stack).getName()).withStyle(ChatFormatting.GRAY));
     }
 }

@@ -5,6 +5,8 @@ import com.neighborsbear.solarapocalypseplus.platform.registry.ModEntities;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
 import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
 import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
 import com.neighborsbear.solarapocalypseplus.world.item.SolarCellItem;
@@ -63,7 +65,9 @@ public final class ModBusEvents {
         } else if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(ModItems.CLOTH_UMBRELLA);
             event.accept(ModItems.REFLECTIVE_UMBRELLA);
-            event.accept(ModItems.HOOD);
+            for (DyeColor color : DyeColor.values()) {
+                event.accept(HoodItem.withColor(new ItemStack(ModItems.HOOD.get()), color));
+            }
             event.accept(((HoodItem) ModItems.WET_HOOD.get()).filled());
         } else if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS && !ModItems.canteenHidden()) {
             event.accept(ModItems.CANTEEN);

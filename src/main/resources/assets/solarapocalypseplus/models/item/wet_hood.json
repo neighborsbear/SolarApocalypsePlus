@@ -1,4 +1,18 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": { "layer0": "solarapocalypseplus:item/wet_hood" }
+  "loader": "forge:separate_transforms",
+  "textures": {
+    "particle": "solarapocalypseplus:item/wet_hood"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "solarapocalypseplus:item/wet_hood",
+      "layer1": "solarapocalypseplus:item/wet_hood_drops"
+    }
+  },
+  "perspectives": {
+    "head": {
+      "parent": "solarapocalypseplus:item/wet_hood_on_head"
+    }
+  }
 }

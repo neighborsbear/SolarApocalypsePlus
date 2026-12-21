@@ -1,0 +1,7 @@
+{
+  "parent": "solarapocalypseplus:item/hood_on_head",
+  "textures": {
+    "0": "solarapocalypseplus:item/wet_hood_3d",
+    "particle": "#0"
+  }
+}

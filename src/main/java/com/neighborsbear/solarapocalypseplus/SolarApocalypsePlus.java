@@ -11,6 +11,7 @@ import com.neighborsbear.solarapocalypseplus.platform.registry.ModEffects;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModEntities;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModFeatures;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
+import com.neighborsbear.solarapocalypseplus.platform.registry.ModRecipes;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModStructures;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModTabs;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
@@ -38,6 +39,7 @@ public class SolarApocalypsePlus {
 
         ModBlocks.BLOCKS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
+        ModRecipes.SERIALIZERS.register(modEventBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         ModMenus.MENUS.register(modEventBus);
         ModTabs.TABS.register(modEventBus);
