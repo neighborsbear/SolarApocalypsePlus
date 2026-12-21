@@ -273,6 +273,8 @@
   "solarapocalypseplus.config.key.heatVignettePulse.tooltip": "Slowly pulse like a heartbeat during heat stroke (heat IV). Photosensitivity: turn off to keep it steady.",
   "solarapocalypseplus.config.key.heatHazeMotion": "Heat Haze Motion",
   "solarapocalypseplus.config.key.heatHazeMotion.tooltip": "The screen wobbles while you are hot. Photosensitivity / motion sickness: turn off to disable the haze completely.",
+  "solarapocalypseplus.config.key.stabilizerStarAnimation": "Stabilizer Star Animation",
+  "solarapocalypseplus.config.key.stabilizerStarAnimation.tooltip": "Stellar stabilizer screen: the stars in the background drift slowly and twinkle. Off = still stars.",
   "solarapocalypseplus.config.key.haze": "Heat Haze",
   "solarapocalypseplus.config.key.haze.tooltip": "The world on screen wobbles sideways, more toward the bottom, while you are hot. No flashing. Overworld and planets (Effects per Planet), hidden in creative and spectator mode and after restoration. Shader packs may ignore it.",
   "solarapocalypseplus.config.key.heatHaze": "Show Heat Haze",

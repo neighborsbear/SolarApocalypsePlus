@@ -202,6 +202,7 @@ public final class SapConfig {
 
     public static final class Client {
         public final ForgeConfigSpec.BooleanValue flashEnabled;
+        public final ForgeConfigSpec.BooleanValue stabilizerStarAnimation;
         public final ForgeConfigSpec.DoubleValue flashMaxOpacity;
         public final ForgeConfigSpec.BooleanValue endEffectEnabled;
         public final ForgeConfigSpec.DoubleValue endWhiteOpacity;
@@ -321,6 +322,10 @@ public final class SapConfig {
                     .comment("Heat haze: the screen wobbles while you are hot. PHOTOSENSITIVITY / motion sickness:",
                             "set to false to turn it off completely.")
                     .define("heatHazeMotion", true);
+            stabilizerStarAnimation = builder
+                    .comment("Stellar stabilizer screen: the stars in the background drift slowly and twinkle.",
+                            "Set to false for still stars.")
+                    .define("stabilizerStarAnimation", true);
             builder.pop();
 
             builder.comment("Sky effects in the Overworld. Shader packs may ignore them.");

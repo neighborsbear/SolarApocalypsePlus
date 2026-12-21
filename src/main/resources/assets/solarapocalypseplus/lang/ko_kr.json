@@ -273,6 +273,8 @@
   "solarapocalypseplus.config.key.heatVignettePulse.tooltip": "열사병(더위 Ⅳ)일 때 심장 박동처럼 천천히 짙어졌다 옅어진다. 광과민성: 끄면 고정된다.",
   "solarapocalypseplus.config.key.heatHazeMotion": "아지랑이 일렁임",
   "solarapocalypseplus.config.key.heatHazeMotion.tooltip": "더울 때 화면이 일렁이는 아지랑이. 광과민성·멀미: 끄면 아지랑이가 완전히 꺼진다.",
+  "solarapocalypseplus.config.key.stabilizerStarAnimation": "안정화 장치 별 움직임",
+  "solarapocalypseplus.config.key.stabilizerStarAnimation.tooltip": "항성 안정화 장치 화면 바탕의 별이 천천히 흐르고 반짝인다. 끄면 별이 멈춘 그림.",
   "solarapocalypseplus.config.key.haze": "아지랑이",
   "solarapocalypseplus.config.key.haze.tooltip": "더울 때 화면 속 월드가 아래쪽일수록 세게 가로로 일렁인다. 깜빡임은 없다. 오버월드와 행성(행성별 화면 효과)에서 나오고, 크리에이티브·관전 모드와 복원 뒤에는 숨긴다. 셰이더 모드를 쓰면 무시될 수 있다.",
   "solarapocalypseplus.config.key.heatHaze": "아지랑이 표시",
