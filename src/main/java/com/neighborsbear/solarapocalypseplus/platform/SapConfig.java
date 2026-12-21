@@ -233,6 +233,7 @@ public final class SapConfig {
         public final ForgeConfigSpec.DoubleValue nebulaOpacity;
         public final ForgeConfigSpec.DoubleValue nebulaSize;
         public final ForgeConfigSpec.DoubleValue nebulaMaxSize;
+        public final ForgeConfigSpec.ConfigValue<List<? extends Integer>> nebulaVariants;
         public final ForgeConfigSpec.BooleanValue shootingStars;
         public final ForgeConfigSpec.DoubleValue shootingStarBrightness;
         public final ForgeConfigSpec.BooleanValue restoreSounds;
@@ -447,6 +448,12 @@ public final class SapConfig {
                     .comment("Largest radius of one gas layer, in sky units (the gas sits 100 units away; 250 is about 68 degrees),",
                             "so the round edge of the gas stays inside the sky even around a huge sun instead of a wall over the horizon.")
                     .defineInRange("nebulaMaxSize", 250.0, 10.0, 2000.0);
+            nebulaVariants = builder
+                    .comment("Nebula gas pictures to use. Each of the 3 gas layers picks one at random when the animation starts.",
+                            "0 = first picture (dusty pink), 1 = red dust, 2 = blue gas, 3 = violet to blue. Empty = 0 only.",
+                            "Pictures: textures/environment/restore_nebula.png, restore_nebula_1.png … _3.png (resource packs can replace them).")
+                    .defineListAllowEmpty(List.of("nebulaVariants"), () -> List.of(0, 1, 2, 3),
+                            o -> o instanceof Integer n && n >= 0 && n <= 3);
             restoreSounds = builder
                     .comment("Play sounds with the restoration animation (vanilla Ambient/Environment volume).")
                     .define("restoreSounds", true);

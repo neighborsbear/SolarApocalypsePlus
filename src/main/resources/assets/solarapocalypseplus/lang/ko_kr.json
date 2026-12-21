@@ -198,6 +198,8 @@
   "solarapocalypseplus.config.key.nebulaSize.tooltip": "태양 대비 성운 가스의 크기.",
   "solarapocalypseplus.config.key.nebulaMaxSize": "성운 최대 크기",
   "solarapocalypseplus.config.key.nebulaMaxSize.tooltip": "가스 한 겹의 최대 반지름 (하늘 단위, 가스는 100 떨어져 있고 250이면 약 68도). 태양이 아주 커도 가스의 둥근 테두리가 지평선 너머로 가지 않고 하늘 안에 보이게 한다.",
+  "solarapocalypseplus.config.key.nebulaVariants": "성운 그림",
+  "solarapocalypseplus.config.key.nebulaVariants.tooltip": "쓸 성운 가스 그림 번호 (쉼표로 구분). 연출이 시작될 때 가스 세 겹이 각자 이 중에서 무작위로 고른다. 0 = 처음 그림(분홍 먼지), 1 = 붉은 먼지, 2 = 파란 가스, 3 = 보라에서 파랑. 비우면 0만.",
   "solarapocalypseplus.config.key.engulfedDimensions": "삼켜진 행성",
   "solarapocalypseplus.config.key.engulfedDimensions.tooltip": "적색거성에 삼켜지는 차원을 \"차원=단계\"로 (grace, stage_1 … stage_4, last, doom). 그 단계부터 복원 전까지 들어갈 수 없고, 안에 있으면 무엇을 해도 불타며 초당 피해를 받는다.\n기본: Ad Astra 수성 1단계, 금성 2단계부터.",
   "solarapocalypseplus.config.key.engulfedDamage": "삼켜진 행성 피해",

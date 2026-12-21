@@ -19,7 +19,12 @@ public final class SkyEffects {
     private static final ResourceLocation[] SUN_TEXTURES = new ResourceLocation[Stage.values().length];
     private static final ResourceLocation SUN_RESTORED = sun("restored");
     /** 복원 연출의 성운 가스 */
-    public static final ResourceLocation NEBULA = SolarApocalypsePlus.id("textures/environment/restore_nebula.png");
+    /** 복원 성운 그림: 0 = 처음 그림, 1 = 붉은 먼지, 2 = 파란 가스, 3 = 보라에서 파랑. 겹마다 무작위 (RestoreNebula). */
+    public static final ResourceLocation[] NEBULAS = {
+            SolarApocalypsePlus.id("textures/environment/restore_nebula.png"),
+            SolarApocalypsePlus.id("textures/environment/restore_nebula_1.png"),
+            SolarApocalypsePlus.id("textures/environment/restore_nebula_2.png"),
+            SolarApocalypsePlus.id("textures/environment/restore_nebula_3.png")};
 
     static {
         for (Stage stage : Stage.values()) {

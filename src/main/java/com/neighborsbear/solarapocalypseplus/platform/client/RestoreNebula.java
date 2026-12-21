@@ -15,6 +15,10 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import org.joml.Matrix4f;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+
 /**
  * 복원 연출의 태양 그리기 공용 부분: 성운 가스와 태양 자리 사각형. 오버월드 하늘(LevelRendererMixin)과
  * Ad Astra 하늘(AdAstraSkyMixin)이 같은 값으로 그린다. PoseStack 은 태양을 그릴 때와 같은 회전이어야 하고,
@@ -28,6 +32,8 @@ public final class RestoreNebula {
             {0.05F, 1.0F, 0.0F},
             {-0.08F, 0.8F, 2.1F},
             {0.12F, 1.2F, 4.3F}};
+    /** 겹마다 고른 성운 그림 번호 (SkyEffects.NEBULAS). 연출이 끝나면 null 로 비워 다음 연출 때 다시 고른다. */
+    private static int[] picked;
 
     private RestoreNebula() {
     }
@@ -41,14 +47,19 @@ public final class RestoreNebula {
      */
     public static void draw(PoseStack poseStack, float base, float alpha, float sunAlpha, float partialTick) {
         if (alpha <= 0.0f) {
+            picked = null;
             return;
+        }
+        if (picked == null) {
+            picked = pick();
         }
         ClientLevel level = Minecraft.getInstance().level;
         float time = level != null ? (level.getGameTime() % 72000L) + partialTick : 0.0F;
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderTexture(0, SkyEffects.NEBULA);
         RenderSystem.defaultBlendFunc();
-        for (float[] layer : LAYERS) {
+        for (int i = 0; i < LAYERS.length; i++) {
+            float[] layer = LAYERS[i];
+            RenderSystem.setShaderTexture(0, SkyEffects.NEBULAS[picked[i]]);
             float phase = layer[2];
             // 서로 맞지 않는 주기의 사인 둘을 더해 불규칙하게
             float wobble = (float) (Math.sin(time * 0.031F + phase) * 0.6F + Math.sin(time * 0.0173F + phase * 1.7F) * 0.4F);
@@ -69,6 +80,24 @@ public final class RestoreNebula {
         // 바닐라 renderSky 가 태양·달·별에 쓰는 혼합으로 되돌린다
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
                 GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+    }
+
+    /** 설정 restore.nebulaVariants 에 있는 그림 중에서 겹마다 하나씩 무작위로 고른다. 목록이 비면 처음 그림(0). */
+    private static int[] pick() {
+        List<Integer> allowed = new ArrayList<>();
+        for (Integer n : SapConfig.CLIENT.nebulaVariants.get()) {
+            if (n != null && n >= 0 && n < SkyEffects.NEBULAS.length && !allowed.contains(n)) {
+                allowed.add(n);
+            }
+        }
+        if (allowed.isEmpty()) {
+            allowed.add(0);
+        }
+        int[] result = new int[LAYERS.length];
+        for (int i = 0; i < result.length; i++) {
+            result[i] = allowed.get(ThreadLocalRandom.current().nextInt(allowed.size()));
+        }
+        return result;
     }
 
     /** 태양 자리(하늘 구 위 HEIGHT)에 반지름 size 사각형 하나. 셰이더·텍스처·색은 미리 정해 둔다. */

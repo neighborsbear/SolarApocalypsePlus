@@ -198,6 +198,8 @@
   "solarapocalypseplus.config.key.nebulaSize.tooltip": "Size of the nebula gas compared to the sun.",
   "solarapocalypseplus.config.key.nebulaMaxSize": "Nebula Max Size",
   "solarapocalypseplus.config.key.nebulaMaxSize.tooltip": "Largest radius of one gas layer in sky units (the gas is 100 away; 250 is about 68 degrees), so the round edge stays inside the sky even around a huge sun instead of a wall over the horizon.",
+  "solarapocalypseplus.config.key.nebulaVariants": "Nebula Pictures",
+  "solarapocalypseplus.config.key.nebulaVariants.tooltip": "Nebula gas pictures to use, comma separated. Each of the 3 gas layers picks one at random when the animation starts. 0 = first picture (dusty pink), 1 = red dust, 2 = blue gas, 3 = violet to blue. Empty = 0 only.",
   "solarapocalypseplus.config.key.engulfedDimensions": "Swallowed Planets",
   "solarapocalypseplus.config.key.engulfedDimensions.tooltip": "Dimensions swallowed by the red giant, as \"dimension=stage\" (grace, stage_1 ... stage_4, last, doom). From that stage until restoration nobody can travel there, and anything inside burns and takes damage every second whatever it does.\nDefault: Ad Astra Mercury from stage 1, Venus from stage 2.",
   "solarapocalypseplus.config.key.engulfedDamage": "Swallowed Planet Damage",
