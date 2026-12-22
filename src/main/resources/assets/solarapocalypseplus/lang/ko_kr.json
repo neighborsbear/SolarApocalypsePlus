@@ -687,8 +687,6 @@
   "solarapocalypseplus.config.key.curiosEnabled.tooltip": "젖은 두건·내열 장비·수통을 Curios 칸에서도 쓴다. 효과는 장비 칸과 같고 플레이어 몸에 그려진다. 끄면 Curios 칸의 장비는 아무 효과가 없고 그려지지 않는다 (칸은 남음).",
   "solarapocalypseplus.config.key.dhPreviews": "Distant Horizons 미리보기 갱신",
   "solarapocalypseplus.config.key.dhPreviews.tooltip": "먼 거리 미리보기를 지금 단계의 모습으로 만든다. 단계가 바뀌면 화면의 미리보기를 가까운 곳부터 새 단계 모습으로 다시 보여 준다 (싱글플레이). 실제로 생성된 청크의 미리보기는 그대로 둔다. 후반 단계에서 CPU를 더 쓴다.",
-  "solarapocalypseplus.config.key.dhChunksPerSecond": "미리보기 갱신 속도",
-  "solarapocalypseplus.config.key.dhChunksPerSecond.tooltip": "청크째로 만들어진 자세한 미리보기(나무 포함)를 1초에 고칠 수의 상한. 높이면 빨리 바뀌지만 CPU를 더 쓴다.",
   "solarapocalypseplus.config.key.dhMaxTickMillis": "미리보기 서버 부하 상한 (ms)",
   "solarapocalypseplus.config.key.dhMaxTickMillis.tooltip": "서버 틱 평균이 이 시간보다 짧으면 먼 곳을 계속 만든다. 낮추면 덜 버벅이지만 먼 곳이 안 나타날 수 있다. 0이면 Distant Horizons의 기준을 그대로 쓴다.",
   "solarapocalypseplus.config.key.beltDrink": "허리띠 수통 마시기",

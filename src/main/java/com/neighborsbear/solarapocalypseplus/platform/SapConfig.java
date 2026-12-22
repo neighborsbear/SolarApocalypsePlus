@@ -117,13 +117,9 @@ public final class SapConfig {
         return !SERVER_SPEC.isLoaded() || SERVER.curiosEnabled.get();
     }
 
-    /** 단계가 오르면 Distant Horizons 미리보기를 고쳐 쓰는가. */
+    /** Distant Horizons 미리보기를 지금 단계의 모습으로 보여 주는가. */
     public static boolean dhPreviews() {
         return SERVER_SPEC.isLoaded() && SERVER.dhPreviews.get();
-    }
-
-    public static int dhChunksPerSecond() {
-        return SERVER.dhChunksPerSecond.get();
     }
 
     public static int dhMaxTickMillis() {
@@ -736,7 +732,6 @@ public final class SapConfig {
         public final ForgeConfigSpec.BooleanValue curiosEnabled;
         public final ForgeConfigSpec.BooleanValue beltDrink;
         public final ForgeConfigSpec.BooleanValue dhPreviews;
-        public final ForgeConfigSpec.IntValue dhChunksPerSecond;
         public final ForgeConfigSpec.IntValue dhMaxTickMillis;
         public final ForgeConfigSpec.DoubleValue sunScaleEarthOrbit;
         public final ForgeConfigSpec.DoubleValue sunScaleMoon;
@@ -1052,10 +1047,6 @@ public final class SapConfig {
                             "Chunks that were really generated keep their preview. Distant Horizons also keeps making distant land",
                             "while many blocks are changing, which uses more CPU in late stages.")
                     .define("dhPreviews", true);
-            dhChunksPerSecond = builder
-                    .comment("Distant Horizons: how many detailed previews (made from whole chunks, with trees) to change per second at most.",
-                            "Higher = sooner, but uses more CPU.")
-                    .defineInRange("dhChunksPerSecond", 50, 1, 400);
             dhMaxTickMillis = builder
                     .comment("Distant Horizons: keep making distant land while the average server tick is shorter than this (ms).",
                             "Distant Horizons itself stops at 25 or at a few long ticks, which the changing blocks of late stages always reach.",

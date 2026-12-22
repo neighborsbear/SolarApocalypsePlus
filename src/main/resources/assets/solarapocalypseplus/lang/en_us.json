@@ -687,8 +687,6 @@
   "solarapocalypseplus.config.key.curiosEnabled.tooltip": "The wet hood, heat resistant armor and canteen also work in Curios slots, with the same effects as in the armor slots, and are drawn on the player. Off = gear in Curios slots does nothing and is not drawn (the slots stay).",
   "solarapocalypseplus.config.key.dhPreviews": "Distant Horizons Previews",
   "solarapocalypseplus.config.key.dhPreviews.tooltip": "Distant previews are made to look like the current stage. When the stage changes, the previews on screen are shown again in the new stage, nearest first (singleplayer). Chunks that were really generated keep their preview. Uses more CPU in late stages.",
-  "solarapocalypseplus.config.key.dhChunksPerSecond": "Preview Update Speed",
-  "solarapocalypseplus.config.key.dhChunksPerSecond.tooltip": "How many detailed previews (made from whole chunks, with trees) to change per second at most. Higher = sooner, but uses more CPU.",
   "solarapocalypseplus.config.key.dhMaxTickMillis": "Preview Server Load Limit (ms)",
   "solarapocalypseplus.config.key.dhMaxTickMillis.tooltip": "Keep making distant land while the average server tick is shorter than this. Lower = less stutter, but distant land may stop appearing. 0 = leave it to Distant Horizons.",
   "solarapocalypseplus.config.key.beltDrink": "Belt Canteen",

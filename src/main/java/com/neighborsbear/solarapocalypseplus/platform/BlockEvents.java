@@ -57,7 +57,7 @@ public final class BlockEvents {
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getChunk() instanceof LevelChunk chunk)) {
             return;
         }
-        // 실제로 생성된 청크의 먼 거리 미리보기는 고쳐 쓰지 않는다 (44-3)
+        // 실제로 생성된 청크의 먼 거리 미리보기에는 단계를 입히지 않는다 (44-3)
         if (PreviewStages.isActive() && level.dimension() == Level.OVERWORLD) {
             PreviewStages.forget(chunk.getPos());
         }

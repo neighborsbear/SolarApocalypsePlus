@@ -74,6 +74,10 @@ public final class ServerEvents {
     public static void onLevelLoad(LevelEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
             Apocalypse.updateGenerationStage(level.getServer());
+            // 먼 거리 미리보기가 첫 틱 전에 화면에 올라가도 기록을 볼 수 있게 한다
+            if (PreviewStages.isActive()) {
+                PreviewStages.get(level.getServer());
+            }
         }
     }
 

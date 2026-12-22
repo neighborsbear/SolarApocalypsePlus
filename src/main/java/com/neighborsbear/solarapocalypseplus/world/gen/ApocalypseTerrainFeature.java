@@ -46,15 +46,21 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         Stage stage = Apocalypse.generationStage();
+        // Distant Horizons 가 미리보기만 만드는 중이면 어느 단계까지 입혔는지 적어 둔다 (44-3)
+        boolean preview = PreviewStages.isActive()
+                && context.level().getClass().getName().startsWith("com.seibel.distanthorizons.");
+        if (preview && (stage == null || PreviewStages.isStagedOnScreen())) {
+            // 바닐라 모습으로 저장하고 단계는 화면에 올릴 때 입힌다 (44-4)
+            PreviewStages.record(new ChunkPos(context.origin()), Stage.GRACE.ordinal());
+            return false;
+        }
         if (stage == null) {
             return false;
         }
         ChunkAccess chunk = context.level().getChunk(context.origin());
         boolean changed = advance(context.level(), chunk, stage, true);
         ChunkStages.set(chunk, stage.ordinal());
-        // Distant Horizons 가 미리보기만 만드는 중이면 어느 단계의 모습인지 적어 둔다 (44-3)
-        if (PreviewStages.isActive()
-                && context.level().getClass().getName().startsWith("com.seibel.distanthorizons.")) {
+        if (preview) {
             PreviewStages.record(chunk.getPos(), stage.ordinal());
         }
         return changed;
