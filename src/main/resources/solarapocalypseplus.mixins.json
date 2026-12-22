@@ -4,7 +4,10 @@
   "package": "com.neighborsbear.solarapocalypseplus.platform.mixin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "solarapocalypseplus.refmap.json",
-  "mixins": [],
+  "mixins": [
+    "ChunkAccessMixin",
+    "LevelChunkMixin"
+  ],
   "client": [
     "ClientLevelMixin",
     "DimensionSpecialEffectsMixin",

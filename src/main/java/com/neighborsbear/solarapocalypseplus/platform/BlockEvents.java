@@ -11,9 +11,12 @@ import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.PlanetClimate;
 import com.neighborsbear.solarapocalypseplus.world.gen.ApocalypseTerrainFeature;
+import com.neighborsbear.solarapocalypseplus.world.gen.ChunkStages;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.level.ChunkDataEvent;
 import net.minecraftforge.event.level.ChunkEvent;
 import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.event.TickEvent;
@@ -35,6 +38,7 @@ public final class BlockEvents {
         if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level) {
             RecipeScan.applyIfDirty(level.getServer());
             FlammableBlocks.applyIfDirty();
+            ChunkStages.startTick();
             BlockSampler.tick(level);
             SapNetwork.sendSteam(level);
         }
@@ -45,24 +49,48 @@ public final class BlockEvents {
      * 오버월드는 최소 위치를 한 번 더 적용한다 (생성 단계 뒤에 옆 청크의 나무가 이 청크로 뻗어 놓은 잎 같은 것을 잡기 위함).
      * 행성 기후 목록의 곳(39-4)은 생성 단계 처리가 없으므로, 여기서 오버월드 생성 처리와 같은 것(앞당김 포함)을
      * 그곳의 단계(최대 단계까지)로 한 번 적용한다. 발화 배율이 0 이면 불탄 채 생성은 하지 않는다.
+     * 덜 만들어진 채 저장됐다가 단계가 오른 뒤 완성된 청크와, 이미 완성된 청크 중 뒤처진 것은 따라잡힌다 (44-2).
      */
     @SubscribeEvent
     public static void onChunkLoad(ChunkEvent.Load event) {
-        if (!event.isNewChunk() || !(event.getLevel() instanceof ServerLevel level)) {
+        if (!(event.getLevel() instanceof ServerLevel level) || !(event.getChunk() instanceof LevelChunk chunk)) {
+            return;
+        }
+        if (!event.isNewChunk()) {
+            Stage blockStage = PlanetClimate.blockStage(level, Apocalypse.generationStage());
+            if (blockStage != null) {
+                ChunkStages.onLoad(level, chunk, blockStage);
+            }
             return;
         }
         if (level.dimension() == Level.OVERWORLD) {
             Stage stage = Apocalypse.generationStage();
             if (stage != null) {
-                ApocalypseTerrainFeature.advance(level, event.getChunk(), stage, false);
+                int done = ChunkStages.get(chunk);
+                // 기록이 없으면 방금 생성된 것으로 보고 최소 위치만
+                boolean behind = done != ChunkStages.UNKNOWN && done < stage.ordinal();
+                ApocalypseTerrainFeature.advance(level, chunk, stage, behind, true, done);
+                ChunkStages.set(chunk, stage.ordinal());
             }
             return;
         }
         PlanetClimate.Planet planet = PlanetClimate.planet(level);
         Stage stage = PlanetClimate.blockStage(level, Apocalypse.generationStage());
         if (planet != null && stage != null) {
-            ApocalypseTerrainFeature.advance(level, event.getChunk(), stage, true, planet.burning() > 0);
+            ApocalypseTerrainFeature.advance(level, chunk, stage, true, planet.burning() > 0);
+            ChunkStages.set(chunk, stage.ordinal());
         }
+    }
+
+    /** 청크가 저장·로드될 때 새 청크 처리를 받은 단계를 같이 저장·로드한다 (44-2). */
+    @SubscribeEvent
+    public static void onChunkDataSave(ChunkDataEvent.Save event) {
+        ChunkStages.save(event.getChunk(), event.getData());
+    }
+
+    @SubscribeEvent
+    public static void onChunkDataLoad(ChunkDataEvent.Load event) {
+        ChunkStages.load(event.getChunk(), event.getData());
     }
 
     /** 물이 증발하는 곳에서는 무한 물 수원이 생기지 않게 한다 (증발한 자리가 다시 채워지는 것과 렉 방지). */

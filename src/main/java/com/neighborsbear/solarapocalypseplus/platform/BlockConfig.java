@@ -6,6 +6,7 @@ import com.neighborsbear.solarapocalypseplus.core.ChainMode;
 import com.neighborsbear.solarapocalypseplus.core.DefaultChains;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModBlocks;
+import com.neighborsbear.solarapocalypseplus.world.gen.ChunkStages;
 import com.neighborsbear.solarapocalypseplus.world.block.WitheredLeavesBlock;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChain;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChains;
@@ -64,6 +65,8 @@ public final class BlockConfig {
     public final ForgeConfigSpec.IntValue transitionSeconds;
     public final ForgeConfigSpec.DoubleValue chunkAdvanceThreshold;
     public final ForgeConfigSpec.EnumValue<Stage> chunkBurnStage;
+    public final ForgeConfigSpec.BooleanValue chunkCatchUp;
+    public final ForgeConfigSpec.IntValue chunkCatchUpMaxStay;
     public final ForgeConfigSpec.EnumValue<Stage> burnAwayStage;
     public final ForgeConfigSpec.IntValue burnAwayMaxBlocks;
     public final ForgeConfigSpec.IntValue maxMillisPerTick;
@@ -86,7 +89,7 @@ public final class BlockConfig {
         builder.comment("Block transformation (overworld only), in loaded chunks around each player.");
         builder.push("blocks");
         enabled = builder.define("enabled", true);
-        radius = builder.comment("Chunks around each player that are processed. 0 = the server view distance.")
+        radius = builder.comment("Chunks around each player that are processed. 0 = every chunk players can see (view distance + 1).")
                 .defineInRange("radius", 0, 0, 64);
         builder.comment("Positions checked per 16x16x16 section per tick to raise blocks to the stage's floor",
                 "(also infested blocks), per stage. Fractions are rounded by chance per chunk (5.2 = 5, sometimes 6).");
@@ -113,6 +116,15 @@ public final class BlockConfig {
                 .comment("From this stage, new chunks are generated with every burnable block above the stage's",
                         "start height already gone (logs, planks, wool and so on, sky or not).")
                 .defineEnum("chunkBurnStage", Stage.LAST);
+        chunkCatchUp = builder
+                .comment("Chunks generated (or last caught up) in an earlier stage get the new chunk treatment of the",
+                        "current stage once, when they load or while no player can see them. Chunks in view still",
+                        "change gradually.")
+                .define("chunkCatchUp", true);
+        chunkCatchUpMaxStay = builder
+                .comment("chunkCatchUp skips chunks players have spent more than this many seconds near (about 8 chunks),",
+                        "so that player builds do not vanish at once. 0 = only chunks nobody has ever been near.")
+                .defineInRange("chunkCatchUpMaxStay", 0, 0, 1_000_000);
         burnAwayStage = builder
                 .comment("From this stage, a burnable block caught by the sky ignition check does not catch fire:",
                         "it and every burnable block touching it (diagonals too) vanish at once, no items.",
@@ -447,6 +459,9 @@ public final class BlockConfig {
         BlockSampler.configureTimeBudget(maxMillisPerTick.get());
         BlockChains.configureChunkAdvanceThreshold(chunkAdvanceThreshold.get());
         BlockSampler.configureChunkBurn(chunkBurnStage.get());
+        // 따라잡기는 블록 작업 시간 예산의 절반까지 (0 = 제한 없음)
+        ChunkStages.configure(enabled.get() && chunkCatchUp.get(), chunkCatchUpMaxStay.get(),
+                maxMillisPerTick.get() * 500_000L);
         BurnAway.configure(burnAwayStage.get(), burnAwayMaxBlocks.get());
         double[] infested = new double[STAGES];
         for (int i = 0; i < STAGES; i++) {

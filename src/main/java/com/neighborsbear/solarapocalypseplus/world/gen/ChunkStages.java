@@ -1,0 +1,160 @@
+package com.neighborsbear.solarapocalypseplus.world.gen;
+
+import com.neighborsbear.solarapocalypseplus.core.Stage;
+import com.neighborsbear.solarapocalypseplus.world.PlanetClimate;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ImposterProtoChunk;
+import net.minecraft.world.level.chunk.LevelChunk;
+
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * 뒤처진 청크 따라잡기 (44-2).
+ * 바닐라는 렌더 거리보다 조금 바깥까지 청크를 미리 만들어 두는데, 블록 변화는 렌더 거리 안에서만 돈다.
+ * 그래서 그 청크들은 만들어질 때의 단계로 남고, 단계가 오른 뒤 더 바깥에 생긴 청크와 어긋난다.
+ * 청크마다 새 청크 처리를 받은 단계를 저장해 두고, 지금보다 낮으면 로드될 때나 아무에게도 보이지 않을 때 다시 처리한다.
+ * 플레이어가 머문 적 있는 청크(InhabitedTime)와 지금 보이는 청크는 건드리지 않고 틱 검사로 서서히 변하게 둔다.
+ */
+public final class ChunkStages {
+    /** 기록 없음 (이 기능 이전에 만들어진 청크). 뒤처진 것으로 본다. */
+    public static final int UNKNOWN = -1;
+    private static final String KEY = "SolarApocalypsePlusStage";
+
+    private static volatile boolean enabled = true;
+    private static volatile long maxInhabitedTicks = 0;
+    private static volatile long maxNanosPerTick = 0;
+
+    /** 이번 틱에 따라잡기에 쓴 시간. 서버 스레드 전용. */
+    private static long usedNanos;
+    /** 로드될 때 시간이 모자라 미룬 청크, 차원마다. 서버 스레드 전용. */
+    private static final Map<ServerLevel, LongLinkedOpenHashSet> PENDING = new WeakHashMap<>();
+    /** 렌더 거리 바깥으로 이만큼까지 살핀다: 완성된 청크는 두 칸 바깥까지 있고, 나머지는 막 멀어진 청크용 여유. */
+    private static final int LOADED_BEYOND_VIEW = 4;
+
+    private ChunkStages() {
+    }
+
+    /** nanosPerTick = 틱마다 따라잡기에 쓸 시간, 0 = 제한 없음. */
+    public static void configure(boolean isEnabled, int maxStaySeconds, long nanosPerTick) {
+        enabled = isEnabled;
+        maxInhabitedTicks = maxStaySeconds * 20L;
+        maxNanosPerTick = nanosPerTick;
+    }
+
+    public static int get(ChunkAccess chunk) {
+        return ((StagedChunk) unwrap(chunk)).solarapocalypseplus$getStage();
+    }
+
+    public static void set(ChunkAccess chunk, int stage) {
+        ((StagedChunk) unwrap(chunk)).solarapocalypseplus$setStage(stage);
+    }
+
+    private static ChunkAccess unwrap(ChunkAccess chunk) {
+        return chunk instanceof ImposterProtoChunk imposter ? imposter.getWrapped() : chunk;
+    }
+
+    public static void save(ChunkAccess chunk, CompoundTag tag) {
+        int stage = get(chunk);
+        if (stage != UNKNOWN) {
+            tag.putInt(KEY, stage);
+        }
+    }
+
+    public static void load(ChunkAccess chunk, CompoundTag tag) {
+        set(chunk, tag.contains(KEY, Tag.TAG_ANY_NUMERIC) ? tag.getInt(KEY) : UNKNOWN);
+    }
+
+    /** 틱마다 한 번 (서버 스레드). */
+    public static void startTick() {
+        usedNanos = 0;
+    }
+
+    /** 이미 만들어져 있던 청크가 로드될 때 (아직 플레이어에게 보내기 전). 이번 틱 시간을 다 썼으면 다음 틱으로 미룬다. */
+    public static void onLoad(ServerLevel level, LevelChunk chunk, Stage stage) {
+        if (!enabled || !isBehind(chunk, stage.ordinal())) {
+            return;
+        }
+        if (hasTime()) {
+            catchUp(level, chunk, stage);
+        } else {
+            PENDING.computeIfAbsent(level, key -> new LongLinkedOpenHashSet()).add(chunk.getPos().toLong());
+        }
+    }
+
+    /**
+     * 로드될 때 미룬 청크와, 로드돼 있지만 아무에게도 보이지 않는 청크를 따라잡힌다.
+     * 플레이어에게 보이는 청크는 건드리지 않는다 (틱 검사로 서서히 변한다). 틱 검사 전에 부른다.
+     */
+    public static void tick(ServerLevel level, Stage stage) {
+        if (!enabled) {
+            PENDING.remove(level);
+            return;
+        }
+        int now = stage.ordinal();
+        LongLinkedOpenHashSet pending = PENDING.get(level);
+        while (pending != null && !pending.isEmpty() && hasTime()) {
+            long key = pending.removeFirstLong();
+            LevelChunk chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key));
+            if (chunk != null && isBehind(chunk, now) && catchUp(level, chunk, stage)) {
+                resend(level, chunk);
+            }
+        }
+        int outer = level.getServer().getPlayerList().getViewDistance() + LOADED_BEYOND_VIEW;
+        for (ServerPlayer player : level.players()) {
+            ChunkPos center = player.chunkPosition();
+            for (int x = center.x - outer; x <= center.x + outer; x++) {
+                for (int z = center.z - outer; z <= center.z + outer; z++) {
+                    LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
+                    if (chunk == null || !isBehind(chunk, now) || isSeen(level, chunk)) {
+                        continue;
+                    }
+                    if (!hasTime()) {
+                        return;
+                    }
+                    catchUp(level, chunk, stage);
+                }
+            }
+        }
+    }
+
+    /** 바닐라가 이 청크를 보내는 플레이어가 있는가 (렌더 거리보다 한 칸 바깥까지 보낸다). */
+    private static boolean isSeen(ServerLevel level, LevelChunk chunk) {
+        return !level.getChunkSource().chunkMap.getPlayers(chunk.getPos(), false).isEmpty();
+    }
+
+    private static boolean isBehind(LevelChunk chunk, int stage) {
+        return get(chunk) < stage && chunk.getInhabitedTime() <= maxInhabitedTicks;
+    }
+
+    private static boolean hasTime() {
+        return maxNanosPerTick <= 0 || usedNanos < maxNanosPerTick;
+    }
+
+    private static boolean catchUp(ServerLevel level, LevelChunk chunk, Stage stage) {
+        PlanetClimate.Planet planet = PlanetClimate.blockPlanet(level);
+        if (planet == null) {
+            return false;
+        }
+        long start = System.nanoTime();
+        boolean changed = ApocalypseTerrainFeature.advance(level, chunk, stage, true, planet.burning() > 0, get(chunk));
+        set(chunk, stage.ordinal());
+        chunk.setUnsaved(true);
+        usedNanos += System.nanoTime() - start;
+        return changed;
+    }
+
+    /** 청크에 직접 써서 클라이언트가 모르므로, 이미 이 청크를 받은 플레이어에게 다시 보낸다. */
+    private static void resend(ServerLevel level, LevelChunk chunk) {
+        for (ServerPlayer player : level.getChunkSource().chunkMap.getPlayers(chunk.getPos(), false)) {
+            player.connection.send(new ClientboundLevelChunkWithLightPacket(chunk, level.getLightEngine(), null, null));
+        }
+    }
+}

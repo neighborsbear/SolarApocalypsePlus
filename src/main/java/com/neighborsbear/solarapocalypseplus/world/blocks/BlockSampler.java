@@ -36,6 +36,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 
 import com.neighborsbear.solarapocalypseplus.world.PlanetClimate;
+import com.neighborsbear.solarapocalypseplus.world.gen.ChunkStages;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -219,7 +220,12 @@ public final class BlockSampler {
         if (chains.isEmpty()) {
             return;
         }
-        int stage = PlanetClimate.blockStage(level, Apocalypse.current(server).stage()).ordinal();
+        Stage blockStage = PlanetClimate.blockStage(level, Apocalypse.current(server).stage());
+        int stage = blockStage.ordinal();
+        // 바닐라는 렌더 거리보다 한 칸 바깥 청크까지 보내므로 (ChunkMap.isChunkInRange), 보이는 곳은 모두 돌도록 1 을 더한다
+        int r = radius > 0 ? radius : server.getPlayerList().getViewDistance() + 1;
+        // 보이지 않는 곳에 옛 단계로 남은 청크를 따라잡힌다
+        ChunkStages.tick(level, blockStage);
         double weathering = planet.weathering();
         double burning = planet.burning();
         double melting = planet.melting();
@@ -290,7 +296,6 @@ public final class BlockSampler {
         SupportCheck.process(level);
         // 이벤트로 모아 둔, 새로 흘러 놓인 물을 먼저 처리한다 (흐르는 물 즉시 증발)
         WaterEvaporation.processPending(level, stage);
-        int r = radius > 0 ? radius : server.getPlayerList().getViewDistance();
         // 햇빛 물 전부 증발: 렌더 거리 안 청크를 플레이어에게 가까운 것부터 훑는다. 다른 블록 작업 몫으로 시간 예산의 절반은 남긴다
         WaterEvaporation.sweep(level, stage, r, maxNanosPerTick / 2);
         double floorSamples = anyFloor || waterFloorY < OFF || (infestedChance[stage] > 0 && stageMinY < OFF)

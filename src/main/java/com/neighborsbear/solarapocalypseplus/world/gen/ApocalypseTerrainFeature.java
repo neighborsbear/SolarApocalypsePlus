@@ -49,7 +49,10 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
         if (stage == null) {
             return false;
         }
-        return advance(context.level(), context.level().getChunk(context.origin()), stage, true);
+        ChunkAccess chunk = context.level().getChunk(context.origin());
+        boolean changed = advance(context.level(), chunk, stage, true);
+        ChunkStages.set(chunk, stage.ordinal());
+        return changed;
     }
 
     /**
@@ -69,6 +72,16 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
      */
     public static boolean advance(LevelAccessor tickLevel, ChunkAccess chunk, Stage stage, boolean withChunkAdvance,
                                   boolean burnAllowed) {
+        return advance(tickLevel, chunk, stage, withChunkAdvance, burnAllowed, ChunkStages.UNKNOWN);
+    }
+
+    /**
+     * advance 와 같고, 이 처리를 doneStage 단계에 이미 받은 청크면 그때 앞당긴 칸 수는 빼고 앞당긴다 (44-2).
+     *
+     * @param doneStage 이미 받은 단계의 ordinal, 처음이거나 모르면 {@link ChunkStages#UNKNOWN}
+     */
+    public static boolean advance(LevelAccessor tickLevel, ChunkAccess chunk, Stage stage, boolean withChunkAdvance,
+                                  boolean burnAllowed, int doneStage) {
         int si = stage.ordinal();
         int minY = BlockSampler.minY(stage);
         int waterMinY = WaterEvaporation.instantMinY(si);
@@ -160,7 +173,7 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                                 }
                             } else if (withChunkAdvance && worldY >= minY
                                     && advanceDerived(chunk, state, si, active, skyOnly, waterMinY, minX, minZ, x,
-                                    worldY, z, pos, near)) {
+                                    worldY, z, pos, near, doneStage)) {
                                 changed = true;
                             }
                             continue;
@@ -173,7 +186,8 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                         int current = code & 0xFF;
                         // 앞당김: 정해진 칸 수와 자동 앞당김(진행 확률이 기준값 이상인 칸까지) 중 큰 쪽
                         int advanced = withChunkAdvance
-                                ? Math.max(current + chain.chunkAdvance()[si], BlockChains.autoAdvance(chain, current, si))
+                                ? Math.max(current + chunkAdvance(chain, si, doneStage),
+                                BlockChains.autoAdvance(chain, current, si))
                                 : current;
                         // EXPOSED 사슬(암석)은 공기·용암에 닿은 블록만 앞당긴다 (최소 위치는 그대로)
                         if (advanced > current && chain.mode() == ChainMode.EXPOSED
@@ -227,7 +241,7 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                                 }
                                 int nextPos = nextCode & 0xFF;
                                 int nextAdvanced = withChunkAdvance
-                                        ? Math.max(nextPos + nextChain.chunkAdvance()[si],
+                                        ? Math.max(nextPos + chunkAdvance(nextChain, si, doneStage),
                                         BlockChains.autoAdvance(nextChain, nextPos, si))
                                         : nextPos;
                                 int nextTarget = Math.min(BlockChains.limit(nextChain),
@@ -346,7 +360,8 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
      */
     private static boolean advanceDerived(ChunkAccess chunk, BlockState state, int si, boolean[] active,
                                           boolean skyOnly, int waterMinY, int minX, int minZ, int x, int worldY,
-                                          int z, BlockPos.MutableBlockPos pos, BlockPos.MutableBlockPos near) {
+                                          int z, BlockPos.MutableBlockPos pos, BlockPos.MutableBlockPos near,
+                                          int doneStage) {
         DerivedBlock derived = BlockChains.derived(state);
         if (derived == null || state.hasBlockEntity()) {
             return false;
@@ -358,7 +373,8 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
         BlockChain chain = BlockChains.chains().get(code >> 8);
         int current = code & 0xFF;
         int target = Math.min(BlockChains.limit(chain),
-                Math.max(current + chain.chunkAdvance()[si], BlockChains.autoAdvance(chain, current, si)));
+                Math.max(current + chunkAdvance(chain, si, doneStage),
+                        BlockChains.autoAdvance(chain, current, si)));
         if (target <= current) {
             return false;
         }
@@ -390,6 +406,12 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
         write(chunk, pos, result);
         SupportCheck.changed(chunk, pos, false);
         return true;
+    }
+
+    /** 이번에 앞당길 칸 수: 이미 받은 단계가 있으면 그 단계의 칸 수를 뺀다. */
+    private static int chunkAdvance(BlockChain chain, int si, int doneStage) {
+        int advance = chain.chunkAdvance()[si];
+        return doneStage < 0 ? advance : Math.max(0, advance - chain.chunkAdvance()[doneStage]);
     }
 
     /** 사슬 코드가 이번 호출에서 바뀔 수 있는 사슬인가. */
