@@ -141,15 +141,15 @@ public class HoodItem extends Item implements Equipable {
         return stack;
     }
 
-    /** 그림에 곱할 색 (RGB). 젖은 두건은 어둡고 조금 푸르게. */
+    /** 그림에 곱할 색 (RGB). 젖은 두건은 조금 어둡고 푸르게. */
     public static int tintOf(ItemStack stack) {
         int rgb = WOOL_COLORS[colorOf(stack).getId()];
         if (!(stack.getItem() instanceof HoodItem hood) || !hood.wet) {
             return rgb;
         }
-        int r = Math.min(255, Math.round(((rgb >> 16) & 0xFF) * 0.68f) + 10);
-        int g = Math.min(255, Math.round(((rgb >> 8) & 0xFF) * 0.68f) + 18);
-        int b = Math.min(255, Math.round((rgb & 0xFF) * 0.68f) + 34);
+        int r = Math.min(255, Math.round(((rgb >> 16) & 0xFF) * 0.86f) + 4);
+        int g = Math.min(255, Math.round(((rgb >> 8) & 0xFF) * 0.86f) + 9);
+        int b = Math.min(255, Math.round((rgb & 0xFF) * 0.86f) + 18);
         return (r << 16) | (g << 8) | b;
     }
 
