@@ -9,7 +9,19 @@ version="${mod_version}"
 displayName="${mod_name}"
 displayURL="https://github.com/neighborsbear/SolarApocalypsePlus"
 authors="${mod_authors}"
-description='''${mod_description}'''
+logoFile="logo.png"
+logoBlur=false
+description='''
+${mod_description}
+
+As the days pass, the sun swells and reddens through seven stages. Plants wither and burn, water evaporates, soil crumbles away and rock melts into lava. Heat builds up in sunlight, meteors fall in the later stages, and fire-resistant Charred roam the surface.
+
+- Survive underground with shade, water, umbrellas, wet hoods and heat-resistant armor.
+- Or gather the coordinates of the Sun and the Earth, leave the Overworld and charge the Stellar Stabilizer to shrink the sun back.
+
+Almost everything can be changed in the config screen (Config button in the mod list) or with tags.
+Optional support for Curios, Tough As Nails, Ad Astra, Distant Horizons, JEI and Jade. None of them is required.
+'''
 
 [[dependencies.${mod_id}]]
 modId="forge"
