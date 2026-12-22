@@ -1,0 +1,331 @@
+package com.neighborsbear.solarapocalypseplus.platform.compat;
+
+import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
+import com.neighborsbear.solarapocalypseplus.core.Stage;
+import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
+import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
+import com.neighborsbear.solarapocalypseplus.world.gen.ChunkStages;
+import com.neighborsbear.solarapocalypseplus.world.gen.PreviewChunk;
+import com.neighborsbear.solarapocalypseplus.world.gen.PreviewStages;
+import com.seibel.distanthorizons.api.DhApi;
+import com.seibel.distanthorizons.api.enums.worldGeneration.EDhApiWorldGenerationStep;
+import com.seibel.distanthorizons.api.interfaces.block.IDhApiBiomeWrapper;
+import com.seibel.distanthorizons.api.interfaces.block.IDhApiBlockStateWrapper;
+import com.seibel.distanthorizons.api.interfaces.world.IDhApiLevelWrapper;
+import com.seibel.distanthorizons.api.objects.data.DhApiTerrainDataPoint;
+import com.seibel.distanthorizons.core.dataObjects.fullData.sources.FullDataSourceV2;
+import com.seibel.distanthorizons.core.file.fullDatafile.V2.FullDataSourceProviderV2;
+import com.seibel.distanthorizons.core.level.DhClientServerLevel;
+import com.seibel.distanthorizons.core.level.IDhLevel;
+import com.seibel.distanthorizons.core.pos.DhSectionPos;
+import com.seibel.distanthorizons.core.wrapperInterfaces.world.IClientLevelWrapper;
+import com.seibel.distanthorizons.core.wrapperInterfaces.world.ILevelWrapper;
+import it.unimi.dsi.fastutil.bytes.ByteArrayList;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.server.ServerLifecycleHooks;
+
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BooleanSupplier;
+import java.util.function.LongPredicate;
+
+/**
+ * Distant Horizons 연동 중 공개 API 에 없는 부분 (44-3, DH 3.4.1 기준). DH 버전이 바뀌면 여기만 깨질 수 있고,
+ * 깨지면 한 번 알리고 이 부분만 꺼진다.
+ * DH 는 미리보기를 구역(64x64 열)으로 저장한다. 가장 자세한 구역은 청크 4x4 이고, 거친 구역은 열 하나가 여러 블록이다.
+ */
+public final class DhSections {
+    /** 가장 자세한 구역 한 변의 청크 수. */
+    private static final int CHUNKS = 4;
+
+    private static volatile boolean broken;
+    private static final AtomicInteger APPLIED = new AtomicInteger();
+    private static final AtomicLong NANOS = new AtomicLong();
+
+    private DhSections() {
+    }
+
+    public static boolean isBroken() {
+        return broken;
+    }
+
+    static void fail(Throwable error) {
+        if (!broken) {
+            broken = true;
+            SolarApocalypsePlus.LOGGER.error("This Distant Horizons version is not fully supported: "
+                    + "distant previews may show another stage, everything else keeps working", error);
+        }
+    }
+
+    // ---- 화면에 올릴 때 단계 적용 (DH 스레드) ----
+
+    /**
+     * DH 가 저장된 구역을 화면용 자료로 바꾸기 직전. data 는 그때마다 새로 읽은 사본이라 저장된 자료는 바뀌지 않는다.
+     * 대충 그린 열만 바꾼다: 청크로 만든 열은 우리 청크 생성 처리를 이미 받았거나 실제 청크의 모습이다.
+     * 지형과 설정이 서버에 있어 싱글플레이에서만 한다.
+     */
+    public static void beforeRender(FullDataSourceV2 data, IClientLevelWrapper client) {
+        if (broken || data == null || client == null) {
+            return;
+        }
+        try {
+            Stage stage = Apocalypse.generationStage();
+            MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+            if (stage == null || server == null || !SapConfig.dhPreviews() || !PreviewChunk.changes(stage)
+                    || !(client.getWrappedMcObject() instanceof Level level) || level.dimension() != Level.OVERWORLD) {
+                return;
+            }
+            long start = System.nanoTime();
+            applyStage(server.overworld(), client, data, stage);
+            measure(System.nanoTime() - start);
+        } catch (Throwable error) {
+            fail(error);
+        }
+    }
+
+    private static void measure(long nanos) {
+        long total = NANOS.addAndGet(nanos);
+        int count = APPLIED.incrementAndGet();
+        if (count % 1000 == 0) {
+            SolarApocalypsePlus.LOGGER.debug("Distant previews: stage applied {} times, {} ms each on average",
+                    count, total / count / 1000 / 1000.0);
+        }
+    }
+
+    private static FullDataSourceProviderV2 provider(IDhApiLevelWrapper wrapper) {
+        IDhLevel level = wrapper instanceof ILevelWrapper internal ? internal.getDhLevel() : null;
+        return level == null ? null : level.getFullDataProvider();
+    }
+
+    private static void applyStage(ServerLevel level, IDhApiLevelWrapper wrapper, FullDataSourceV2 data, Stage stage) {
+        long section = data.getPos();
+        int detail = DhSectionPos.getDetailLevel(section) - DhSectionPos.SECTION_MINIMUM_DETAIL_LEVEL;
+        int width = data.getWidthInDataColumns() / 16;
+        for (int tileX = 0; tileX < width; tileX++) {
+            for (int tileZ = 0; tileZ < width; tileZ++) {
+                // 거친 구역은 열 하나를 블록 한 줄로 보고 16x16 열씩 청크 하나처럼 다룬다
+                ChunkPos pos = new ChunkPos(DhSectionPos.getMinCornerBlockX(section) + (tileX * 16 << detail) >> 4,
+                        DhSectionPos.getMinCornerBlockZ(section) + (tileZ * 16 << detail) >> 4);
+                applyStage(level, wrapper, data, stage, pos, tileX * 16, tileZ * 16);
+            }
+        }
+    }
+
+    /** 대충 그린 열인가 (장식 단계를 거치지 않은 것). 거친 구역에서 내려받은 것도 대충 그린 것이다. */
+    private static boolean isRough(int step) {
+        return step == EDhApiWorldGenerationStep.DOWN_SAMPLED.value
+                || step > EDhApiWorldGenerationStep.EMPTY.value && step <= EDhApiWorldGenerationStep.SURFACE.value;
+    }
+
+    /** 자료가 있는 열인가. 이웃 구역을 볼 때는 맞닿은 가장자리 열만 있다. */
+    private static boolean hasData(FullDataSourceV2 data, int x, int z) {
+        LongArrayList column = data.getColumnAtRelPos(x, z);
+        return column != null && !column.isEmpty() && column.getLong(0) != 0;
+    }
+
+    private static void applyStage(ServerLevel level, IDhApiLevelWrapper wrapper, FullDataSourceV2 data, Stage stage,
+                                   ChunkPos pos, int baseX, int baseZ) {
+        boolean[] rough = new boolean[256];
+        boolean any = false;
+        for (int i = 0; i < 256; i++) {
+            int x = baseX + (i >> 4);
+            int z = baseZ + (i & 15);
+            rough[i] = isRough(data.columnGenerationSteps.getByte(FullDataSourceV2.relativePosToIndex(x, z)))
+                    && hasData(data, x, z);
+            any |= rough[i];
+        }
+        if (!any) {
+            return;
+        }
+        // 구역 자료의 높이는 월드 바닥이 0
+        int minY = level.getMinBuildHeight();
+        Map<Holder<Biome>, IDhApiBiomeWrapper> biomes = new IdentityHashMap<>();
+        @SuppressWarnings("unchecked")
+        List<PreviewChunk.Run>[] columns = new List[256];
+        for (int i = 0; i < 256; i++) {
+            if (!hasData(data, baseX + (i >> 4), baseZ + (i & 15))) {
+                continue;
+            }
+            List<PreviewChunk.Run> column = new ArrayList<>();
+            for (DhApiTerrainDataPoint point : data.getApiDataPointColumn(baseX + (i >> 4), baseZ + (i & 15))) {
+                PreviewChunk.Run run = run(point, minY);
+                if (run != null) {
+                    column.add(run);
+                    biomes.putIfAbsent(run.biome(), point.biomeWrapper);
+                }
+            }
+            if (!column.isEmpty()) {
+                columns[i] = column;
+            }
+        }
+        if (!fillMissing(columns)) {
+            return;
+        }
+        Registry<Biome> registry = level.registryAccess().registryOrThrow(Registries.BIOME);
+        PreviewChunk chunk = new PreviewChunk(pos, level, registry, columns);
+        if (!chunk.advance(stage, ChunkStages.UNKNOWN)) {
+            return;
+        }
+        Map<BlockState, IDhApiBlockStateWrapper> blocks = new IdentityHashMap<>();
+        for (int i = 0; i < 256; i++) {
+            if (!rough[i]) {
+                continue;
+            }
+            List<DhApiTerrainDataPoint> points = new ArrayList<>();
+            // DH 가 대충 그릴 때와 같은 빛: 물속으로 들어간 만큼 어두워진다
+            int sky = 15;
+            for (PreviewChunk.Run run : chunk.runs(i >> 4, i & 15, columns[i])) {
+                BlockState state = run.state();
+                IDhApiBlockStateWrapper block = blocks.computeIfAbsent(state, key -> key.isAir()
+                        ? DhApi.Delayed.wrapperFactory.getAirBlockStateWrapper()
+                        : DhApi.Delayed.wrapperFactory.getBlockStateWrapper(new Object[]{key}, wrapper));
+                points.add(DhApiTerrainDataPoint.create((byte) 0, state.getLightEmission(), sky,
+                        run.bottom() - minY, run.top() - minY, block, biomes.get(run.biome())));
+                if (!state.getFluidState().isEmpty()) {
+                    sky = Math.max(0, sky - (run.top() - run.bottom()));
+                }
+            }
+            data.setApiDataPointColumn(baseX + (i >> 4), baseZ + (i & 15), EDhApiWorldGenerationStep.SURFACE, points);
+        }
+    }
+
+    /** 자료가 없는 열을 같은 줄의 가장자리 열로 채운다: 비워 두면 옆이 트인 것으로 보고 다르게 변한다. 하나도 없으면 false. */
+    private static boolean fillMissing(List<PreviewChunk.Run>[] columns) {
+        List<PreviewChunk.Run> any = null;
+        for (List<PreviewChunk.Run> column : columns) {
+            any = any == null ? column : any;
+        }
+        if (any == null) {
+            return false;
+        }
+        List<PreviewChunk.Run>[] original = columns.clone();
+        for (int i = 0; i < 256; i++) {
+            for (int edge : new int[]{i & 15, 240 | i & 15, i & 240, i | 15}) {
+                if (columns[i] == null) {
+                    columns[i] = original[edge];
+                }
+            }
+            if (columns[i] == null) {
+                columns[i] = any;
+            }
+        }
+        return true;
+    }
+
+    /** 미리보기 자료 하나를 블록 목록의 한 줄로. 쓸 수 없으면 null. */
+    @SuppressWarnings("unchecked")
+    static PreviewChunk.Run run(DhApiTerrainDataPoint point, int offsetY) {
+        if (point == null || point.biomeWrapper == null
+                || !(point.biomeWrapper.getWrappedMcObject() instanceof Holder<?> biome)) {
+            return null;
+        }
+        // 공기는 래퍼 안이 비어 있다
+        BlockState state = point.blockStateWrapper != null
+                && point.blockStateWrapper.getWrappedMcObject() instanceof BlockState block
+                ? block : Blocks.AIR.defaultBlockState();
+        return new PreviewChunk.Run(point.bottomYBlockPos + offsetY, point.topYBlockPos + offsetY, state,
+                (Holder<Biome>) biome);
+    }
+
+    /**
+     * 화면의 구역을 모두 저장된 자료에서 다시 올리게 한다. DH 는 가까운 구역부터 올리고, 그때까지 옛 모습이 보인다.
+     *
+     * @return DH 가 아직 준비되지 않았으면 false
+     */
+    static boolean reload(IDhApiLevelWrapper wrapper) {
+        IDhLevel level = wrapper instanceof ILevelWrapper internal ? internal.getDhLevel() : null;
+        if (level instanceof DhClientServerLevel both) {
+            both.clearRenderCache(false);
+        }
+        return level != null;
+    }
+
+    // ---- 청크로 만들어진 미리보기 찾기 ----
+
+    /**
+     * 청크로 만들어졌지만 월드에는 없는 미리보기 청크를 모은다 (전용 스레드). 단계가 이미 입혀져 저장돼 있으므로 고쳐 써야 한다.
+     *
+     * @param real      실제로 생성된 청크인가 (확인하지 못해도 true)
+     * @param cancelled 월드가 닫히는 중인가
+     * @return 중간에 멈췄거나 DH 가 준비되지 않았으면 null
+     */
+    static LongArrayList findPreviews(IDhApiLevelWrapper wrapper, LongPredicate real, BooleanSupplier cancelled) {
+        FullDataSourceProviderV2 provider = provider(wrapper);
+        if (provider == null) {
+            return null;
+        }
+        LongArrayList previews = new LongArrayList();
+        ByteArrayList steps = new ByteArrayList();
+        LongArrayList sections = provider.repo.getAllPositions();
+        for (int i = 0; i < sections.size(); i++) {
+            if (cancelled.getAsBoolean()) {
+                return null;
+            }
+            long section = sections.getLong(i);
+            if (DhSectionPos.getDetailLevel(section) != DhSectionPos.SECTION_MINIMUM_DETAIL_LEVEL) {
+                continue;
+            }
+            steps.clear();
+            provider.repo.getColumnGenerationStepForPos(section, steps);
+            if (!steps.isEmpty()) {
+                addPreviews(section, steps, real, previews);
+            }
+        }
+        return previews;
+    }
+
+    private static void addPreviews(long section, ByteArrayList steps, LongPredicate real, LongArrayList previews) {
+        int x = DhSectionPos.getMinCornerBlockX(section) >> 4;
+        int z = DhSectionPos.getMinCornerBlockZ(section) >> 4;
+        for (int i = 0; i < CHUNKS * CHUNKS; i++) {
+            int chunkX = i / CHUNKS;
+            int chunkZ = i % CHUNKS;
+            int step = steps.getByte(FullDataSourceV2.relativePosToIndex(chunkX * 16, chunkZ * 16));
+            long pos = ChunkPos.asLong(x + chunkX, z + chunkZ);
+            if (step > EDhApiWorldGenerationStep.SURFACE.value && !real.test(pos)) {
+                previews.add(pos);
+            }
+        }
+    }
+
+    /**
+     * DH 는 바뀐 청크가 많이 밀려 있으면 먼 곳을 만들지 않는데, 후반 단계에서는 블록이 계속 변해 늘 밀려 있다.
+     * 우리 세계가 변하는 동안은 그것과 상관없이 먼 곳을 만들게 한다.
+     */
+    public static boolean ignoreChunkUpdates() {
+        return !broken && Apocalypse.generationStage() != null && SapConfig.dhPreviews();
+    }
+
+    /**
+     * DH 는 틱 평균이 25ms 를 넘거나 50ms 넘는 틱이 섞이면 먼 곳 만들기를 멈추는데, 블록이 계속 변하면 늘 그렇다.
+     * 우리 세계가 변하는 동안은 최근 100틱의 평균이 설정값보다 짧으면 계속 만들게 한다 (어느 스레드든).
+     */
+    public static boolean serverCanKeepUp() {
+        if (!ignoreChunkUpdates()) {
+            return false;
+        }
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null) {
+            return false;
+        }
+        long total = 0;
+        for (long nanos : server.tickTimes) {
+            total += nanos;
+        }
+        return total / server.tickTimes.length < SapConfig.dhMaxTickMillis() * 1_000_000L;
+    }
+}

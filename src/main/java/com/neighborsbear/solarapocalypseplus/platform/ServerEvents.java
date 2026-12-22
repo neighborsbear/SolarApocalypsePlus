@@ -8,6 +8,7 @@ import com.neighborsbear.solarapocalypseplus.world.ApocalypseData;
 import com.neighborsbear.solarapocalypseplus.world.MeteorFall;
 import com.neighborsbear.solarapocalypseplus.world.SapAdvancements;
 import com.neighborsbear.solarapocalypseplus.world.WeatherControl;
+import com.neighborsbear.solarapocalypseplus.world.gen.PreviewStages;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,6 +18,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerSetSpawnEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.server.ServerLifecycleHooks;
@@ -51,6 +53,10 @@ public final class ServerEvents {
         SapNetwork.syncHeat(server);
         MeteorFall.tick(server);
         SapAdvancements.tick(server);
+        // Distant Horizons 가 있을 때만 연동 클래스를 불러온다
+        if (PreviewStages.isActive()) {
+            com.neighborsbear.solarapocalypseplus.platform.compat.DistantHorizonsCompat.tick(server);
+        }
 
         // 섬광은 오버월드에서만 보인다. 다른 차원에 있던 플레이어는 나중에 오버월드에 들어올 때 한 번 본다.
         if (Apocalypse.shouldFlash(server)) {
@@ -71,8 +77,17 @@ public final class ServerEvents {
         }
     }
 
+    /** 월드가 저장되고 닫히기 전 */
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        if (PreviewStages.isActive()) {
+            com.neighborsbear.solarapocalypseplus.platform.compat.DistantHorizonsCompat.stop(event.getServer());
+        }
+    }
+
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
+        PreviewStages.clearPending();
         Apocalypse.clearGenerationStage();
         BeltDrink.clear();
         SapNetwork.clearSky();

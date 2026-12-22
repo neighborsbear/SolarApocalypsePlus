@@ -12,6 +12,7 @@ import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.PlanetClimate;
 import com.neighborsbear.solarapocalypseplus.world.gen.ApocalypseTerrainFeature;
 import com.neighborsbear.solarapocalypseplus.world.gen.ChunkStages;
+import com.neighborsbear.solarapocalypseplus.world.gen.PreviewStages;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -55,6 +56,10 @@ public final class BlockEvents {
     public static void onChunkLoad(ChunkEvent.Load event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getChunk() instanceof LevelChunk chunk)) {
             return;
+        }
+        // 실제로 생성된 청크의 먼 거리 미리보기는 고쳐 쓰지 않는다 (44-3)
+        if (PreviewStages.isActive() && level.dimension() == Level.OVERWORLD) {
+            PreviewStages.forget(chunk.getPos());
         }
         if (!event.isNewChunk()) {
             Stage blockStage = PlanetClimate.blockStage(level, Apocalypse.generationStage());

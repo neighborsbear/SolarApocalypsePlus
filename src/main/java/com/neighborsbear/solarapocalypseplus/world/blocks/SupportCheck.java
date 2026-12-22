@@ -1,5 +1,6 @@
 package com.neighborsbear.solarapocalypseplus.world.blocks;
 
+import com.neighborsbear.solarapocalypseplus.world.gen.PreviewChunk;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
@@ -58,6 +59,10 @@ public final class SupportCheck {
      * getter 로 pos 와 같은 청크 안의 위치를 미리 보고, 비었거나 유체거나 꽉 찬 블록(돌 등)이면 넣지 않는다.
      */
     public static void changed(BlockGetter getter, BlockPos pos, boolean water) {
+        // 미리보기용 청크: 월드의 같은 위치와 상관없다
+        if (getter instanceof PreviewChunk) {
+            return;
+        }
         offer(getter, pos, pos.above());
         if (water) {
             for (Direction dir : HORIZONTAL) {

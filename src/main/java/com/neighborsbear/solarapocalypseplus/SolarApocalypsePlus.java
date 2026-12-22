@@ -78,6 +78,10 @@ public class SolarApocalypsePlus {
         if (ModList.get().isLoaded("toughasnails")) {
             com.neighborsbear.solarapocalypseplus.platform.compat.TanCompat.init();
         }
+        // Distant Horizons 가 있으면 단계가 오를 때 먼 거리 미리보기를 고쳐 쓴다 (설정 compat.dhPreviews)
+        if (ModList.get().isLoaded("distanthorizons")) {
+            com.neighborsbear.solarapocalypseplus.platform.compat.DistantHorizonsCompat.init();
+        }
         LOGGER.info("Solar Apocalypse Plus loaded");
     }
 }

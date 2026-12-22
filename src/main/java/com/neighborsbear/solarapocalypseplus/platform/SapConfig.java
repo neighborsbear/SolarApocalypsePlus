@@ -117,6 +117,19 @@ public final class SapConfig {
         return !SERVER_SPEC.isLoaded() || SERVER.curiosEnabled.get();
     }
 
+    /** 단계가 오르면 Distant Horizons 미리보기를 고쳐 쓰는가. */
+    public static boolean dhPreviews() {
+        return SERVER_SPEC.isLoaded() && SERVER.dhPreviews.get();
+    }
+
+    public static int dhChunksPerSecond() {
+        return SERVER.dhChunksPerSecond.get();
+    }
+
+    public static int dhMaxTickMillis() {
+        return SERVER.dhMaxTickMillis.get();
+    }
+
     /** 허리띠 칸의 수통을 키로 마실 수 있는가. Curios 연동이 꺼져 있으면 칸을 찾지 못해 함께 꺼진다. */
     public static boolean beltDrink() {
         return !SERVER_SPEC.isLoaded() || SERVER.beltDrink.get();
@@ -722,6 +735,9 @@ public final class SapConfig {
         public final ForgeConfigSpec.DoubleValue shootingStarMaxLength;
         public final ForgeConfigSpec.BooleanValue curiosEnabled;
         public final ForgeConfigSpec.BooleanValue beltDrink;
+        public final ForgeConfigSpec.BooleanValue dhPreviews;
+        public final ForgeConfigSpec.IntValue dhChunksPerSecond;
+        public final ForgeConfigSpec.IntValue dhMaxTickMillis;
         public final ForgeConfigSpec.DoubleValue sunScaleEarthOrbit;
         public final ForgeConfigSpec.DoubleValue sunScaleMoon;
         public final ForgeConfigSpec.DoubleValue sunScaleMars;
@@ -1030,6 +1046,21 @@ public final class SapConfig {
                     .comment("Curios: a canteen in the belt slot (item tag solarapocalypseplus:belt_drinks) can be drunk by holding a key,",
                             "without taking it in hand. It uses up water and works like drinking by hand.")
                     .define("beltDrink", true);
+            dhPreviews = builder
+                    .comment("Distant Horizons: distant previews (LODs) are made to look like the current stage, and when the stage changes,",
+                            "the previews on screen are shown again in the new stage, nearest first (singleplayer).",
+                            "Chunks that were really generated keep their preview. Distant Horizons also keeps making distant land",
+                            "while many blocks are changing, which uses more CPU in late stages.")
+                    .define("dhPreviews", true);
+            dhChunksPerSecond = builder
+                    .comment("Distant Horizons: how many detailed previews (made from whole chunks, with trees) to change per second at most.",
+                            "Higher = sooner, but uses more CPU.")
+                    .defineInRange("dhChunksPerSecond", 50, 1, 400);
+            dhMaxTickMillis = builder
+                    .comment("Distant Horizons: keep making distant land while the average server tick is shorter than this (ms).",
+                            "Distant Horizons itself stops at 25 or at a few long ticks, which the changing blocks of late stages always reach.",
+                            "Lower = less stutter, but distant land may stop appearing. 0 = leave it to Distant Horizons.")
+                    .defineInRange("dhMaxTickMillis", 45, 0, 1000);
             temperatureSystem = builder
                     .comment("Which system handles player body temperature.",
                             "AUTO = Tough As Nails if it is installed with temperature on, otherwise built in.",

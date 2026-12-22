@@ -52,6 +52,11 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
         ChunkAccess chunk = context.level().getChunk(context.origin());
         boolean changed = advance(context.level(), chunk, stage, true);
         ChunkStages.set(chunk, stage.ordinal());
+        // Distant Horizons 가 미리보기만 만드는 중이면 어느 단계의 모습인지 적어 둔다 (44-3)
+        if (PreviewStages.isActive()
+                && context.level().getClass().getName().startsWith("com.seibel.distanthorizons.")) {
+            PreviewStages.record(chunk.getPos(), stage.ordinal());
+        }
         return changed;
     }
 
@@ -78,6 +83,7 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
     /**
      * advance 와 같고, 이 처리를 doneStage 단계에 이미 받은 청크면 그때 앞당긴 칸 수는 빼고 앞당긴다 (44-2).
      *
+     * @param tickLevel 산호 죽음 검사를 예약할 월드, 월드에 없는 청크(PreviewChunk)면 null
      * @param doneStage 이미 받은 단계의 ordinal, 처음이거나 모르면 {@link ChunkStages#UNKNOWN}
      */
     public static boolean advance(LevelAccessor tickLevel, ChunkAccess chunk, Stage stage, boolean withChunkAdvance,
@@ -162,7 +168,9 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                                 if (chunk.getBlockState(above).is(WaterEvaporation.FLOATS)) {
                                     write(chunk, above, Blocks.AIR.defaultBlockState());
                                 }
-                                WaterEvaporation.scheduleDryOut(tickLevel, chunk, pos.immutable());
+                                if (tickLevel != null) {
+                                    WaterEvaporation.scheduleDryOut(tickLevel, chunk, pos.immutable());
+                                }
                                 changed = true;
                             } else if (infested && worldY >= minY && BlockSampler.infestedHost(state) != null) {
                                 // 월드 생성 스레드에서도 안전한 난수

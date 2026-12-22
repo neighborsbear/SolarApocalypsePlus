@@ -1,0 +1,16 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.neighborsbear.solarapocalypseplus.platform.mixin.dh",
+  "plugin": "com.neighborsbear.solarapocalypseplus.platform.compat.DistantHorizonsMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "solarapocalypseplus.refmap.json",
+  "mixins": [
+    "DhGeneratedProviderMixin",
+    "DhRenderTransformMixin",
+    "DhServerHealthMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
