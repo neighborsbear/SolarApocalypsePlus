@@ -74,7 +74,11 @@ public class SolarApocalypsePlus {
         if (ModList.get().isLoaded("curios")) {
             com.neighborsbear.solarapocalypseplus.platform.compat.CuriosCompat.init();
         }
-        // 포팅 중: 나머지 모드 연동은 45-7(Tough As Nails)·45-8(Distant Horizons)에서 main 브랜치의 같은 파일을 보고 되살린다
+        // Tough As Nails 가 있으면 체온 수정 함수를 등록한다 (켜고 끄는 것은 설정 compat.temperatureSystem)
+        if (ModList.get().isLoaded("toughasnails")) {
+            com.neighborsbear.solarapocalypseplus.platform.compat.TanCompat.init();
+        }
+        // 포팅 중: Distant Horizons 연동은 45-8에서 main 브랜치의 같은 파일을 보고 되살린다
         LOGGER.info("Solar Apocalypse Plus loaded");
     }
 }

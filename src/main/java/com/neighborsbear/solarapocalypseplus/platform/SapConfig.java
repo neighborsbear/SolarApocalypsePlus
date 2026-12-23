@@ -1574,13 +1574,17 @@ public final class SapConfig {
     private static void applyTemperatureSystem() {
         TemperatureSystem wanted = SERVER.temperatureSystem.get();
         boolean tanLoaded = ModList.get().isLoaded("toughasnails");
-        // 포팅 중: 45-7에서 되살린다. BUILTIN 이 아니고 tanLoaded 면 useTan = TanCompat.temperatureEnabled()
         boolean useTan = false;
+        if (wanted != TemperatureSystem.BUILTIN && tanLoaded) {
+            useTan = com.neighborsbear.solarapocalypseplus.platform.compat.TanCompat.temperatureEnabled();
+        }
         if (wanted == TemperatureSystem.TOUGH_AS_NAILS && !useTan) {
             SolarApocalypsePlus.LOGGER.warn("temperatureSystem is TOUGH_AS_NAILS, but Tough As Nails {}. Using the built in system.",
                     tanLoaded ? "has temperature turned off" : "is not installed");
         }
-        // 포팅 중: 45-7에서 되살린다. tanLoaded 면 TanCompat.setActive(useTan)
+        if (tanLoaded) {
+            com.neighborsbear.solarapocalypseplus.platform.compat.TanCompat.setActive(useTan);
+        }
         HeatSystem.configureExternalTemperature(useTan, SERVER.tanStrokeDamage.get());
     }
 

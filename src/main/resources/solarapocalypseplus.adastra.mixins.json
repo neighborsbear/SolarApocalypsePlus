@@ -3,8 +3,7 @@
   "minVersion": "0.8",
   "package": "com.neighborsbear.solarapocalypseplus.platform.mixin.compat",
   "plugin": "com.neighborsbear.solarapocalypseplus.platform.compat.AdAstraMixinPlugin",
-  "compatibilityLevel": "JAVA_17",
-  "refmap": "solarapocalypseplus.refmap.json",
+  "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AdAstraModUtilsMixin",
     "AdAstraTemperatureMixin"

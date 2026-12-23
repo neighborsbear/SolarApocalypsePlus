@@ -162,12 +162,12 @@ public final class ClientEvents {
             event.setBlue(tinted[2]);
         }
 
-        /** 종말 END 죽음 연출은 화면(죽음 화면·인벤토리 등)이 열려 있어도 그 앞에 그린다. */
+        /** 종말 END 죽음 연출은 화면(죽음 화면·인벤토리 등)이 열려 있어도 그 앞에 그린다. Ad Astra 행성 선택 화면의 삼켜진 행성 경고. */
         @SubscribeEvent
         public static void onScreenRender(ScreenEvent.Render.Post event) {
             EndOverlay.render(event.getGuiGraphics(), event.getPartialTick(),
                     event.getScreen().width, event.getScreen().height);
-            // 포팅 중: 45-7에서 Ad Astra 행성 선택 화면의 삼켜진 행성 경고(LandingWarning.render)를 되살린다
+            LandingWarning.render(event.getScreen(), event.getGuiGraphics());
         }
 
         /** 서버에서 나가면 하늘을 바닐라로 되돌린다. */

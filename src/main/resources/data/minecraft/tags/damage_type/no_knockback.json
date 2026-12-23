@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "solarapocalypseplus:heat_stroke",
+    "solarapocalypseplus:doom_end",
+    "solarapocalypseplus:meteor",
+    {
+      "id": "toughasnails:thirst",
+      "required": false
+    },
+    {
+      "id": "toughasnails:hyperthermia",
+      "required": false
+    }
+  ]
+}
