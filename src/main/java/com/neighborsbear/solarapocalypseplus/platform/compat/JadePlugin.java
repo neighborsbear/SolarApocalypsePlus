@@ -49,7 +49,7 @@ public class JadePlugin implements IWailaPlugin {
             if (accessor.getBlockEntity() instanceof EndingDevice device) {
                 Component status = device.shortStatus();
                 if (status != null) {
-                    data.putString(STATUS, Component.Serializer.toJson(status));
+                    data.putString(STATUS, Component.Serializer.toJson(status, accessor.getLevel().registryAccess()));
                 }
             }
         }
@@ -58,7 +58,8 @@ public class JadePlugin implements IWailaPlugin {
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             CompoundTag data = accessor.getServerData();
             if (data.contains(STATUS)) {
-                Component status = Component.Serializer.fromJson(data.getString(STATUS));
+                Component status = Component.Serializer.fromJson(data.getString(STATUS),
+                        accessor.getLevel().registryAccess());
                 if (status != null) {
                     tooltip.add(status);
                 }

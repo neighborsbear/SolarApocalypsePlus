@@ -46,7 +46,10 @@ public final class ClientEvents {
             event.enqueueWork(() -> {
                 ItemProperties.register(ModItems.METEOR_COMPASS.get(), ResourceLocation.withDefaultNamespace("angle"),
                         new CompassItemPropertyFunction((level, stack, entity) -> MeteorCompassItem.target(stack)));
-                // 포팅 중: 45-6에서 Curios 칸 장비 그리기(CuriosClientCompat.init)를 되살린다 (Curios 가 있을 때만)
+                // Curios 칸 장비 그리기 (Curios 가 있을 때만 연동 클래스를 불러온다)
+                if (net.neoforged.fml.ModList.get().isLoaded("curios")) {
+                    com.neighborsbear.solarapocalypseplus.platform.compat.CuriosClientCompat.init();
+                }
             });
         }
 

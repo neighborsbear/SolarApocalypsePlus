@@ -20,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -69,7 +70,11 @@ public class SolarApocalypsePlus {
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
-        // 포팅 중: 모드 연동은 45-6(Curios)·45-7(Tough As Nails)·45-8(Distant Horizons)에서 main 브랜치의 같은 파일을 보고 되살린다
+        // Curios 가 있을 때만 연동 클래스를 불러온다 (선택 의존성)
+        if (ModList.get().isLoaded("curios")) {
+            com.neighborsbear.solarapocalypseplus.platform.compat.CuriosCompat.init();
+        }
+        // 포팅 중: 나머지 모드 연동은 45-7(Tough As Nails)·45-8(Distant Horizons)에서 main 브랜치의 같은 파일을 보고 되살린다
         LOGGER.info("Solar Apocalypse Plus loaded");
     }
 }

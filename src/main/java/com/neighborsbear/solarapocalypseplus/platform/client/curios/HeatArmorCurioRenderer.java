@@ -52,8 +52,8 @@ public final class HeatArmorCurioRenderer implements ICurioRenderer {
         parentModel.copyPropertiesTo((HumanoidModel) model);
         setVisible(model, slot);
         VertexConsumer consumer = ItemRenderer.getArmorFoilBuffer(buffers,
-                RenderType.armorCutoutNoCull(texture(armor, legs)), false, stack.hasFoil());
-        model.renderToBuffer(poseStack, consumer, light, OverlayTexture.NO_OVERLAY, 1.0f, 1.0f, 1.0f, 1.0f);
+                RenderType.armorCutoutNoCull(texture(armor, legs)), stack.hasFoil());
+        model.renderToBuffer(poseStack, consumer, light, OverlayTexture.NO_OVERLAY);
     }
 
     /** 바닐라 HumanoidArmorLayer 와 같은 부위만 보이게 한다. */
@@ -83,10 +83,8 @@ public final class HeatArmorCurioRenderer implements ICurioRenderer {
         }
     }
 
-    /** 갑옷 재질 이름 "modid:name" → textures/models/armor/name_layer_1·2.png (바닐라 규칙) */
+    /** 갑옷 재질의 겉모습 그림: textures/models/armor/name_layer_1·2.png (바닐라 규칙) */
     private static ResourceLocation texture(ArmorItem armor, boolean legs) {
-        ResourceLocation name = new ResourceLocation(armor.getMaterial().getName());
-        return new ResourceLocation(name.getNamespace(),
-                "textures/models/armor/" + name.getPath() + "_layer_" + (legs ? 2 : 1) + ".png");
+        return armor.getMaterial().value().layers().get(0).texture(legs);
     }
 }

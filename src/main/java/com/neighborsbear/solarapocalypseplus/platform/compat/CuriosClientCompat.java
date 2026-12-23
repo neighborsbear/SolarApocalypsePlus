@@ -4,11 +4,11 @@ import com.neighborsbear.solarapocalypseplus.platform.client.curios.CanteenCurio
 import com.neighborsbear.solarapocalypseplus.platform.client.curios.HeatArmorCurioRenderer;
 import com.neighborsbear.solarapocalypseplus.platform.client.curios.HoodCurioRenderer;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.fml.ModList;
 import top.theillusivec4.curios.api.client.CuriosRendererRegistry;
 
 /** Curios 칸 장비를 화면에 그리는 렌더러 등록. 클라이언트에서 Curios 가 있을 때만 불러온다. */
@@ -43,8 +43,8 @@ public final class CuriosClientCompat {
     }
 
     private static void registerTan(String name, CanteenCurioRenderer renderer) {
-        Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation("toughasnails", name));
-        if (item != null && item != Items.AIR) {
+        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("toughasnails", name));
+        if (item != Items.AIR) {
             CuriosRendererRegistry.register(item, () -> renderer);
         }
     }

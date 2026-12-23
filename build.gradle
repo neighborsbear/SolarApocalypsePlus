@@ -15,10 +15,14 @@ base {
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 sourceSets.main {
-    // 포팅 중: 다른 모드 연동은 아직 컴파일하지 않는다 (Curios·JEI·Jade 45-6, TaN·Ad Astra 45-7, Distant Horizons 45-8)
+    // 포팅 중: 다른 모드 연동은 아직 컴파일하지 않는다 (TaN·Ad Astra 45-7, Distant Horizons 45-8)
     java {
-        exclude 'com/neighborsbear/solarapocalypseplus/platform/compat/**'
-        exclude 'com/neighborsbear/solarapocalypseplus/platform/client/curios/**'
+        exclude 'com/neighborsbear/solarapocalypseplus/platform/compat/AdAstraMixinPlugin.java'
+        exclude 'com/neighborsbear/solarapocalypseplus/platform/compat/AdAstraPlanets.java'
+        exclude 'com/neighborsbear/solarapocalypseplus/platform/compat/TanCompat.java'
+        exclude 'com/neighborsbear/solarapocalypseplus/platform/compat/DhSections.java'
+        exclude 'com/neighborsbear/solarapocalypseplus/platform/compat/DistantHorizonsCompat.java'
+        exclude 'com/neighborsbear/solarapocalypseplus/platform/compat/DistantHorizonsMixinPlugin.java'
         exclude 'com/neighborsbear/solarapocalypseplus/platform/client/LandingWarning.java'
         exclude 'com/neighborsbear/solarapocalypseplus/platform/mixin/compat/**'
         exclude 'com/neighborsbear/solarapocalypseplus/platform/mixin/dh/**'
@@ -55,11 +59,42 @@ neoForge {
     }
 }
 
+repositories {
+    // 선택 연동 모드의 API (컴파일 전용). 배포 jar에는 들어가지 않는다.
+    maven {
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com'
+        content {
+            includeGroup 'mezz.jei'
+        }
+    }
+    maven {
+        name = 'Curios'
+        url = 'https://maven.theillusivec4.top/'
+        content {
+            includeGroup 'top.theillusivec4.curios'
+        }
+    }
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content {
+            includeGroup 'maven.modrinth'
+        }
+    }
+}
+
 configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
 
 dependencies {
+    // Jade 표시, JEI 모루 수리 표시, Curios 칸 (선택 연동): 컴파일에만 쓴다. 모드가 없으면 연동 클래스는 로드되지 않는다.
+    compileOnly 'maven.modrinth:jade:15.10.6+neoforge'
+    compileOnly 'mezz.jei:jei-1.21.1-common-api:19.76.1.484'
+    compileOnly 'mezz.jei:jei-1.21.1-neoforge-api:19.76.1.484'
+    compileOnly 'top.theillusivec4.curios:curios-neoforge:9.6.1+1.21.1:api'
+
     // devmods 폴더의 1.21.1용 모드 jar를 개발 실행에만 올린다 (git에 넣지 않음)
     localRuntime fileTree(dir: 'devmods', include: '*.jar')
 }

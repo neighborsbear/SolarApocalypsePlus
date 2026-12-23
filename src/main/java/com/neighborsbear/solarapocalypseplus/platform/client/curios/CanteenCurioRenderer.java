@@ -32,7 +32,7 @@ public final class CanteenCurioRenderer implements ICurioRenderer {
         }
         LivingEntity entity = slotContext.entity();
         // 마시는 동안에는 손에 보이므로 허리에서 숨긴다
-        if (ItemStack.isSameItemSameTags(stack, BeltDrinkClient.drinking(entity))) {
+        if (ItemStack.isSameItemSameComponents(stack, BeltDrinkClient.drinking(entity))) {
             return;
         }
         poseStack.pushPose();

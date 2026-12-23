@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,7 +39,7 @@ public class JeiPlugin implements IModPlugin {
     public void registerRecipes(IRecipeRegistration registration) {
         IVanillaRecipeFactory factory = registration.getVanillaRecipeFactory();
         List<IJeiAnvilRecipe> recipes = new ArrayList<>();
-        for (RegistryObject<Item> entry : ModItems.ITEMS.getEntries()) {
+        for (DeferredHolder<Item, ? extends Item> entry : ModItems.ITEMS.getEntries()) {
             Item item = entry.get();
             TagKey<Item> repairTag;
             if (item instanceof UmbrellaItem umbrella) {
@@ -60,7 +60,8 @@ public class JeiPlugin implements IModPlugin {
             damaged.setDamageValue(damaged.getMaxDamage() * 3 / 4);
             ItemStack repaired = new ItemStack(item);
             repaired.setDamageValue(repaired.getMaxDamage() * 2 / 4);
-            recipes.add(factory.createAnvilRecipe(damaged, materials, List.of(repaired)));
+            recipes.add(factory.createAnvilRecipe(damaged, materials, List.of(repaired),
+                    SolarApocalypsePlus.id("anvil_repair/" + entry.getId().getPath())));
         }
         registration.addRecipes(RecipeTypes.ANVIL, recipes);
     }
