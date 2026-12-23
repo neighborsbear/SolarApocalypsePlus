@@ -2,6 +2,7 @@ package com.neighborsbear.solarapocalypseplus.world;
 
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.world.item.HoodItem;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -98,7 +99,7 @@ public final class HeatGear {
         if (slot == null && stack.getItem() instanceof ArmorItem armor) {
             slot = armor.getEquipmentSlot();
         }
-        return slot != null && slot.getType() == EquipmentSlot.Type.ARMOR ? slot : null;
+        return slot != null && slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR ? slot : null;
     }
 
     /** 내열 장비 부위 수에 따른 주변 열기 배율. 4부위 기본 0.2. */
@@ -136,7 +137,7 @@ public final class HeatGear {
         for (EquipmentSlot slot : ARMOR_SLOTS) {
             ItemStack stack = entity.getItemBySlot(slot);
             if (stack.is(ModTags.HEAT_RESISTANT_ARMOR) && stack.isDamageableItem()) {
-                stack.hurtAndBreak(amount, entity, e -> e.broadcastBreakEvent(slot));
+                stack.hurtAndBreak(amount, entity, slot);
             }
         }
         // 착용 칸의 내열 장비도 똑같이 닳는다 (부서지면 칸이 빈다)
@@ -144,11 +145,13 @@ public final class HeatGear {
             ItemStack stack = extra.stack();
             if (stack.isDamageableItem()) {
                 EquipmentSlot slot = armorSlot(stack);
-                stack.hurtAndBreak(amount, entity, e -> {
-                    if (slot != null) {
-                        e.broadcastBreakEvent(slot);
-                    }
-                });
+                if (entity.level() instanceof ServerLevel level) {
+                    stack.hurtAndBreak(amount, level, entity, item -> {
+                        if (slot != null) {
+                            entity.onEquippedItemBroken(item, slot);
+                        }
+                    });
+                }
                 extra.set(stack.isEmpty() ? ItemStack.EMPTY : stack);
             }
         }
@@ -235,7 +238,7 @@ public final class HeatGear {
             amount = exposedToSun && stage.ordinal() >= clothWearStart.ordinal() ? clothWearPerSecond * seconds : 0;
         }
         if (amount > 0 && umbrella.stack().isDamageableItem()) {
-            umbrella.stack().hurtAndBreak(amount, entity, e -> e.broadcastBreakEvent(umbrella.hand()));
+            umbrella.stack().hurtAndBreak(amount, entity, LivingEntity.getSlotForHand(umbrella.hand()));
         }
     }
 

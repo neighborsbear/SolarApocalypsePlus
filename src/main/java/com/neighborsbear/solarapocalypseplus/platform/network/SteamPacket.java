@@ -1,15 +1,19 @@
 package com.neighborsbear.solarapocalypseplus.platform.network;
 
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.platform.client.SteamParticles;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-import java.util.function.Supplier;
 
 /** 서버 → 클라이언트: 한 틱 동안 한 청크에서 물이 증발한 위치들 (표본). 클라이언트가 김 입자를 띄운다 (28). */
-public final class SteamPacket {
+public final class SteamPacket implements CustomPacketPayload {
+    public static final Type<SteamPacket> TYPE = new Type<>(SolarApocalypsePlus.id("steam"));
+    public static final StreamCodec<FriendlyByteBuf, SteamPacket> STREAM_CODEC =
+            StreamCodec.of((buffer, packet) -> encode(packet, buffer), SteamPacket::decode);
+
     private final long[] positions;
 
     public SteamPacket(long[] positions) {
@@ -25,10 +29,13 @@ public final class SteamPacket {
         return new SteamPacket(buffer.readLongArray(null, 1024));
     }
 
-    public static void handle(SteamPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
-        NetworkEvent.Context context = contextSupplier.get();
-        // 클라이언트에서만 SteamParticles 클래스를 불러온다 (전용 서버 크래시 방지)
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> SteamParticles.spawn(packet.positions)));
-        context.setPacketHandled(true);
+    @Override
+    public Type<SteamPacket> type() {
+        return TYPE;
+    }
+
+    /** 클라이언트 메인 스레드에서 불린다. 전용 서버는 실행하지 않아 화면 클래스를 불러오지 않는다. */
+    public static void handle(SteamPacket packet, IPayloadContext context) {
+        SteamParticles.spawn(packet.positions);
     }
 }

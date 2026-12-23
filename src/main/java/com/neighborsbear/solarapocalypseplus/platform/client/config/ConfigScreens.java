@@ -1,5 +1,7 @@
 package com.neighborsbear.solarapocalypseplus.platform.client.config;
 
+import net.neoforged.fml.ModContainer;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.world.gen.MeteorSize;
@@ -9,8 +11,6 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraftforge.client.ConfigScreenHandler;
-import net.minecraftforge.fml.ModLoadingContext;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -21,9 +21,8 @@ public final class ConfigScreens {
     private ConfigScreens() {
     }
 
-    public static void register() {
-        ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
-                () -> new ConfigScreenHandler.ConfigScreenFactory((mc, parent) -> new ConfigMainScreen(parent)));
+    public static void register(ModContainer container) {
+        container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> new ConfigMainScreen(parent));
     }
 
     /** 서버 설정은 이 컴퓨터가 서버를 돌릴 때(싱글플레이, LAN 호스트)만 편집한다. */

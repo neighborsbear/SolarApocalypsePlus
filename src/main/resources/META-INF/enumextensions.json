@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "SOLARAPOCALYPSEPLUS_UMBRELLA",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "com/neighborsbear/solarapocalypseplus/platform/client/UmbrellaArmPose",
+        "field": "POSE"
+      }
+    }
+  ]
+}

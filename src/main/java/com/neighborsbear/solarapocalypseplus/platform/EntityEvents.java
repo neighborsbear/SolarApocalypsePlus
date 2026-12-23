@@ -8,17 +8,19 @@ import net.minecraft.tags.DamageTypeTags;
 import com.neighborsbear.solarapocalypseplus.world.SapAdvancements;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
-import net.minecraftforge.event.entity.ProjectileImpactEvent;
-import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-@Mod.EventBusSubscriber(modid = SolarApocalypsePlus.MODID)
+@EventBusSubscriber(modid = SolarApocalypsePlus.MODID)
 public final class EntityEvents {
 
     private EntityEvents() {
@@ -26,7 +28,7 @@ public final class EntityEvents {
 
     /** 내열 장비 4부위(장비 칸 + Curios 칸): 불·용암·마그마 같은 화염 피해(#minecraft:is_fire)를 받지 않는다. 상태이상은 주지 않는다. */
     @SubscribeEvent
-    public static void onLivingAttack(LivingAttackEvent event) {
+    public static void onLivingAttack(LivingIncomingDamageEvent event) {
         if (event.getSource().is(DamageTypeTags.IS_FIRE)
                 && HeatGear.fullHeatArmor(HeatGear.heatArmorPieces(event.getEntity()))) {
             event.setCanceled(true);
@@ -34,22 +36,24 @@ public final class EntityEvents {
     }
 
     @SubscribeEvent
-    public static void onLivingTick(LivingEvent.LivingTickEvent event) {
-        HeatSystem.tick(event.getEntity());
+    public static void onLivingTick(EntityTickEvent.Pre event) {
+        if (event.getEntity() instanceof LivingEntity entity) {
+            HeatSystem.tick(entity);
+        }
     }
 
     /** 허리띠 수통 마시기 진행 (42-1) */
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player) {
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
             BeltDrink.tick(player);
         }
     }
 
     /** 비생물 엔티티(떨어진 아이템, 눈덩이)의 열기 */
     @SubscribeEvent
-    public static void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level) {
+    public static void onLevelTick(LevelTickEvent.Post event) {
+        if (event.getLevel() instanceof ServerLevel level) {
             EntityHeat.tick(level);
         }
     }

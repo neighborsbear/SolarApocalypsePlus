@@ -5,6 +5,7 @@ import com.neighborsbear.solarapocalypseplus.world.gen.MeteorSize;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -34,10 +35,10 @@ public class MeteorData extends SavedData {
 
     public static MeteorData get(ServerLevel level) {
         return level.getDataStorage()
-                .computeIfAbsent(MeteorData::load, MeteorData::new, FILE_NAME);
+                .computeIfAbsent(new SavedData.Factory<>(MeteorData::new, MeteorData::load), FILE_NAME);
     }
 
-    private static MeteorData load(CompoundTag tag) {
+    private static MeteorData load(CompoundTag tag, HolderLookup.Provider registries) {
         MeteorData data = new MeteorData();
         ListTag list = tag.getList("Fallen", Tag.TAG_COMPOUND);
         MeteorSize[] sizes = MeteorSize.values();
@@ -56,7 +57,7 @@ public class MeteorData extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag) {
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
         for (Fallen meteor : fallen) {
             CompoundTag entry = new CompoundTag();

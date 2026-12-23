@@ -14,7 +14,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
-import net.minecraft.world.level.chunk.ChunkStatus;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureCheckResult;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
@@ -113,7 +113,7 @@ public final class MeteorLocator {
                         }
                         ChunkPos chunk = placement.getPotentialStructureChunk(seed, cx + spacing * dx, cz + spacing * dz);
                         for (Holder<Structure> holder : entry.getValue()) {
-                            Target target = structureTarget(level, structures, data, holder.value(), chunk, from, scans);
+                            Target target = structureTarget(level, structures, data, holder.value(), placement, chunk, from, scans);
                             if (target != null) {
                                 found = true;
                                 double distance = target.pos().distSqr(from);
@@ -135,11 +135,12 @@ public final class MeteorLocator {
 
     /** 이 청크에서 시작하는 메테오 구조물의 대상. 없거나 다 캤으면 null. */
     private static Target structureTarget(ServerLevel level, StructureManager structures, MeteorData data,
-                                          Structure structure, ChunkPos chunk, BlockPos from, int[] scans) {
+                                          Structure structure, StructurePlacement placement, ChunkPos chunk,
+                                          BlockPos from, int[] scans) {
         if (data.isStructureExhausted(chunk.toLong())) {
             return null;
         }
-        StructureCheckResult check = structures.checkStructurePresence(chunk, structure, false);
+        StructureCheckResult check = structures.checkStructurePresence(chunk, structure, placement, false);
         if (check == StructureCheckResult.START_NOT_PRESENT) {
             return null;
         }
@@ -185,7 +186,7 @@ public final class MeteorLocator {
     private static boolean generated(ServerLevel level, BlockPos center) {
         ChunkAccess chunk = level.getChunk(SectionPos.blockToSectionCoord(center.getX()),
                 SectionPos.blockToSectionCoord(center.getZ()), ChunkStatus.STRUCTURE_STARTS);
-        return chunk.getStatus().isOrAfter(ChunkStatus.LIGHT);
+        return chunk.getPersistedStatus().isOrAfter(ChunkStatus.LIGHT);
     }
 
     /** 덩어리 상자 안에서 플레이어와 가장 가까운 대상 블록. 없으면 null. */

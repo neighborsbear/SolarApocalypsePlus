@@ -5,7 +5,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
@@ -152,7 +152,7 @@ public final class ShootingStars {
     }
 
     /** RenderLevelStageEvent AFTER_SKY: 하늘 구 위에 빛줄기를 그린다 (빛 더하기, 안개 없음). */
-    public static void render(PoseStack poseStack, float partialTick) {
+    public static void render(Matrix4f matrix, float partialTick) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null || STREAKS.isEmpty() || !active()) {
@@ -166,7 +166,6 @@ public final class ShootingStars {
         if (sky <= 0.0f) {
             return;
         }
-        Matrix4f matrix = poseStack.last().pose();
         FogRenderer.setupNoFog();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
@@ -175,8 +174,7 @@ public final class ShootingStars {
                 GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-        BufferBuilder builder = Tesselator.getInstance().getBuilder();
-        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         long now = level.getGameTime();
         for (Streak streak : STREAKS) {
             float age = (now - streak.born) + partialTick;
@@ -199,16 +197,20 @@ public final class ShootingStars {
             Vector3f headSide = new Vector3f(side).mul(HEAD_WIDTH);
             Vector3f tailSide = new Vector3f(side).mul(TAIL_WIDTH);
             int headAlpha = (int) (alpha * 255.0f);
-            builder.vertex(matrix, tail.x - tailSide.x, tail.y - tailSide.y, tail.z - tailSide.z)
-                    .color(255, 150, 80, 0).endVertex();
-            builder.vertex(matrix, tail.x + tailSide.x, tail.y + tailSide.y, tail.z + tailSide.z)
-                    .color(255, 150, 80, 0).endVertex();
-            builder.vertex(matrix, head.x + headSide.x, head.y + headSide.y, head.z + headSide.z)
-                    .color(255, 240, 210, headAlpha).endVertex();
-            builder.vertex(matrix, head.x - headSide.x, head.y - headSide.y, head.z - headSide.z)
-                    .color(255, 240, 210, headAlpha).endVertex();
+            builder.addVertex(matrix, tail.x - tailSide.x, tail.y - tailSide.y, tail.z - tailSide.z)
+                    .setColor(255, 150, 80, 0);
+            builder.addVertex(matrix, tail.x + tailSide.x, tail.y + tailSide.y, tail.z + tailSide.z)
+                    .setColor(255, 150, 80, 0);
+            builder.addVertex(matrix, head.x + headSide.x, head.y + headSide.y, head.z + headSide.z)
+                    .setColor(255, 240, 210, headAlpha);
+            builder.addVertex(matrix, head.x - headSide.x, head.y - headSide.y, head.z - headSide.z)
+                    .setColor(255, 240, 210, headAlpha);
         }
-        BufferUploader.drawWithShader(builder.end());
+        // 그릴 것이 하나도 없으면 null
+        MeshData mesh = builder.build();
+        if (mesh != null) {
+            BufferUploader.drawWithShader(mesh);
+        }
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
         RenderSystem.enableCull();

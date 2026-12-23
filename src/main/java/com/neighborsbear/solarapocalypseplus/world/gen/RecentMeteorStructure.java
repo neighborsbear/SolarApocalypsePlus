@@ -1,6 +1,6 @@
 package com.neighborsbear.solarapocalypseplus.world.gen;
 
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModStructures;
@@ -18,7 +18,7 @@ import java.util.Optional;
  * 생성 당시 단계가 확률 0이면 시작 기록이 남지 않아, 그 전에 생성된 청크는 /locate 가 건너뛴다.
  */
 public class RecentMeteorStructure extends Structure {
-    public static final Codec<RecentMeteorStructure> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+    public static final MapCodec<RecentMeteorStructure> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             settingsCodec(instance),
             MeteorSize.CODEC.fieldOf("size").forGetter(structure -> structure.size)
     ).apply(instance, RecentMeteorStructure::new));

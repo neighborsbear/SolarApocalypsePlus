@@ -3,7 +3,8 @@ package com.neighborsbear.solarapocalypseplus.platform.client;
 import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
+import net.minecraft.client.gui.LayeredDraw;
+import net.minecraft.world.entity.player.Player;
 
 /** 핫바 위 가운데(하트 줄과 배고픔 줄 사이, 그 한 줄 위)에 열기 숫자를 더위 단계 색으로 그린다. 클라이언트 전용. */
 public final class HeatHud {
@@ -39,17 +40,26 @@ public final class HeatHud {
         return amplifier;
     }
 
+    /** 체력·배고픔 같은 생존 HUD를 그리는 상태인가 (바닐라 체력 줄과 같은 조건). */
+    static boolean survivalHud() {
+        Minecraft minecraft = Minecraft.getInstance();
+        return minecraft.gameMode != null && minecraft.gameMode.canHurtPlayer()
+                && minecraft.getCameraEntity() instanceof Player;
+    }
+
     public static void reset() {
         heat = -1;
         amplifier = -1;
     }
 
-    public static final IGuiOverlay OVERLAY = (gui, graphics, partialTick, width, height) -> {
+    public static final LayeredDraw.Layer OVERLAY = (graphics, deltaTracker) -> {
+        int width = graphics.guiWidth();
+        int height = graphics.guiHeight();
         SapConfig.HeatHudMode mode = SapConfig.CLIENT.heatHud.get();
         int value = heat;
         Minecraft minecraft = Minecraft.getInstance();
         if (mode == SapConfig.HeatHudMode.OFF || value < 0 || minecraft.options.hideGui
-                || !gui.shouldDrawSurvivalElements()) {
+                || !survivalHud()) {
             return;
         }
         if (mode == SapConfig.HeatHudMode.WHEN_HOT && value <= 0) {
@@ -59,7 +69,7 @@ public final class HeatHud {
         int color;
         if (amp >= COLORS.length - 1) {
             // Ⅳ (열사병): 0.5초마다 깜빡인다
-            color = (gui.getGuiTicks() / 10) % 2 == 0 ? STROKE_BRIGHT : STROKE_DARK;
+            color = (minecraft.gui.getGuiTicks() / 10) % 2 == 0 ? STROKE_BRIGHT : STROKE_DARK;
         } else {
             color = COLORS[Math.max(0, amp + 1)];
         }

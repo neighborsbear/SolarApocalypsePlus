@@ -1,8 +1,13 @@
 package com.neighborsbear.solarapocalypseplus.world.item;
 
+import io.netty.buffer.ByteBuf;
+import com.neighborsbear.solarapocalypseplus.platform.registry.ModDataComponents;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -27,21 +32,28 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
 /**
  * 수통: 물을 여러 번 담아 마신다. 열기 회복은 drinks 태그(기본 drinks/medium)로 HeatSystem이 처리한다.
  * 물 원천(원천은 남음)이나 물 가마솥(한 칸 씀)에서 가득 채운다.
- * 남은 물과 채울 때의 용량을 아이템 NBT에 저장한다 (클라이언트 표시가 서버 설정과 어긋나지 않도록).
+ * 남은 물과 채울 때의 용량을 데이터 컴포넌트에 저장한다 (클라이언트 표시가 서버 설정과 어긋나지 않도록).
  */
 public class CanteenItem extends Item {
-    private static final String WATER_KEY = "Water";
-    private static final String CAPACITY_KEY = "Capacity";
     private static final int BAR_COLOR = 0x3F76E4;
 
     private static volatile int capacity = 5;
+
+    /** 아이템에 저장하는 값: 남은 물과 채울 때의 용량 */
+    public record Water(int amount, int capacity) {
+        public static final Codec<Water> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.INT.fieldOf("amount").forGetter(Water::amount),
+                Codec.INT.fieldOf("capacity").forGetter(Water::capacity)
+        ).apply(instance, Water::new));
+        public static final StreamCodec<ByteBuf, Water> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Water::amount, ByteBufCodecs.VAR_INT, Water::capacity, Water::new);
+    }
 
     public CanteenItem(Properties properties) {
         super(properties);
@@ -52,20 +64,18 @@ public class CanteenItem extends Item {
     }
 
     public static int water(ItemStack stack) {
-        CompoundTag tag = stack.getTag();
-        return tag == null ? 0 : Math.max(0, tag.getInt(WATER_KEY));
+        Water water = stack.get(ModDataComponents.CANTEEN_WATER);
+        return water == null ? 0 : Math.max(0, water.amount());
     }
 
     private static int capacityOf(ItemStack stack) {
-        CompoundTag tag = stack.getTag();
-        int stored = tag == null ? 0 : tag.getInt(CAPACITY_KEY);
+        Water water = stack.get(ModDataComponents.CANTEEN_WATER);
+        int stored = water == null ? 0 : water.capacity();
         return stored > 0 ? stored : capacity;
     }
 
     private static void setWater(ItemStack stack, int water, int cap) {
-        CompoundTag tag = stack.getOrCreateTag();
-        tag.putInt(WATER_KEY, Mth.clamp(water, 0, cap));
-        tag.putInt(CAPACITY_KEY, cap);
+        stack.set(ModDataComponents.CANTEEN_WATER, new Water(Mth.clamp(water, 0, cap), cap));
     }
 
     /** 가득 찬 수통 (창작 탭용). */
@@ -140,7 +150,7 @@ public class CanteenItem extends Item {
     }
 
     @Override
-    public int getUseDuration(ItemStack stack) {
+    public int getUseDuration(ItemStack stack, LivingEntity entity) {
         return 32;
     }
 
@@ -165,7 +175,7 @@ public class CanteenItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("item.solarapocalypseplus.canteen.water", water(stack), capacityOf(stack)));
     }
 }

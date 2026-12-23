@@ -1,5 +1,6 @@
 package com.neighborsbear.solarapocalypseplus.world.block;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.MapColor;
@@ -13,5 +14,10 @@ public class AshBlock extends FallingBlock {
                 .sound(SoundType.SAND)
                 .speedFactor(0.8F)
                 .jumpFactor(0.9F));
+    }
+
+    @Override
+    protected MapCodec<AshBlock> codec() {
+        return MapCodec.unit(this);
     }
 }

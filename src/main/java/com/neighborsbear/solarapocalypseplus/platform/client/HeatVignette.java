@@ -3,9 +3,10 @@ package com.neighborsbear.solarapocalypseplus.platform.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.LayeredDraw;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 
 /**
  * 열기 비네트: 열기가 시작 값을 넘으면 화면 가장자리가 붉어지고, 열기 100에서 최대 불투명도.
@@ -24,10 +25,13 @@ public final class HeatVignette {
     private HeatVignette() {
     }
 
-    public static final IGuiOverlay OVERLAY = (gui, graphics, partialTick, width, height) -> {
+    public static final LayeredDraw.Layer OVERLAY = (graphics, deltaTracker) -> {
+        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(true);
+        int width = graphics.guiWidth();
+        int height = graphics.guiHeight();
         SapConfig.Client config = SapConfig.CLIENT;
         int heat = HeatHud.heat();
-        if (!config.heatVignette.get() || heat < 0 || !gui.shouldDrawSurvivalElements()) {
+        if (!config.heatVignette.get() || heat < 0 || !HeatHud.survivalHud()) {
             return;
         }
         float start = config.heatVignetteStart.get();
@@ -37,7 +41,7 @@ public final class HeatVignette {
         float strength = Mth.clamp((heat - start) / Math.max(1.0f, MAX_HEAT - start), 0.0f, 1.0f);
         float alpha = strength * config.heatVignetteMaxOpacity.get().floatValue();
         if (HeatHud.amplifier() >= STROKE_AMPLIFIER && config.heatVignettePulse.get()) {
-            float t = (gui.getGuiTicks() + partialTick) / PULSE_TICKS * Mth.TWO_PI;
+            float t = (Minecraft.getInstance().gui.getGuiTicks() + partialTick) / PULSE_TICKS * Mth.TWO_PI;
             float wave = 0.5f + 0.5f * Mth.cos(t);
             alpha *= PULSE_LOW + (1.0f - PULSE_LOW) * wave;
         }

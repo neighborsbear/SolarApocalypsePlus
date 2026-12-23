@@ -1,11 +1,16 @@
 package com.neighborsbear.solarapocalypseplus.world.item;
 
+import io.netty.buffer.ByteBuf;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.neighborsbear.solarapocalypseplus.platform.registry.ModDataComponents;
 import com.neighborsbear.solarapocalypseplus.world.MeteorLocator;
 import com.neighborsbear.solarapocalypseplus.world.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -14,9 +19,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import com.neighborsbear.solarapocalypseplus.world.PlanetClimate;
 
 import java.util.Map;
@@ -26,13 +28,23 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * 메테오 나침반: 가장 가까운 메테오의 이리듐 광석을 가리킨다 (바늘은 바닐라 나침반과 같은 방식, 클라이언트 ClientEvents).
  * 손에 들고 있는 동안 1초마다 대상을 확인해, 대상이 없거나 캐졌으면 다시 찾는다. 오른손 클릭은 지금 위치에서 다시 찾는다.
- * 대상 좌표는 아이템 NBT "Target" 에 저장한다 (바뀔 때만 써서 손 흔들림을 줄인다).
+ * 대상 좌표는 데이터 컴포넌트에 저장한다 (바뀔 때만 써서 손 흔들림을 줄인다).
  */
 public class MeteorCompassItem extends Item {
-    private static final String TARGET = "Target";
-    private static final String EXACT = "Exact";
-    /** 대상이 있는 차원 (39-5). 없으면 오버월드 (이전에 저장된 나침반). */
-    private static final String DIMENSION = "Dimension";
+    /**
+     * 아이템에 저장하는 값.
+     *
+     * @param pos   대상의 차원(39-5)과 위치
+     * @param exact true 면 실제 광석 블록, false 면 짐작 위치
+     */
+    public record Target(GlobalPos pos, boolean exact) {
+        public static final Codec<Target> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                GlobalPos.CODEC.fieldOf("pos").forGetter(Target::pos),
+                Codec.BOOL.fieldOf("exact").forGetter(Target::exact)
+        ).apply(instance, Target::new));
+        public static final StreamCodec<ByteBuf, Target> STREAM_CODEC = StreamCodec.composite(
+                GlobalPos.STREAM_CODEC, Target::pos, ByteBufCodecs.BOOL, Target::exact, Target::new);
+    }
 
     private static volatile int searchRadius = 100;
     private static volatile int cooldownTicks = 100;
@@ -51,15 +63,10 @@ public class MeteorCompassItem extends Item {
         failCooldownTicks = failCooldownSeconds * 20;
     }
 
-    /** 바늘이 가리킬 곳. 대상이 없으면 null (바늘이 돈다). 대상은 늘 오버월드. */
+    /** 바늘이 가리킬 곳. 대상이 없으면 null (바늘이 돈다). */
     public static GlobalPos target(ItemStack stack) {
-        CompoundTag tag = stack.getTag();
-        if (tag == null || !tag.contains(TARGET)) {
-            return null;
-        }
-        ResourceLocation id = tag.contains(DIMENSION) ? ResourceLocation.tryParse(tag.getString(DIMENSION)) : null;
-        ResourceKey<Level> dimension = id == null ? Level.OVERWORLD : ResourceKey.create(Registries.DIMENSION, id);
-        return GlobalPos.of(dimension, BlockPos.of(tag.getLong(TARGET)));
+        Target target = stack.get(ModDataComponents.METEOR_TARGET);
+        return target == null ? null : target.pos();
     }
 
     @Override
@@ -78,10 +85,9 @@ public class MeteorCompassItem extends Item {
             return;
         }
         // 같은 메테오에 남은 광석이 있으면 그쪽으로 (가볍다)
-        CompoundTag tag = stack.getTag();
-        if (tag != null && tag.contains(TARGET) && tag.getBoolean(EXACT)) {
-            BlockPos old = BlockPos.of(tag.getLong(TARGET));
-            BlockPos next = nearbyOre(server, old, player.blockPosition());
+        Target target = stack.get(ModDataComponents.METEOR_TARGET);
+        if (target != null && target.exact()) {
+            BlockPos next = nearbyOre(server, target.pos().pos(), player.blockPosition());
             if (next != null) {
                 setTarget(stack, new MeteorLocator.Target(next, true), server);
                 return;
@@ -117,15 +123,15 @@ public class MeteorCompassItem extends Item {
      * 짐작 위치면 그곳이 로드되기 전까지만.
      */
     private static boolean stillValid(ServerLevel level, ItemStack stack) {
-        CompoundTag tag = stack.getTag();
-        if (tag == null || !tag.contains(TARGET)) {
+        Target target = stack.get(ModDataComponents.METEOR_TARGET);
+        if (target == null) {
             return false;
         }
-        BlockPos pos = BlockPos.of(tag.getLong(TARGET));
+        BlockPos pos = target.pos().pos();
         if (!level.isLoaded(pos)) {
             return true;
         }
-        return tag.getBoolean(EXACT) && level.getBlockState(pos).is(ModTags.METEOR_COMPASS_TARGETS);
+        return target.exact() && level.getBlockState(pos).is(ModTags.METEOR_COMPASS_TARGETS);
     }
 
     /** 옛 대상 둘레(로드된 곳)에서 남은 광석 중 플레이어와 가장 가까운 것 */
@@ -162,33 +168,19 @@ public class MeteorCompassItem extends Item {
     }
 
     private static void setTarget(ItemStack stack, MeteorLocator.Target target, Level level) {
-        CompoundTag tag = stack.getOrCreateTag();
-        long packed = target.pos().asLong();
-        String dimension = level.dimension().location().toString();
-        if (tag.contains(TARGET) && tag.getLong(TARGET) == packed && tag.getBoolean(EXACT) == target.exact()
-                && dimension.equals(tag.getString(DIMENSION))) {
-            return;
+        Target next = new Target(GlobalPos.of(level.dimension(), target.pos()), target.exact());
+        if (!next.equals(stack.get(ModDataComponents.METEOR_TARGET))) {
+            stack.set(ModDataComponents.METEOR_TARGET, next);
         }
-        tag.putLong(TARGET, packed);
-        tag.putBoolean(EXACT, target.exact());
-        tag.putString(DIMENSION, dimension);
     }
 
-    /** 대상이 없거나 이 차원의 대상인가 (이전에 저장된 나침반은 오버월드) */
+    /** 대상이 없거나 이 차원의 대상인가 */
     private static boolean inThisWorld(Level level, ItemStack stack) {
-        CompoundTag tag = stack.getTag();
-        if (tag == null || !tag.contains(TARGET)) {
-            return true;
-        }
-        String dimension = tag.contains(DIMENSION) ? tag.getString(DIMENSION) : Level.OVERWORLD.location().toString();
-        return dimension.equals(level.dimension().location().toString());
+        Target target = stack.get(ModDataComponents.METEOR_TARGET);
+        return target == null || target.pos().dimension() == level.dimension();
     }
 
     private static void clearTarget(ItemStack stack) {
-        CompoundTag tag = stack.getTag();
-        if (tag != null && tag.contains(TARGET)) {
-            tag.remove(TARGET);
-            tag.remove(EXACT);
-        }
+        stack.remove(ModDataComponents.METEOR_TARGET);
     }
 }

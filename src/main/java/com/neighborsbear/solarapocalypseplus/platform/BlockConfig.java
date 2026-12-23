@@ -22,7 +22,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,61 +31,61 @@ import java.util.List;
 public final class BlockConfig {
     private static final int STAGES = Stage.values().length;
 
-    public final ForgeConfigSpec.BooleanValue enabled;
-    public final ForgeConfigSpec.IntValue radius;
-    public final ForgeConfigSpec.DoubleValue[] floorSamples = new ForgeConfigSpec.DoubleValue[STAGES];
-    public final ForgeConfigSpec.DoubleValue speedMultiplier;
-    public final ForgeConfigSpec.IntValue[] minY = new ForgeConfigSpec.IntValue[STAGES];
-    public final ForgeConfigSpec.DoubleValue[] exposedSamples = new ForgeConfigSpec.DoubleValue[STAGES];
-    public final ForgeConfigSpec.IntValue exposedMinSkyLight;
-    public final ForgeConfigSpec.BooleanValue rockMelting;
-    public final ForgeConfigSpec.IntValue extraIgniteOdds;
-    public final ForgeConfigSpec.IntValue extraBurnOdds;
-    public final ForgeConfigSpec.BooleanValue recipeFlammable;
-    public final ForgeConfigSpec.BooleanValue recipeMelting;
-    public final ForgeConfigSpec.DoubleValue smallShapeVolume;
-    public final ForgeConfigSpec.BooleanValue[] meltSkyOnly = new ForgeConfigSpec.BooleanValue[STAGES];
-    public final ForgeConfigSpec.DoubleValue[] meltNeighborBonus = new ForgeConfigSpec.DoubleValue[STAGES];
-    public final ForgeConfigSpec.DoubleValue[] neighborBonus = new ForgeConfigSpec.DoubleValue[STAGES];
-    public final ForgeConfigSpec.DoubleValue[] gravelChance = new ForgeConfigSpec.DoubleValue[STAGES];
-    public final ForgeConfigSpec.ConfigValue<List<? extends String>> gravelChains;
-    public final ForgeConfigSpec.ConfigValue<String> gravelResult;
-    public final ForgeConfigSpec.DoubleValue[] skyIgnition = new ForgeConfigSpec.DoubleValue[STAGES];
-    public final ForgeConfigSpec.DoubleValue[] burnInSunChance = new ForgeConfigSpec.DoubleValue[STAGES];
-    public final ForgeConfigSpec.DoubleValue[] infestedChance = new ForgeConfigSpec.DoubleValue[STAGES];
-    public final ForgeConfigSpec.DoubleValue[] witheredLeavesIgnition = new ForgeConfigSpec.DoubleValue[STAGES];
-    public final ForgeConfigSpec.IntValue witheredLeavesBurnTime;
+    public final ModConfigSpec.BooleanValue enabled;
+    public final ModConfigSpec.IntValue radius;
+    public final ModConfigSpec.DoubleValue[] floorSamples = new ModConfigSpec.DoubleValue[STAGES];
+    public final ModConfigSpec.DoubleValue speedMultiplier;
+    public final ModConfigSpec.IntValue[] minY = new ModConfigSpec.IntValue[STAGES];
+    public final ModConfigSpec.DoubleValue[] exposedSamples = new ModConfigSpec.DoubleValue[STAGES];
+    public final ModConfigSpec.IntValue exposedMinSkyLight;
+    public final ModConfigSpec.BooleanValue rockMelting;
+    public final ModConfigSpec.IntValue extraIgniteOdds;
+    public final ModConfigSpec.IntValue extraBurnOdds;
+    public final ModConfigSpec.BooleanValue recipeFlammable;
+    public final ModConfigSpec.BooleanValue recipeMelting;
+    public final ModConfigSpec.DoubleValue smallShapeVolume;
+    public final ModConfigSpec.BooleanValue[] meltSkyOnly = new ModConfigSpec.BooleanValue[STAGES];
+    public final ModConfigSpec.DoubleValue[] meltNeighborBonus = new ModConfigSpec.DoubleValue[STAGES];
+    public final ModConfigSpec.DoubleValue[] neighborBonus = new ModConfigSpec.DoubleValue[STAGES];
+    public final ModConfigSpec.DoubleValue[] gravelChance = new ModConfigSpec.DoubleValue[STAGES];
+    public final ModConfigSpec.ConfigValue<List<? extends String>> gravelChains;
+    public final ModConfigSpec.ConfigValue<String> gravelResult;
+    public final ModConfigSpec.DoubleValue[] skyIgnition = new ModConfigSpec.DoubleValue[STAGES];
+    public final ModConfigSpec.DoubleValue[] burnInSunChance = new ModConfigSpec.DoubleValue[STAGES];
+    public final ModConfigSpec.DoubleValue[] infestedChance = new ModConfigSpec.DoubleValue[STAGES];
+    public final ModConfigSpec.DoubleValue[] witheredLeavesIgnition = new ModConfigSpec.DoubleValue[STAGES];
+    public final ModConfigSpec.IntValue witheredLeavesBurnTime;
     /** [크기 1, 3, 5][단계] 증발 확률 */
-    public final ForgeConfigSpec.DoubleValue[][] waterEvaporation =
-            new ForgeConfigSpec.DoubleValue[WaterEvaporation.CLUMPS.length][STAGES];
-    public final ForgeConfigSpec.DoubleValue waterHeightBonus;
-    public final ForgeConfigSpec.BooleanValue waterLimitPerTick;
-    public final ForgeConfigSpec.IntValue waterMaxPending;
-    public final ForgeConfigSpec.IntValue waterTransitionMaxPerTick;
-    public final ForgeConfigSpec.IntValue transitionSeconds;
-    public final ForgeConfigSpec.DoubleValue chunkAdvanceThreshold;
-    public final ForgeConfigSpec.EnumValue<Stage> chunkBurnStage;
-    public final ForgeConfigSpec.BooleanValue chunkCatchUp;
-    public final ForgeConfigSpec.IntValue chunkCatchUpMaxStay;
-    public final ForgeConfigSpec.EnumValue<Stage> burnAwayStage;
-    public final ForgeConfigSpec.IntValue burnAwayMaxBlocks;
-    public final ForgeConfigSpec.IntValue maxMillisPerTick;
-    public final ForgeConfigSpec.DoubleValue transitionStartRatio;
-    public final ForgeConfigSpec.IntValue[] waterColumns = new ForgeConfigSpec.IntValue[STAGES];
-    public final ForgeConfigSpec.IntValue[] waterMinY = new ForgeConfigSpec.IntValue[STAGES];
-    public final ForgeConfigSpec.BooleanValue[] waterLate = new ForgeConfigSpec.BooleanValue[STAGES];
-    public final ForgeConfigSpec.IntValue waterMaxPerTick;
-    public final ForgeConfigSpec.IntValue sunlightMinSkyLight;
-    public final ForgeConfigSpec.IntValue[] waterInstantMinY = new ForgeConfigSpec.IntValue[STAGES];
-    public final ForgeConfigSpec.BooleanValue[] waterFlowingInstant = new ForgeConfigSpec.BooleanValue[STAGES];
-    public final ForgeConfigSpec.BooleanValue[] waterSunlitSweep = new ForgeConfigSpec.BooleanValue[STAGES];
-    public final ForgeConfigSpec.IntValue waterSweepInterval;
-    public final ForgeConfigSpec.IntValue steamPuffsPerChunk;
-    public final ForgeConfigSpec.BooleanValue[] waterFloatingInstant = new ForgeConfigSpec.BooleanValue[STAGES];
-    public final ForgeConfigSpec.BooleanValue stopInfiniteWater;
+    public final ModConfigSpec.DoubleValue[][] waterEvaporation =
+            new ModConfigSpec.DoubleValue[WaterEvaporation.CLUMPS.length][STAGES];
+    public final ModConfigSpec.DoubleValue waterHeightBonus;
+    public final ModConfigSpec.BooleanValue waterLimitPerTick;
+    public final ModConfigSpec.IntValue waterMaxPending;
+    public final ModConfigSpec.IntValue waterTransitionMaxPerTick;
+    public final ModConfigSpec.IntValue transitionSeconds;
+    public final ModConfigSpec.DoubleValue chunkAdvanceThreshold;
+    public final ModConfigSpec.EnumValue<Stage> chunkBurnStage;
+    public final ModConfigSpec.BooleanValue chunkCatchUp;
+    public final ModConfigSpec.IntValue chunkCatchUpMaxStay;
+    public final ModConfigSpec.EnumValue<Stage> burnAwayStage;
+    public final ModConfigSpec.IntValue burnAwayMaxBlocks;
+    public final ModConfigSpec.IntValue maxMillisPerTick;
+    public final ModConfigSpec.DoubleValue transitionStartRatio;
+    public final ModConfigSpec.IntValue[] waterColumns = new ModConfigSpec.IntValue[STAGES];
+    public final ModConfigSpec.IntValue[] waterMinY = new ModConfigSpec.IntValue[STAGES];
+    public final ModConfigSpec.BooleanValue[] waterLate = new ModConfigSpec.BooleanValue[STAGES];
+    public final ModConfigSpec.IntValue waterMaxPerTick;
+    public final ModConfigSpec.IntValue sunlightMinSkyLight;
+    public final ModConfigSpec.IntValue[] waterInstantMinY = new ModConfigSpec.IntValue[STAGES];
+    public final ModConfigSpec.BooleanValue[] waterFlowingInstant = new ModConfigSpec.BooleanValue[STAGES];
+    public final ModConfigSpec.BooleanValue[] waterSunlitSweep = new ModConfigSpec.BooleanValue[STAGES];
+    public final ModConfigSpec.IntValue waterSweepInterval;
+    public final ModConfigSpec.IntValue steamPuffsPerChunk;
+    public final ModConfigSpec.BooleanValue[] waterFloatingInstant = new ModConfigSpec.BooleanValue[STAGES];
+    public final ModConfigSpec.BooleanValue stopInfiniteWater;
     private final List<ChainValues> chains = new ArrayList<>();
 
-    BlockConfig(ForgeConfigSpec.Builder builder) {
+    BlockConfig(ModConfigSpec.Builder builder) {
         builder.comment("Block transformation (overworld only), in loaded chunks around each player.");
         builder.push("blocks");
         enabled = builder.define("enabled", true);
@@ -547,18 +547,18 @@ public final class BlockConfig {
 
     private static final class ChainValues {
         private final String id;
-        private final ForgeConfigSpec.ConfigValue<List<? extends String>> results;
-        private final ForgeConfigSpec.EnumValue<ChainMode> mode;
-        private final ForgeConfigSpec.BooleanValue dropItems;
-        private final ForgeConfigSpec.DoubleValue waterMultiplier;
-        private final ForgeConfigSpec.IntValue[] floor = new ForgeConfigSpec.IntValue[STAGES];
+        private final ModConfigSpec.ConfigValue<List<? extends String>> results;
+        private final ModConfigSpec.EnumValue<ChainMode> mode;
+        private final ModConfigSpec.BooleanValue dropItems;
+        private final ModConfigSpec.DoubleValue waterMultiplier;
+        private final ModConfigSpec.IntValue[] floor = new ModConfigSpec.IntValue[STAGES];
         @SuppressWarnings("unchecked")
-        private final ForgeConfigSpec.ConfigValue<List<? extends Number>>[] step = new ForgeConfigSpec.ConfigValue[STAGES];
-        private final ForgeConfigSpec.DoubleValue[] jump = new ForgeConfigSpec.DoubleValue[STAGES];
-        private final ForgeConfigSpec.IntValue[] chunkAdvance = new ForgeConfigSpec.IntValue[STAGES];
-        private final ForgeConfigSpec.IntValue[] columns = new ForgeConfigSpec.IntValue[STAGES];
+        private final ModConfigSpec.ConfigValue<List<? extends Number>>[] step = new ModConfigSpec.ConfigValue[STAGES];
+        private final ModConfigSpec.DoubleValue[] jump = new ModConfigSpec.DoubleValue[STAGES];
+        private final ModConfigSpec.IntValue[] chunkAdvance = new ModConfigSpec.IntValue[STAGES];
+        private final ModConfigSpec.IntValue[] columns = new ModConfigSpec.IntValue[STAGES];
 
-        ChainValues(ForgeConfigSpec.Builder builder, ChainDef def) {
+        ChainValues(ModConfigSpec.Builder builder, ChainDef def) {
             id = def.id();
             results = builder.defineList("results", def.results(),
                     value -> value instanceof String s && ResourceLocation.tryParse(s) != null);
@@ -591,7 +591,7 @@ public final class BlockConfig {
                     if (block == null) {
                         // 다른 모드 사슬(달 돌 등)은 그 모드가 없으면 조용히 건너뛴다
                         if (location != null && !"minecraft".equals(location.getNamespace())
-                                && !net.minecraftforge.fml.ModList.get().isLoaded(location.getNamespace())) {
+                                && !net.neoforged.fml.ModList.get().isLoaded(location.getNamespace())) {
                             return null;
                         }
                         throw new IllegalArgumentException("unknown block '" + ids.get(i) + "'");

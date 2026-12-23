@@ -5,16 +5,16 @@ import com.neighborsbear.solarapocalypseplus.world.entity.Charred;
 import com.neighborsbear.solarapocalypseplus.world.entity.FallingMeteor;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraft.core.registries.Registries;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 public final class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES =
-            DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, SolarApocalypsePlus.MODID);
+            DeferredRegister.create(Registries.ENTITY_TYPE, SolarApocalypsePlus.MODID);
 
     /** 크기와 추적 거리는 바닐라 좀비·허스크와 같다. */
-    public static final RegistryObject<EntityType<Charred>> CHARRED = ENTITIES.register("charred",
+    public static final DeferredHolder<EntityType<?>, EntityType<Charred>> CHARRED = ENTITIES.register("charred",
             () -> EntityType.Builder.<Charred>of(Charred::new, MobCategory.MONSTER)
                     .sized(0.6F, 1.95F)
                     .clientTrackingRange(8)
@@ -22,7 +22,7 @@ public final class ModEntities {
                     .build(SolarApocalypsePlus.id("charred").toString()));
 
     /** 하늘 멀리서도 보이게 추적 거리를 넓히고, 빠르게 움직이니 매 틱 위치를 보낸다. */
-    public static final RegistryObject<EntityType<FallingMeteor>> FALLING_METEOR = ENTITIES.register("falling_meteor",
+    public static final DeferredHolder<EntityType<?>, EntityType<FallingMeteor>> FALLING_METEOR = ENTITIES.register("falling_meteor",
             () -> EntityType.Builder.<FallingMeteor>of(FallingMeteor::new, MobCategory.MISC)
                     .sized(1.0F, 1.0F)
                     .clientTrackingRange(16)

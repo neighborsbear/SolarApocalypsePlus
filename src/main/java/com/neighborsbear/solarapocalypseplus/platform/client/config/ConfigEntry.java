@@ -13,7 +13,7 @@ import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,12 +38,12 @@ abstract class ConfigEntry extends ContainerObjectSelectionList.Entry<ConfigEntr
     }
 
     static ConfigEntry create(ConfigListScreen screen, String key, String parentKey,
-                              ForgeConfigSpec.ConfigValue<?> value, ForgeConfigSpec.ValueSpec valueSpec) {
+                              ModConfigSpec.ConfigValue<?> value, ModConfigSpec.ValueSpec valueSpec) {
         Object def = valueSpec.getDefault();
-        if (value instanceof ForgeConfigSpec.BooleanValue || def instanceof Boolean) {
+        if (value instanceof ModConfigSpec.BooleanValue || def instanceof Boolean) {
             return new BooleanEntry(screen, key, parentKey, value, valueSpec);
         }
-        if (value instanceof ForgeConfigSpec.EnumValue<?> || def instanceof Enum<?>) {
+        if (value instanceof ModConfigSpec.EnumValue<?> || def instanceof Enum<?>) {
             return new EnumEntry(screen, key, parentKey, value, valueSpec);
         }
         return new TextEntry(screen, key, parentKey, value, valueSpec);
@@ -109,14 +109,14 @@ abstract class ConfigEntry extends ContainerObjectSelectionList.Entry<ConfigEntr
     // ---- 값 하나 ----
 
     abstract static class Value extends ConfigEntry {
-        protected final ForgeConfigSpec.ConfigValue<?> configValue;
-        protected final ForgeConfigSpec.ValueSpec valueSpec;
+        protected final ModConfigSpec.ConfigValue<?> configValue;
+        protected final ModConfigSpec.ValueSpec valueSpec;
         private final Component label;
         private final List<FormattedCharSequence> tooltip;
         private final Button reset;
 
-        Value(ConfigListScreen screen, String key, String parentKey, ForgeConfigSpec.ConfigValue<?> configValue,
-              ForgeConfigSpec.ValueSpec valueSpec) {
+        Value(ConfigListScreen screen, String key, String parentKey, ModConfigSpec.ConfigValue<?> configValue,
+              ModConfigSpec.ValueSpec valueSpec) {
             super(screen);
             this.configValue = configValue;
             this.valueSpec = valueSpec;
@@ -195,7 +195,7 @@ abstract class ConfigEntry extends ContainerObjectSelectionList.Entry<ConfigEntr
         private boolean state;
 
         BooleanEntry(ConfigListScreen screen, String key, String parentKey,
-                     ForgeConfigSpec.ConfigValue<?> configValue, ForgeConfigSpec.ValueSpec valueSpec) {
+                     ModConfigSpec.ConfigValue<?> configValue, ModConfigSpec.ValueSpec valueSpec) {
             super(screen, key, parentKey, configValue, valueSpec);
             button = Button.builder(Component.empty(), b -> {
                 state = !state;
@@ -229,7 +229,7 @@ abstract class ConfigEntry extends ContainerObjectSelectionList.Entry<ConfigEntr
         private Enum<?> state;
 
         EnumEntry(ConfigListScreen screen, String key, String parentKey,
-                  ForgeConfigSpec.ConfigValue<?> configValue, ForgeConfigSpec.ValueSpec valueSpec) {
+                  ModConfigSpec.ConfigValue<?> configValue, ModConfigSpec.ValueSpec valueSpec) {
             super(screen, key, parentKey, configValue, valueSpec);
             button = Button.builder(Component.empty(), b -> {
                 Object[] constants = state.getDeclaringClass().getEnumConstants();
@@ -261,7 +261,7 @@ abstract class ConfigEntry extends ContainerObjectSelectionList.Entry<ConfigEntr
         private boolean invalid;
 
         TextEntry(ConfigListScreen screen, String key, String parentKey,
-                  ForgeConfigSpec.ConfigValue<?> configValue, ForgeConfigSpec.ValueSpec valueSpec) {
+                  ModConfigSpec.ConfigValue<?> configValue, ModConfigSpec.ValueSpec valueSpec) {
             super(screen, key, parentKey, configValue, valueSpec);
             box = new EditBox(screen.font(), 0, 0, WIDGET_WIDTH, 20, ConfigScreens.label(key));
             box.setMaxLength(4096);
@@ -283,7 +283,7 @@ abstract class ConfigEntry extends ContainerObjectSelectionList.Entry<ConfigEntr
         @Override
         void show(Object value) {
             box.setValue(ConfigScreens.toText(value));
-            box.moveCursorToStart();
+            box.moveCursorToStart(false);
             setInvalid(false);
         }
 

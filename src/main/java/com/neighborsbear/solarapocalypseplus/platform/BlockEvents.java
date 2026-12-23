@@ -16,27 +16,27 @@ import com.neighborsbear.solarapocalypseplus.world.gen.PreviewStages;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.event.level.ChunkDataEvent;
-import net.minecraftforge.event.level.ChunkEvent;
-import net.minecraftforge.event.TagsUpdatedEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.furnace.FurnaceFuelBurnTimeEvent;
-import net.minecraftforge.event.server.ServerAboutToStartEvent;
-import net.minecraftforge.server.ServerLifecycleHooks;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.ChunkDataEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
+import net.neoforged.neoforge.event.TagsUpdatedEvent;
+import net.neoforged.neoforge.event.furnace.FurnaceFuelBurnTimeEvent;
+import net.neoforged.neoforge.event.level.block.CreateFluidSourceEvent;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 
-@Mod.EventBusSubscriber(modid = SolarApocalypsePlus.MODID)
+@EventBusSubscriber(modid = SolarApocalypsePlus.MODID)
 public final class BlockEvents {
 
     private BlockEvents() {
     }
 
     @SubscribeEvent
-    public static void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level) {
+    public static void onLevelTick(LevelTickEvent.Post event) {
+        if (event.getLevel() instanceof ServerLevel level) {
             RecipeScan.applyIfDirty(level.getServer());
             FlammableBlocks.applyIfDirty();
             ChunkStages.startTick();
@@ -100,9 +100,9 @@ public final class BlockEvents {
 
     /** 물이 증발하는 곳에서는 무한 물 수원이 생기지 않게 한다 (증발한 자리가 다시 채워지는 것과 렉 방지). */
     @SubscribeEvent
-    public static void onCreateFluidSource(BlockEvent.CreateFluidSourceEvent event) {
+    public static void onCreateFluidSource(CreateFluidSourceEvent event) {
         if (WaterEvaporation.blocksSource(event.getLevel(), event.getPos(), event.getState())) {
-            event.setResult(Event.Result.DENY);
+            event.setCanConvert(false);
         }
     }
 
@@ -126,7 +126,7 @@ public final class BlockEvents {
         BlockChains.rebuild();
         // 불 번짐 표는 서버 틱에서 읽히므로 서버 쪽 로드에서만 적용한다
         if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD) {
-            // /reload: 새 레시피가 먼저 들어온 뒤 이 이벤트가 온다 (1.20.1 MinecraftServer 확인).
+            // /reload: 새 레시피가 먼저 들어온 뒤 이 이벤트가 온다 (1.21.1 MinecraftServer 확인).
             // 서버 시작 때는 아직 서버가 없어 표만 적용하고, 레시피는 onServerAboutToStart 에서 읽는다.
             var server = ServerLifecycleHooks.getCurrentServer();
             if (server != null) {

@@ -3,6 +3,7 @@ package com.neighborsbear.solarapocalypseplus.world;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -26,10 +27,10 @@ public class RelayFlameData extends SavedData {
 
     public static RelayFlameData get(MinecraftServer server) {
         return server.overworld().getDataStorage()
-                .computeIfAbsent(RelayFlameData::load, RelayFlameData::new, FILE_NAME);
+                .computeIfAbsent(new SavedData.Factory<>(RelayFlameData::new, RelayFlameData::load), FILE_NAME);
     }
 
-    private static RelayFlameData load(CompoundTag tag) {
+    private static RelayFlameData load(CompoundTag tag, HolderLookup.Provider registries) {
         RelayFlameData data = new RelayFlameData();
         ListTag list = tag.getList("Flames", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
@@ -44,7 +45,7 @@ public class RelayFlameData extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag) {
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
         for (GlobalPos flame : flames) {
             CompoundTag entry = new CompoundTag();

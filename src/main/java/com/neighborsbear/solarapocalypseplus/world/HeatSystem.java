@@ -8,16 +8,17 @@ import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.core.HeatModel;
 import com.neighborsbear.solarapocalypseplus.core.ProgressState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -25,7 +26,6 @@ import net.minecraft.world.level.Level;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
-import java.util.function.Supplier;
 
 /** 생물의 열기, 더위 상태이상, 열사병 피해, 발화를 처리한다. 서버에서만 호출. */
 public final class HeatSystem {
@@ -42,7 +42,7 @@ public final class HeatSystem {
 
     private static volatile HeatModel model = HeatModel.DEFAULT;
     private static volatile DangerTable danger = DangerTable.DEFAULT;
-    private static Supplier<MobEffect> heatEffect;
+    private static Holder<MobEffect> heatEffect;
     private static volatile DoomMode doomMode = DoomMode.SURVIVE;
     /** END 의 초당 피해 */
     private static volatile double endDamage = 2.0;
@@ -97,19 +97,19 @@ public final class HeatSystem {
         return doomMode;
     }
 
-    public static void setHeatEffect(Supplier<MobEffect> effect) {
+    public static void setHeatEffect(Holder<MobEffect> effect) {
         heatEffect = effect;
     }
 
     /** 현재 더위 상태이상 증폭값 (0 = Ⅰ … 3 = Ⅳ). 없으면 -1. */
     public static int heatAmplifier(LivingEntity entity) {
-        MobEffectInstance instance = entity.getEffect(heatEffect.get());
+        MobEffectInstance instance = entity.getEffect(heatEffect);
         return instance == null ? -1 : instance.getAmplifier();
     }
 
-    /** 열사병 피해를 받지 않는가: 언데드이거나 no_heat_stroke 태그. (1.21 포팅 시 #minecraft:undead 태그로 교체) */
+    /** 열사병 피해를 받지 않는가: 언데드이거나 no_heat_stroke 태그. */
     public static boolean isStrokeImmune(LivingEntity entity) {
-        return entity.getMobType() == MobType.UNDEAD || entity.getType().is(ModTags.NO_HEAT_STROKE);
+        return entity.getType().is(EntityTypeTags.UNDEAD) || entity.getType().is(ModTags.NO_HEAT_STROKE);
     }
 
     /** 표시용 열기 (반올림한 정수). */
@@ -151,13 +151,13 @@ public final class HeatSystem {
                 || (entity instanceof Player player && (player.isCreative() || player.isSpectator()));
         if (exempt) {
             setHeat(entity, 0);
-            entity.removeEffect(heatEffect.get());
+            entity.removeEffect(heatEffect);
             return;
         }
         // 삼켜진 행성: 무엇을 해도(물속·장비·상태이상 무시) 불타며 지속 피해로 죽는다
         if (DimensionLock.isEngulfed(server, level.dimension())) {
             int seconds = period / 20;
-            entity.setSecondsOnFire(seconds + 2);
+            entity.igniteForSeconds(seconds + 2);
             if (engulfedDamage > 0) {
                 entity.hurt(damage(level, DOOM_END), (float) (engulfedDamage * seconds));
             }
@@ -226,7 +226,7 @@ public final class HeatSystem {
         boolean end = active && endActive(server) && state.stage() == Stage.DOOM;
 
         int maxAmplifier = strokeAllowed ? HeatModel.STROKE_AMPLIFIER : NO_STROKE_MAX;
-        boolean hadHeat = entity.hasEffect(heatEffect.get());
+        boolean hadHeat = entity.hasEffect(heatEffect);
         int amplifier;
         if (playersExternal && entity instanceof Player player) {
             // 다른 모드(TaN)가 맡으면 열기 값을 쓰지 않는다: 쌓였을 열기만큼 목마름이 줄고, 0 칸이면 더위
@@ -250,10 +250,10 @@ public final class HeatSystem {
 
         // 발화: 물·비·거품 속이거나 불 면역이면 붙지 않는다. 화염 저항은 바닐라가 피해를 막는다.
         if (fire && !entity.isInWaterRainOrBubble() && !entity.fireImmune()) {
-            entity.setSecondsOnFire(seconds + 2);
+            entity.igniteForSeconds(seconds + 2);
         }
         if (end) {
-            entity.setSecondsOnFire(seconds + 2);
+            entity.igniteForSeconds(seconds + 2);
             if (endDamage > 0) {
                 entity.hurt(damage(level, DOOM_END), (float) (endDamage * seconds));
             }
@@ -300,7 +300,7 @@ public final class HeatSystem {
         }
         double heat = HeatModel.clamp(getHeatValue(entity) - amount);
         setHeat(entity, heat);
-        boolean hadHeat = entity.hasEffect(heatEffect.get());
+        boolean hadHeat = entity.hasEffect(heatEffect);
         // 마신 직후에는 Ⅳ 를 새로 만들지 않는다. 다음 계산에서 단계에 맞게 다시 정해진다.
         int amplifier = applyEffect(entity, heat, false, PLAYER_PERIOD, NO_STROKE_MAX);
         // 도전과제 "갈증 해결": 마셔서 더위 상태이상이 풀림
@@ -349,21 +349,21 @@ public final class HeatSystem {
     /** 상태이상을 증폭값대로 걸거나(0 이상) 지운다(-1). */
     private static void applyAmplifier(LivingEntity entity, int amplifier, int period) {
         if (amplifier < 0) {
-            entity.removeEffect(heatEffect.get());
+            entity.removeEffect(heatEffect);
         } else {
-            entity.addEffect(new MobEffectInstance(heatEffect.get(), period + 40, amplifier, false, true, true));
+            entity.addEffect(new MobEffectInstance(heatEffect, period + 40, amplifier, false, true, true));
         }
     }
 
     /** 상태이상을 걸거나 지우고, 적용된 증폭값을 돌려준다 (없으면 -1). */
     private static int applyEffect(LivingEntity entity, double heat, boolean inWater, int period, int maxAmplifier) {
-        MobEffect effect = heatEffect.get();
+        
         int amplifier = inWater ? -1 : Math.min(model.amplifierFor(heat), maxAmplifier);
         if (amplifier < 0) {
-            entity.removeEffect(effect);
+            entity.removeEffect(heatEffect);
         } else {
             // 다음 계산 때까지 끊기지 않도록 주기보다 조금 길게
-            entity.addEffect(new MobEffectInstance(effect, period + 40, amplifier, false, true, true));
+            entity.addEffect(new MobEffectInstance(heatEffect, period + 40, amplifier, false, true, true));
         }
         return amplifier;
     }

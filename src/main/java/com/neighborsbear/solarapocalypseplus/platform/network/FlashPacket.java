@@ -1,15 +1,18 @@
 package com.neighborsbear.solarapocalypseplus.platform.network;
 
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.platform.client.FlashOverlay;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-import java.util.function.Supplier;
 
 /** 서버 → 클라이언트: 섬광을 그려라. 담는 데이터는 없다. */
-public final class FlashPacket {
+public final class FlashPacket implements CustomPacketPayload {
+    public static final Type<FlashPacket> TYPE = new Type<>(SolarApocalypsePlus.id("flash"));
+    public static final StreamCodec<FriendlyByteBuf, FlashPacket> STREAM_CODEC =
+            StreamCodec.of((buffer, packet) -> encode(packet, buffer), FlashPacket::decode);
 
     public static void encode(FlashPacket packet, FriendlyByteBuf buffer) {
     }
@@ -18,10 +21,13 @@ public final class FlashPacket {
         return new FlashPacket();
     }
 
-    public static void handle(FlashPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
-        NetworkEvent.Context context = contextSupplier.get();
-        // 클라이언트에서만 FlashOverlay 클래스를 불러온다 (전용 서버 크래시 방지)
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> FlashOverlay::start));
-        context.setPacketHandled(true);
+    @Override
+    public Type<FlashPacket> type() {
+        return TYPE;
+    }
+
+    /** 클라이언트 메인 스레드에서 불린다. 전용 서버는 실행하지 않아 화면 클래스를 불러오지 않는다. */
+    public static void handle(FlashPacket packet, IPayloadContext context) {
+        FlashOverlay.start();
     }
 }

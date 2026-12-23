@@ -67,7 +67,7 @@ public final class DefaultChains {
     /** 풀·꽃·묘목(0) → 죽은 덤불(1) → 소멸(2). */
     public static final ChainDef PLANTS = new ChainDef(
             "plants",
-            List.of("minecraft:grass", "minecraft:dead_bush", "minecraft:air"),
+            List.of("minecraft:short_grass", "minecraft:dead_bush", "minecraft:air"),
             ChainMode.TOP, PLANT_FLOOR, PLANT_STEP, PLANT_JUMP, PLANT_ADVANCE, SURFACE_COLUMNS, false, 0);
 
     /** 농작물(0) → 부서짐(1). 플레이어가 부순 것처럼 아이템이 떨어진다. */

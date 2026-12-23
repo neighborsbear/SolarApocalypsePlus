@@ -25,7 +25,7 @@ import java.util.Optional;
  */
 public final class SpaceEarth {
     public static final ResourceLocation AD_ASTRA_EARTH =
-            new ResourceLocation("ad_astra", "textures/environment/earth.png");
+            ResourceLocation.fromNamespaceAndPath("ad_astra", "textures/environment/earth.png");
     /** 모습 번호: 0 유예(Ad Astra 그대로) … 6 종말 = Stage 순서, 7 복원 */
     public static final int RESTORED = Stage.values().length;
     private static final String[] NAMES = {"grace", "stage_1", "stage_2", "stage_3", "stage_4", "last", "doom",

@@ -9,7 +9,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -23,7 +23,7 @@ import java.util.Objects;
 public final class ConfigMainScreen extends Screen {
     private final Screen parent;
     /** 설정 종류별로, 저장하지 않은 값. 키는 ConfigValue (동일성 비교). */
-    private final Map<ForgeConfigSpec, Map<ForgeConfigSpec.ConfigValue<?>, Object>> pending = new IdentityHashMap<>();
+    private final Map<ModConfigSpec, Map<ModConfigSpec.ConfigValue<?>, Object>> pending = new IdentityHashMap<>();
 
     public ConfigMainScreen(Screen parent) {
         super(ConfigScreens.text("title"));
@@ -67,7 +67,7 @@ public final class ConfigMainScreen extends Screen {
                 .build());
     }
 
-    private void open(ForgeConfigSpec spec, Component root, boolean editable) {
+    private void open(ModConfigSpec spec, Component root, boolean editable) {
         if (spec.isLoaded()) {
             minecraft.setScreen(new ConfigListScreen(this, this, spec, root, java.util.List.of(), editable));
         }
@@ -75,13 +75,12 @@ public final class ConfigMainScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+        super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, title, width / 2, 15, 0xFFFFFF);
         int count = pendingCount();
         if (count > 0) {
             graphics.drawCenteredString(font, ConfigScreens.text("pending", count), width / 2, height - 42, 0xFFFF55);
         }
-        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     /** Esc 와 [완료] 는 저장하고 닫는다 (바닐라 옵션 화면과 같다). */
@@ -98,21 +97,21 @@ public final class ConfigMainScreen extends Screen {
 
     // ---- 하위 화면이 쓰는 값 관리 ----
 
-    Object current(ForgeConfigSpec spec, ForgeConfigSpec.ConfigValue<?> value) {
-        Map<ForgeConfigSpec.ConfigValue<?>, Object> map = pending.get(spec);
+    Object current(ModConfigSpec spec, ModConfigSpec.ConfigValue<?> value) {
+        Map<ModConfigSpec.ConfigValue<?>, Object> map = pending.get(spec);
         if (map != null && map.containsKey(value)) {
             return map.get(value);
         }
         return value.get();
     }
 
-    boolean isChanged(ForgeConfigSpec spec, ForgeConfigSpec.ConfigValue<?> value) {
-        Map<ForgeConfigSpec.ConfigValue<?>, Object> map = pending.get(spec);
+    boolean isChanged(ModConfigSpec spec, ModConfigSpec.ConfigValue<?> value) {
+        Map<ModConfigSpec.ConfigValue<?>, Object> map = pending.get(spec);
         return map != null && map.containsKey(value);
     }
 
-    void edit(ForgeConfigSpec spec, ForgeConfigSpec.ConfigValue<?> value, Object newValue) {
-        Map<ForgeConfigSpec.ConfigValue<?>, Object> map = pending.computeIfAbsent(spec, s -> new LinkedHashMap<>());
+    void edit(ModConfigSpec spec, ModConfigSpec.ConfigValue<?> value, Object newValue) {
+        Map<ModConfigSpec.ConfigValue<?>, Object> map = pending.computeIfAbsent(spec, s -> new LinkedHashMap<>());
         if (Objects.equals(newValue, value.get())) {
             map.remove(value);
         } else {
@@ -122,7 +121,7 @@ public final class ConfigMainScreen extends Screen {
 
     private int pendingCount() {
         int count = 0;
-        for (Map<ForgeConfigSpec.ConfigValue<?>, Object> map : pending.values()) {
+        for (Map<ModConfigSpec.ConfigValue<?>, Object> map : pending.values()) {
             count += map.size();
         }
         return count;
@@ -130,9 +129,9 @@ public final class ConfigMainScreen extends Screen {
 
     @SuppressWarnings("unchecked")
     private void saveAll() {
-        for (Map.Entry<ForgeConfigSpec, Map<ForgeConfigSpec.ConfigValue<?>, Object>> entry : pending.entrySet()) {
-            ForgeConfigSpec spec = entry.getKey();
-            Map<ForgeConfigSpec.ConfigValue<?>, Object> values = entry.getValue();
+        for (Map.Entry<ModConfigSpec, Map<ModConfigSpec.ConfigValue<?>, Object>> entry : pending.entrySet()) {
+            ModConfigSpec spec = entry.getKey();
+            Map<ModConfigSpec.ConfigValue<?>, Object> values = entry.getValue();
             if (values.isEmpty() || !spec.isLoaded()) {
                 continue;
             }
@@ -140,8 +139,8 @@ public final class ConfigMainScreen extends Screen {
             if (server && !ConfigScreens.canEditServer()) {
                 continue;
             }
-            for (Map.Entry<ForgeConfigSpec.ConfigValue<?>, Object> value : values.entrySet()) {
-                ((ForgeConfigSpec.ConfigValue<Object>) value.getKey()).set(value.getValue());
+            for (Map.Entry<ModConfigSpec.ConfigValue<?>, Object> value : values.entrySet()) {
+                ((ModConfigSpec.ConfigValue<Object>) value.getKey()).set(value.getValue());
             }
             spec.save();
             SolarApocalypsePlus.LOGGER.info("Config screen saved {} value(s)", values.size());

@@ -7,6 +7,7 @@ import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChains;
 import com.neighborsbear.solarapocalypseplus.world.blocks.DerivedBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -18,12 +19,12 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.common.ForgeHooks;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -98,7 +99,8 @@ public final class RecipeScan {
     private static List<Entry> entries(MinecraftServer server) {
         RegistryAccess access = server.registryAccess();
         List<Entry> entries = new ArrayList<>();
-        for (Recipe<?> recipe : server.getRecipeManager().getRecipes()) {
+        for (RecipeHolder<?> holder : server.getRecipeManager().getRecipes()) {
+            Recipe<?> recipe = holder.value();
             if (recipe.getType() != RecipeType.CRAFTING && recipe.getType() != RecipeType.STONECUTTING) {
                 continue;
             }
@@ -151,7 +153,7 @@ public final class RecipeScan {
     private static boolean notFlammable(Entry entry) {
         return entry.block().defaultBlockState().is(FlammableBlocks.NOT_FLAMMABLE)
                 || entry.result().is(ItemTags.NON_FLAMMABLE_WOOD)
-                || entry.result().getItem().isFireResistant();
+                || entry.result().has(DataComponents.FIRE_RESISTANT);
     }
 
     /** 재료 칸의 후보 중 하나라도 탈 수 있는가 (불에 타는 블록, 레시피로 찾은 블록, 화로 연료). */
@@ -166,7 +168,7 @@ public final class RecipeScan {
                     return true;
                 }
             }
-            if (ForgeHooks.getBurnTime(stack, null) > 0) {
+            if (stack.getBurnTime(null) > 0) {
                 return true;
             }
         }

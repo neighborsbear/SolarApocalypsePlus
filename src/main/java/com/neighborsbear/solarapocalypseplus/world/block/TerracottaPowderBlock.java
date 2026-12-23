@@ -1,5 +1,6 @@
 package com.neighborsbear.solarapocalypseplus.world.block;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.MapColor;
@@ -16,5 +17,10 @@ public class TerracottaPowderBlock extends FallingBlock {
                 .mapColor(mapColor)
                 .strength(0.5F)
                 .sound(SoundType.SAND));
+    }
+
+    @Override
+    protected MapCodec<TerracottaPowderBlock> codec() {
+        return MapCodec.unit(this);
     }
 }

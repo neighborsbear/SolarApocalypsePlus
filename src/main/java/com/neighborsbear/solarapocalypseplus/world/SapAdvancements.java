@@ -5,7 +5,7 @@ import com.neighborsbear.solarapocalypseplus.core.DangerLine;
 import com.neighborsbear.solarapocalypseplus.core.DoomMode;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
-import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
@@ -50,14 +50,14 @@ public final class SapAdvancements {
 
     /** 도전과제를 준다. 이미 받았거나 데이터팩에서 빠졌으면 아무 일도 없다. */
     public static void award(ServerPlayer player, String path) {
-        Advancement advancement = player.server.getAdvancements().getAdvancement(SolarApocalypsePlus.id(path));
+        AdvancementHolder advancement = player.server.getAdvancements().get(SolarApocalypsePlus.id(path));
         if (advancement != null) {
             player.getAdvancements().award(advancement, CRITERION);
         }
     }
 
     private static boolean has(ServerPlayer player, String path) {
-        Advancement advancement = player.server.getAdvancements().getAdvancement(SolarApocalypsePlus.id(path));
+        AdvancementHolder advancement = player.server.getAdvancements().get(SolarApocalypsePlus.id(path));
         return advancement != null && player.getAdvancements().getOrStartProgress(advancement).isDone();
     }
 

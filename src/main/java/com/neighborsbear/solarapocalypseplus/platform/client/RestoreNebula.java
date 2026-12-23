@@ -102,12 +102,11 @@ public final class RestoreNebula {
 
     /** 태양 자리(하늘 구 위 HEIGHT)에 반지름 size 사각형 하나. 셰이더·텍스처·색은 미리 정해 둔다. */
     public static void quad(Matrix4f matrix, float size, float offsetX, float offsetZ) {
-        BufferBuilder builder = Tesselator.getInstance().getBuilder();
-        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        builder.vertex(matrix, offsetX - size, HEIGHT, offsetZ - size).uv(0.0F, 0.0F).endVertex();
-        builder.vertex(matrix, offsetX + size, HEIGHT, offsetZ - size).uv(1.0F, 0.0F).endVertex();
-        builder.vertex(matrix, offsetX + size, HEIGHT, offsetZ + size).uv(1.0F, 1.0F).endVertex();
-        builder.vertex(matrix, offsetX - size, HEIGHT, offsetZ + size).uv(0.0F, 1.0F).endVertex();
-        BufferUploader.drawWithShader(builder.end());
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        builder.addVertex(matrix, offsetX - size, HEIGHT, offsetZ - size).setUv(0.0F, 0.0F);
+        builder.addVertex(matrix, offsetX + size, HEIGHT, offsetZ - size).setUv(1.0F, 0.0F);
+        builder.addVertex(matrix, offsetX + size, HEIGHT, offsetZ + size).setUv(1.0F, 1.0F);
+        builder.addVertex(matrix, offsetX - size, HEIGHT, offsetZ + size).setUv(0.0F, 1.0F);
+        BufferUploader.drawWithShader(builder.buildOrThrow());
     }
 }

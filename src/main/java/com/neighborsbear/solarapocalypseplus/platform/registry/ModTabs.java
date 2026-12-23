@@ -10,19 +10,19 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 /** 모드 전용 창작 탭. 모드 아이템을 모두 모은다 (바닐라 탭에도 그대로 남는다, ModBusEvents). */
 public final class ModTabs {
     public static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, SolarApocalypsePlus.MODID);
 
-    public static final RegistryObject<CreativeModeTab> MAIN = TABS.register("main", () -> CreativeModeTab.builder()
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MAIN = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.solarapocalypseplus"))
             .icon(() -> new ItemStack(ModItems.TAB_ICON.get()))
             .displayItems((parameters, output) -> {
-                for (RegistryObject<Item> entry : ModItems.ITEMS.getEntries()) {
+                for (DeferredHolder<Item, ? extends Item> entry : ModItems.ITEMS.getEntries()) {
                     Item item = entry.get();
                     if (item == ModItems.TAB_ICON.get() || item == ModItems.BLUE_SUN_ICON.get()
                             || item == ModItems.STRANGE_SUN_ICON.get() || item == ModItems.HEAT_ICON.get()) {

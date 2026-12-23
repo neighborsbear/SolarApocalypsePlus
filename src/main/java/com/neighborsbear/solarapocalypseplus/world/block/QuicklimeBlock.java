@@ -1,5 +1,6 @@
 package com.neighborsbear.solarapocalypseplus.world.block;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.MapColor;
@@ -11,5 +12,10 @@ public class QuicklimeBlock extends FallingBlock {
                 .mapColor(MapColor.SNOW)
                 .strength(0.5F)
                 .sound(SoundType.SAND));
+    }
+
+    @Override
+    protected MapCodec<QuicklimeBlock> codec() {
+        return MapCodec.unit(this);
     }
 }

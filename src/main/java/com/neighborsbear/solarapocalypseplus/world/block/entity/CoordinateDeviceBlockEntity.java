@@ -2,6 +2,7 @@ package com.neighborsbear.solarapocalypseplus.world.block.entity;
 
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -12,7 +13,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -254,23 +254,23 @@ public abstract class CoordinateDeviceBlockEntity extends BlockEntity implements
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.put("Crystal", crystal.save(new CompoundTag()));
-        tag.put("Material", material.save(new CompoundTag()));
-        tag.put("Result", result.save(new CompoundTag()));
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.put("Crystal", crystal.saveOptional(registries));
+        tag.put("Material", material.saveOptional(registries));
+        tag.put("Result", result.saveOptional(registries));
         tag.putBoolean("Calibrated", calibrated);
         tag.putLong("Tracked", tracked);
         tag.putLong("LastTime", lastTime);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        crystal = ItemStack.of(tag.getCompound("Crystal"));
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        crystal = ItemStack.parseOptional(registries, tag.getCompound("Crystal"));
         // 22-2 때 저장된 태양 관측기는 감광판이 "Plate"에 있다
-        material = ItemStack.of(tag.getCompound(tag.contains("Material") ? "Material" : "Plate"));
-        result = ItemStack.of(tag.getCompound("Result"));
+        material = ItemStack.parseOptional(registries, tag.getCompound(tag.contains("Material") ? "Material" : "Plate"));
+        result = ItemStack.parseOptional(registries, tag.getCompound("Result"));
         calibrated = tag.getBoolean("Calibrated");
         tracked = tag.getLong("Tracked");
         lastTime = tag.contains("LastTime") ? tag.getLong("LastTime") : -1;

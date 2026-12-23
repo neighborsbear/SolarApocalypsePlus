@@ -11,6 +11,7 @@ import com.neighborsbear.solarapocalypseplus.world.SapAdvancements;
 import com.neighborsbear.solarapocalypseplus.world.item.SolarCellItem;
 import com.neighborsbear.solarapocalypseplus.world.menu.StellarStabilizerMenu;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
@@ -37,7 +38,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
@@ -346,7 +346,7 @@ public class StellarStabilizerBlockEntity extends BlockEntity implements EndingD
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("Beam", beamActive);
         tag.putInt("BeamPermille", beamPermille);
@@ -356,16 +356,6 @@ public class StellarStabilizerBlockEntity extends BlockEntity implements EndingD
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    /**
-     * 빔이 화면 밖에서도 그려지도록 위로 길게 잡는다 (Forge의 BlockEntity 확장 메서드, NeoForge 1.20.1에도 있음.
-     * 1.21 포팅 때는 렌더러 쪽으로 옮겨야 한다).
-     */
-    @Override
-    public AABB getRenderBoundingBox() {
-        return new AABB(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
-                worldPosition.getX() + 1, worldPosition.getY() + 1024, worldPosition.getZ() + 1);
     }
 
     /** 오른쪽 클릭: 전용 GUI를 연다. 설정으로 전지 칸이 줄었으면 숨은 칸의 아이템은 먼저 돌려준다. */
@@ -459,16 +449,16 @@ public class StellarStabilizerBlockEntity extends BlockEntity implements EndingD
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.put("Items", slots.createTag());
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.put("Items", slots.createTag(registries));
         tag.putDouble("Charged", charged);
         tag.putLong("LastTime", lastTime);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
         if (tag.contains("Beam")) {
             // 클라이언트가 받은 빔 상태 (getUpdateTag). 저장 데이터에는 없다.
             beamActive = tag.getBoolean("Beam");
@@ -479,7 +469,7 @@ public class StellarStabilizerBlockEntity extends BlockEntity implements EndingD
         slots.clearContent();
         ListTag items = tag.getList("Items", 10);
         for (int i = 0; i < items.size() && i < SIZE; i++) {
-            slots.setItem(i, ItemStack.of(items.getCompound(i)));
+            slots.setItem(i, ItemStack.parseOptional(registries, items.getCompound(i)));
         }
         loading = false;
         charged = tag.getDouble("Charged");
@@ -494,10 +484,10 @@ public class StellarStabilizerBlockEntity extends BlockEntity implements EndingD
 
         /** 칸 순서를 지키도록 빈 칸도 그대로 저장한다 (SimpleContainer.createTag는 빈 칸을 건너뛴다). */
         @Override
-        public ListTag createTag() {
+        public ListTag createTag(HolderLookup.Provider registries) {
             ListTag list = new ListTag();
             for (int i = 0; i < getContainerSize(); i++) {
-                list.add(getItem(i).save(new CompoundTag()));
+                list.add(getItem(i).saveOptional(registries));
             }
             return list;
         }

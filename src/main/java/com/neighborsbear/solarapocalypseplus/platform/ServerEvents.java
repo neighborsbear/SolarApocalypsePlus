@@ -13,17 +13,15 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.PlayerSetSpawnEvent;
-import net.minecraftforge.event.level.LevelEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.event.server.ServerStoppingEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.server.ServerLifecycleHooks;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-@Mod.EventBusSubscriber(modid = SolarApocalypsePlus.MODID)
+@EventBusSubscriber(modid = SolarApocalypsePlus.MODID)
 public final class ServerEvents {
     private static int tickCounter;
 
@@ -31,20 +29,14 @@ public final class ServerEvents {
     }
 
     @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
+    public static void onServerTick(ServerTickEvent.Post event) {
         // 1초(20틱)마다 한 번만 처리
         if (++tickCounter < 20) {
             return;
         }
         tickCounter = 0;
 
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (server == null) {
-            return;
-        }
+        MinecraftServer server = event.getServer();
         Apocalypse.trackHighest(server);
         PlanetClimate.update(server);
         Apocalypse.updateGenerationStage(server);
@@ -53,10 +45,7 @@ public final class ServerEvents {
         SapNetwork.syncHeat(server);
         MeteorFall.tick(server);
         SapAdvancements.tick(server);
-        // Distant Horizons 가 있을 때만 연동 클래스를 불러온다
-        if (PreviewStages.isActive()) {
-            com.neighborsbear.solarapocalypseplus.platform.compat.DistantHorizonsCompat.tick(server);
-        }
+        // 포팅 중: 45-8에서 DistantHorizonsCompat.tick(server) 를 되살린다 (PreviewStages.isActive() 일 때만)
 
         // 섬광은 오버월드에서만 보인다. 다른 차원에 있던 플레이어는 나중에 오버월드에 들어올 때 한 번 본다.
         if (Apocalypse.shouldFlash(server)) {
@@ -81,13 +70,7 @@ public final class ServerEvents {
         }
     }
 
-    /** 월드가 저장되고 닫히기 전 */
-    @SubscribeEvent
-    public static void onServerStopping(ServerStoppingEvent event) {
-        if (PreviewStages.isActive()) {
-            com.neighborsbear.solarapocalypseplus.platform.compat.DistantHorizonsCompat.stop(event.getServer());
-        }
-    }
+    // 포팅 중: 45-8에서 ServerStoppingEvent 의 DistantHorizonsCompat.stop(server) 를 되살린다 (월드가 저장되고 닫히기 전)
 
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {

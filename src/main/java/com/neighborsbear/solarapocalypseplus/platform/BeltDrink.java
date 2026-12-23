@@ -1,7 +1,6 @@
 package com.neighborsbear.solarapocalypseplus.platform;
 
 import com.neighborsbear.solarapocalypseplus.platform.network.BeltDrinkPacket;
-import com.neighborsbear.solarapocalypseplus.platform.network.SapNetwork;
 import com.neighborsbear.solarapocalypseplus.world.ExtraSlots;
 import com.neighborsbear.solarapocalypseplus.world.ModTags;
 import com.neighborsbear.solarapocalypseplus.world.item.CanteenItem;
@@ -10,8 +9,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
-import net.minecraftforge.event.ForgeEventFactory;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -72,7 +71,7 @@ public final class BeltDrink {
             return;
         }
         ItemStack stack = slots.get(0).stack();
-        int duration = Math.max(1, stack.getUseDuration());
+        int duration = Math.max(1, stack.getUseDuration(player));
         DRINKING.put(player.getUUID(), new State(stack, player.getInventory().selected, duration));
         send(player, stack.copy(), duration);
     }
@@ -118,7 +117,7 @@ public final class BeltDrink {
         ItemStack stack = slot.stack();
         playSound(player, stack);
         ItemStack before = stack.copy();
-        ItemStack result = ForgeEventFactory.onItemUseFinish(player, before, 0,
+        ItemStack result = EventHooks.onItemUseFinish(player, before, 0,
                 stack.finishUsingItem(player.level(), player));
         slot.set(result);
         DRINKING.remove(player.getUUID());
@@ -151,7 +150,7 @@ public final class BeltDrink {
     }
 
     private static void send(ServerPlayer player, ItemStack stack, int ticks) {
-        SapNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
                 new BeltDrinkPacket(player.getId(), stack, ticks));
     }
 }

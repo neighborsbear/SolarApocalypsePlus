@@ -1,6 +1,6 @@
 package com.neighborsbear.solarapocalypseplus.world.gen;
 
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModStructures;
 import net.minecraft.core.BlockPos;
@@ -15,7 +15,7 @@ import java.util.Optional;
  * 바닐라 구조물이라 위치가 시드로 미리 정해진다 (/locate, 나중의 메테오 나침반).
  */
 public class OldMeteorStructure extends Structure {
-    public static final Codec<OldMeteorStructure> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+    public static final MapCodec<OldMeteorStructure> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             settingsCodec(instance),
             MeteorSize.CODEC.fieldOf("size").forGetter(structure -> structure.size)
     ).apply(instance, OldMeteorStructure::new));

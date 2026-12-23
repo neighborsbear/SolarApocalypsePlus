@@ -32,7 +32,7 @@ public class Charred extends Zombie {
         boolean hit = super.doHurtTarget(target);
         if (hit && target instanceof LivingEntity living) {
             float difficulty = level().getCurrentDifficultyAt(blockPosition()).getEffectiveDifficulty();
-            living.setSecondsOnFire(2 * Math.max(1, (int) difficulty));
+            living.igniteForSeconds(2 * Math.max(1, (int) difficulty));
         }
         return hit;
     }

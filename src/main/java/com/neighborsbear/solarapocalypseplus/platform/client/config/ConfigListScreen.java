@@ -10,27 +10,27 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 /**
- * 설정의 한 묶음을 보여 주는 화면. ForgeConfigSpec 을 읽어 자동으로 만든다.
+ * 설정의 한 묶음을 보여 주는 화면. ModConfigSpec 을 읽어 자동으로 만든다.
  * 하위 묶음은 버튼으로 들어가고, 값은 종류별 위젯으로 편집한다.
  */
 public final class ConfigListScreen extends Screen {
     private final Screen parent;
     private final ConfigMainScreen session;
-    private final ForgeConfigSpec spec;
+    private final ModConfigSpec spec;
     private final Component root;
     private final List<String> path;
     private final boolean editable;
     private ConfigList list;
     private Button backButton;
 
-    ConfigListScreen(Screen parent, ConfigMainScreen session, ForgeConfigSpec spec, Component root,
+    ConfigListScreen(Screen parent, ConfigMainScreen session, ModConfigSpec spec, Component root,
                      List<String> path, boolean editable) {
         super(makeTitle(root, path));
         this.parent = parent;
@@ -52,7 +52,7 @@ public final class ConfigListScreen extends Screen {
     @Override
     protected void init() {
         double scroll = list != null ? list.getScrollAmount() : 0.0;
-        list = new ConfigList(minecraft, width, height, 32, height - 32, 24);
+        list = new ConfigList(minecraft, width, height - 64, 32, 24);
 
         // 순서는 정의 순서를 지키는 spec 쪽을 따른다
         UnmodifiableConfig level = path.isEmpty() ? spec.getSpec() : spec.getSpec().get(path);
@@ -63,14 +63,14 @@ public final class ConfigListScreen extends Screen {
             childPath.add(key);
             if (entry.getValue() instanceof UnmodifiableConfig) {
                 list.add(new ConfigEntry.Category(this, key, parentKey, childPath, spec.getLevelComment(childPath)));
-            } else if (entry.getValue() instanceof ForgeConfigSpec.ValueSpec valueSpec) {
-                ForgeConfigSpec.ConfigValue<?> value = spec.getValues().get(childPath);
+            } else if (entry.getValue() instanceof ModConfigSpec.ValueSpec valueSpec) {
+                ModConfigSpec.ConfigValue<?> value = spec.getValues().get(childPath);
                 if (value != null) {
                     list.add(ConfigEntry.create(this, key, parentKey, value, valueSpec));
                 }
             }
         }
-        addWidget(list);
+        addRenderableWidget(list);
         list.setScrollAmount(scroll);
 
         backButton = addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, b -> onClose())
@@ -81,13 +81,11 @@ public final class ConfigListScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
-        list.render(graphics, mouseX, mouseY, partialTick);
+        super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, title, width / 2, 8, 0xFFFFFF);
         if (!editable) {
             graphics.drawCenteredString(font, ConfigScreens.text("readonly"), width / 2, 20, 0xAAAAAA);
         }
-        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override
@@ -101,7 +99,7 @@ public final class ConfigListScreen extends Screen {
         return session;
     }
 
-    ForgeConfigSpec spec() {
+    ModConfigSpec spec() {
         return spec;
     }
 
@@ -125,8 +123,8 @@ public final class ConfigListScreen extends Screen {
     }
 
     static final class ConfigList extends ContainerObjectSelectionList<ConfigEntry> {
-        ConfigList(Minecraft minecraft, int width, int height, int top, int bottom, int itemHeight) {
-            super(minecraft, width, height, top, bottom, itemHeight);
+        ConfigList(Minecraft minecraft, int width, int height, int top, int itemHeight) {
+            super(minecraft, width, height, top, itemHeight);
         }
 
         void add(ConfigEntry entry) {

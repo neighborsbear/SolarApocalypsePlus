@@ -1,21 +1,19 @@
 package com.neighborsbear.solarapocalypseplus.world.item;
 
+import com.neighborsbear.solarapocalypseplus.platform.registry.ModDataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
 /**
  * 태양 전지 (22-4). 태양 집열기에 넣어 낮 동안 충전하고, 항성 안정화 장치에 넣는다.
- * 충전량은 0~1 비율로 아이템 NBT "Charge"에 저장한다 (클라이언트가 서버 설정을 몰라도 막대를 그릴 수 있게).
+ * 충전량은 0~1 비율로 데이터 컴포넌트에 저장한다 (클라이언트가 서버 설정을 몰라도 막대를 그릴 수 있게).
  */
 public class SolarCellItem extends Item {
-    private static final String TAG = "Charge";
     private static final int BAR_COLOR = 0xFFC83C;
 
     public SolarCellItem(Properties properties) {
@@ -23,11 +21,11 @@ public class SolarCellItem extends Item {
     }
 
     public static double charge(ItemStack stack) {
-        return stack.getTag() == null ? 0.0 : Mth.clamp(stack.getTag().getDouble(TAG), 0.0, 1.0);
+        return Mth.clamp(stack.getOrDefault(ModDataComponents.SOLAR_CHARGE, 0.0), 0.0, 1.0);
     }
 
     public static void setCharge(ItemStack stack, double charge) {
-        stack.getOrCreateTag().putDouble(TAG, Mth.clamp(charge, 0.0, 1.0));
+        stack.set(ModDataComponents.SOLAR_CHARGE, Mth.clamp(charge, 0.0, 1.0));
     }
 
     public static boolean isFull(ItemStack stack) {
@@ -62,7 +60,7 @@ public class SolarCellItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("item.solarapocalypseplus.solar_cell.charge", (int) Math.floor(charge(stack) * 100)));
     }
 }

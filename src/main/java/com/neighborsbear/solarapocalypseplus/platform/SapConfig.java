@@ -1,6 +1,6 @@
 package com.neighborsbear.solarapocalypseplus.platform;
 
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 import com.neighborsbear.solarapocalypseplus.core.TemperatureSystem;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.core.DangerLine;
@@ -33,8 +33,8 @@ import com.neighborsbear.solarapocalypseplus.world.block.entity.StellarStabilize
 import com.neighborsbear.solarapocalypseplus.world.block.entity.SunObserverBlockEntity;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import com.neighborsbear.solarapocalypseplus.world.RelayFlames;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.Arrays;
@@ -52,22 +52,22 @@ public final class SapConfig {
     public enum HeatHudMode { ALWAYS, WHEN_HOT, OFF }
 
     public static final Common COMMON;
-    public static final ForgeConfigSpec COMMON_SPEC;
+    public static final ModConfigSpec COMMON_SPEC;
     public static final Client CLIENT;
-    public static final ForgeConfigSpec CLIENT_SPEC;
+    public static final ModConfigSpec CLIENT_SPEC;
     public static final Server SERVER;
-    public static final ForgeConfigSpec SERVER_SPEC;
+    public static final ModConfigSpec SERVER_SPEC;
 
     static {
-        Pair<Common, ForgeConfigSpec> common = new ForgeConfigSpec.Builder().configure(Common::new);
+        Pair<Common, ModConfigSpec> common = new ModConfigSpec.Builder().configure(Common::new);
         COMMON = common.getLeft();
         COMMON_SPEC = common.getRight();
 
-        Pair<Client, ForgeConfigSpec> client = new ForgeConfigSpec.Builder().configure(Client::new);
+        Pair<Client, ModConfigSpec> client = new ModConfigSpec.Builder().configure(Client::new);
         CLIENT = client.getLeft();
         CLIENT_SPEC = client.getRight();
 
-        Pair<Server, ForgeConfigSpec> server = new ForgeConfigSpec.Builder().configure(Server::new);
+        Pair<Server, ModConfigSpec> server = new ModConfigSpec.Builder().configure(Server::new);
         SERVER = server.getLeft();
         SERVER_SPEC = server.getRight();
     }
@@ -196,9 +196,9 @@ public final class SapConfig {
     }
 
     public static final class Common {
-        public final ForgeConfigSpec.ConfigValue<String> commandAlias;
+        public final ModConfigSpec.ConfigValue<String> commandAlias;
 
-        Common(ForgeConfigSpec.Builder builder) {
+        Common(ModConfigSpec.Builder builder) {
             builder.push("general");
             commandAlias = builder
                     .comment("Short alias for /solarapocalypseplus (lowercase letters, digits, _).",
@@ -210,79 +210,79 @@ public final class SapConfig {
     }
 
     public static final class Client {
-        public final ForgeConfigSpec.BooleanValue flashEnabled;
-        public final ForgeConfigSpec.BooleanValue stabilizerStarAnimation;
-        public final ForgeConfigSpec.DoubleValue flashMaxOpacity;
-        public final ForgeConfigSpec.BooleanValue endEffectEnabled;
-        public final ForgeConfigSpec.DoubleValue endWhiteOpacity;
-        public final ForgeConfigSpec.BooleanValue skyEffectsEnabled;
-        public final ForgeConfigSpec.DoubleValue[] sunSizeStart = new ForgeConfigSpec.DoubleValue[Stage.values().length];
-        public final ForgeConfigSpec.DoubleValue[] sunSizeEnd = new ForgeConfigSpec.DoubleValue[Stage.values().length];
+        public final ModConfigSpec.BooleanValue flashEnabled;
+        public final ModConfigSpec.BooleanValue stabilizerStarAnimation;
+        public final ModConfigSpec.DoubleValue flashMaxOpacity;
+        public final ModConfigSpec.BooleanValue endEffectEnabled;
+        public final ModConfigSpec.DoubleValue endWhiteOpacity;
+        public final ModConfigSpec.BooleanValue skyEffectsEnabled;
+        public final ModConfigSpec.DoubleValue[] sunSizeStart = new ModConfigSpec.DoubleValue[Stage.values().length];
+        public final ModConfigSpec.DoubleValue[] sunSizeEnd = new ModConfigSpec.DoubleValue[Stage.values().length];
 
         /** 태양 크기 기본값 (유예~종말). 레거시 수치(최대 13배)를 새 단계에 옮긴 것. */
         private static final double[] DEFAULT_SUN_SIZE_START = {1.0, 1.1, 2.5, 9.5, 10.2, 13.0, 13.0};
         private static final double[] DEFAULT_SUN_SIZE_END = {1.0, 2.5, 9.5, 10.2, 13.0, 13.0, 13.0};
 
-        public final ForgeConfigSpec.DoubleValue[] rednessStart = new ForgeConfigSpec.DoubleValue[Stage.values().length];
-        public final ForgeConfigSpec.DoubleValue[] rednessEnd = new ForgeConfigSpec.DoubleValue[Stage.values().length];
-        public final ForgeConfigSpec.ConfigValue<String> skyTint;
-        public final ForgeConfigSpec.ConfigValue<String> fogTint;
-        public final ForgeConfigSpec.ConfigValue<String> sunsetTint;
-        public final ForgeConfigSpec.DoubleValue[] moonRednessStart = new ForgeConfigSpec.DoubleValue[Stage.values().length];
-        public final ForgeConfigSpec.DoubleValue[] moonRednessEnd = new ForgeConfigSpec.DoubleValue[Stage.values().length];
-        public final ForgeConfigSpec.ConfigValue<String> moonTint;
-        public final ForgeConfigSpec.BooleanValue adAstraSky;
-        public final ForgeConfigSpec.ConfigValue<String> adAstraSunGlowTint;
-        public final ForgeConfigSpec.ConfigValue<List<? extends String>> adAstraDimensions;
-        public final ForgeConfigSpec.BooleanValue adAstraEarth;
+        public final ModConfigSpec.DoubleValue[] rednessStart = new ModConfigSpec.DoubleValue[Stage.values().length];
+        public final ModConfigSpec.DoubleValue[] rednessEnd = new ModConfigSpec.DoubleValue[Stage.values().length];
+        public final ModConfigSpec.ConfigValue<String> skyTint;
+        public final ModConfigSpec.ConfigValue<String> fogTint;
+        public final ModConfigSpec.ConfigValue<String> sunsetTint;
+        public final ModConfigSpec.DoubleValue[] moonRednessStart = new ModConfigSpec.DoubleValue[Stage.values().length];
+        public final ModConfigSpec.DoubleValue[] moonRednessEnd = new ModConfigSpec.DoubleValue[Stage.values().length];
+        public final ModConfigSpec.ConfigValue<String> moonTint;
+        public final ModConfigSpec.BooleanValue adAstraSky;
+        public final ModConfigSpec.ConfigValue<String> adAstraSunGlowTint;
+        public final ModConfigSpec.ConfigValue<List<? extends String>> adAstraDimensions;
+        public final ModConfigSpec.BooleanValue adAstraEarth;
         /** 지구 후광 색: 1단계 … 종말, 복원 (유예는 Ad Astra 색 그대로) */
         @SuppressWarnings("unchecked")
-        public final ForgeConfigSpec.ConfigValue<String>[] adAstraEarthGlow = new ForgeConfigSpec.ConfigValue[Stage.values().length];
-        public final ForgeConfigSpec.BooleanValue restoreAnimation;
-        public final ForgeConfigSpec.IntValue restoreSeconds;
-        public final ForgeConfigSpec.DoubleValue nebulaOpacity;
-        public final ForgeConfigSpec.DoubleValue nebulaSize;
-        public final ForgeConfigSpec.DoubleValue nebulaMaxSize;
-        public final ForgeConfigSpec.ConfigValue<List<? extends Integer>> nebulaVariants;
-        public final ForgeConfigSpec.BooleanValue shootingStars;
-        public final ForgeConfigSpec.DoubleValue shootingStarBrightness;
-        public final ForgeConfigSpec.BooleanValue restoreSounds;
-        public final ForgeConfigSpec.DoubleValue restoreSoundVolume;
-        public final ForgeConfigSpec.ConfigValue<String> restoreStartSound;
-        public final ForgeConfigSpec.ConfigValue<String> restoreHumSound;
-        public final ForgeConfigSpec.ConfigValue<String> restoreCollapseSound;
-        public final ForgeConfigSpec.ConfigValue<String> restoreEndSound;
-        public final ForgeConfigSpec.EnumValue<HeatHudMode> heatHud;
-        public final ForgeConfigSpec.IntValue heatHudOffsetX;
-        public final ForgeConfigSpec.IntValue heatHudOffsetY;
-        public final ForgeConfigSpec.BooleanValue heatVignette;
-        public final ForgeConfigSpec.IntValue heatVignetteStart;
-        public final ForgeConfigSpec.DoubleValue heatVignetteMaxOpacity;
-        public final ForgeConfigSpec.BooleanValue heatVignettePulse;
-        public final ForgeConfigSpec.BooleanValue heatHaze;
-        public final ForgeConfigSpec.IntValue heatHazeStartLevel;
-        public final ForgeConfigSpec.DoubleValue heatHazeMaxStrength;
-        public final ForgeConfigSpec.BooleanValue heatHazeMotion;
-        public final ForgeConfigSpec.BooleanValue ashParticles;
-        public final ForgeConfigSpec.IntValue ashRadius;
-        public final ForgeConfigSpec.DoubleValue[] ashPerTick = new ForgeConfigSpec.DoubleValue[Stage.values().length];
-        public final ForgeConfigSpec.BooleanValue steamParticles;
-        public final ForgeConfigSpec.DoubleValue steamPerPuff;
-        public final ForgeConfigSpec.BooleanValue heartbeat;
-        public final ForgeConfigSpec.DoubleValue heartbeatVolume;
-        public final ForgeConfigSpec.BooleanValue sweat;
-        public final ForgeConfigSpec.DoubleValue umbrellaArmSwing;
-        public final ForgeConfigSpec.BooleanValue canteenDrinkPose;
-        public final ForgeConfigSpec.BooleanValue wind;
-        public final ForgeConfigSpec.ConfigValue<String> windSound;
-        public final ForgeConfigSpec.DoubleValue[] windVolume = new ForgeConfigSpec.DoubleValue[Stage.values().length];
-        public final ForgeConfigSpec.BooleanValue crackle;
-        public final ForgeConfigSpec.ConfigValue<String> crackleSound;
-        public final ForgeConfigSpec.DoubleValue[] cracklePerSecond = new ForgeConfigSpec.DoubleValue[Stage.values().length];
-        public final ForgeConfigSpec.BooleanValue rumble;
-        public final ForgeConfigSpec.ConfigValue<String> rumbleSound;
-        public final ForgeConfigSpec.EnumValue<Stage> rumbleStage;
-        public final ForgeConfigSpec.IntValue rumbleInterval;
+        public final ModConfigSpec.ConfigValue<String>[] adAstraEarthGlow = new ModConfigSpec.ConfigValue[Stage.values().length];
+        public final ModConfigSpec.BooleanValue restoreAnimation;
+        public final ModConfigSpec.IntValue restoreSeconds;
+        public final ModConfigSpec.DoubleValue nebulaOpacity;
+        public final ModConfigSpec.DoubleValue nebulaSize;
+        public final ModConfigSpec.DoubleValue nebulaMaxSize;
+        public final ModConfigSpec.ConfigValue<List<? extends Integer>> nebulaVariants;
+        public final ModConfigSpec.BooleanValue shootingStars;
+        public final ModConfigSpec.DoubleValue shootingStarBrightness;
+        public final ModConfigSpec.BooleanValue restoreSounds;
+        public final ModConfigSpec.DoubleValue restoreSoundVolume;
+        public final ModConfigSpec.ConfigValue<String> restoreStartSound;
+        public final ModConfigSpec.ConfigValue<String> restoreHumSound;
+        public final ModConfigSpec.ConfigValue<String> restoreCollapseSound;
+        public final ModConfigSpec.ConfigValue<String> restoreEndSound;
+        public final ModConfigSpec.EnumValue<HeatHudMode> heatHud;
+        public final ModConfigSpec.IntValue heatHudOffsetX;
+        public final ModConfigSpec.IntValue heatHudOffsetY;
+        public final ModConfigSpec.BooleanValue heatVignette;
+        public final ModConfigSpec.IntValue heatVignetteStart;
+        public final ModConfigSpec.DoubleValue heatVignetteMaxOpacity;
+        public final ModConfigSpec.BooleanValue heatVignettePulse;
+        public final ModConfigSpec.BooleanValue heatHaze;
+        public final ModConfigSpec.IntValue heatHazeStartLevel;
+        public final ModConfigSpec.DoubleValue heatHazeMaxStrength;
+        public final ModConfigSpec.BooleanValue heatHazeMotion;
+        public final ModConfigSpec.BooleanValue ashParticles;
+        public final ModConfigSpec.IntValue ashRadius;
+        public final ModConfigSpec.DoubleValue[] ashPerTick = new ModConfigSpec.DoubleValue[Stage.values().length];
+        public final ModConfigSpec.BooleanValue steamParticles;
+        public final ModConfigSpec.DoubleValue steamPerPuff;
+        public final ModConfigSpec.BooleanValue heartbeat;
+        public final ModConfigSpec.DoubleValue heartbeatVolume;
+        public final ModConfigSpec.BooleanValue sweat;
+        public final ModConfigSpec.DoubleValue umbrellaArmSwing;
+        public final ModConfigSpec.BooleanValue canteenDrinkPose;
+        public final ModConfigSpec.BooleanValue wind;
+        public final ModConfigSpec.ConfigValue<String> windSound;
+        public final ModConfigSpec.DoubleValue[] windVolume = new ModConfigSpec.DoubleValue[Stage.values().length];
+        public final ModConfigSpec.BooleanValue crackle;
+        public final ModConfigSpec.ConfigValue<String> crackleSound;
+        public final ModConfigSpec.DoubleValue[] cracklePerSecond = new ModConfigSpec.DoubleValue[Stage.values().length];
+        public final ModConfigSpec.BooleanValue rumble;
+        public final ModConfigSpec.ConfigValue<String> rumbleSound;
+        public final ModConfigSpec.EnumValue<Stage> rumbleStage;
+        public final ModConfigSpec.IntValue rumbleInterval;
 
         /** 행성별 화면 효과 (40-1), Server.PLANETS 순서: 지구 궤도, 달, 달 궤도, 화성, 화성 궤도 */
         private static final double[] DEFAULT_PLANET_ASH = {0.0, 0.3, 0.0, 0.5, 0.0};
@@ -291,11 +291,11 @@ public final class SapConfig {
         private static final double[] DEFAULT_PLANET_CRACKLE = {0.0, 0.0, 0.0, 0.5, 0.0};
         /** 울림: 땅으로 전해지므로 땅이 있는 달·화성만 */
         private static final boolean[] DEFAULT_PLANET_RUMBLE = {false, true, false, true, false};
-        public final ForgeConfigSpec.BooleanValue[] planetHaze = new ForgeConfigSpec.BooleanValue[Server.PLANETS.length];
-        public final ForgeConfigSpec.DoubleValue[] planetAshRate = new ForgeConfigSpec.DoubleValue[Server.PLANETS.length];
-        public final ForgeConfigSpec.DoubleValue[] planetWindRate = new ForgeConfigSpec.DoubleValue[Server.PLANETS.length];
-        public final ForgeConfigSpec.DoubleValue[] planetCrackleRate = new ForgeConfigSpec.DoubleValue[Server.PLANETS.length];
-        public final ForgeConfigSpec.BooleanValue[] planetRumble = new ForgeConfigSpec.BooleanValue[Server.PLANETS.length];
+        public final ModConfigSpec.BooleanValue[] planetHaze = new ModConfigSpec.BooleanValue[Server.PLANETS.length];
+        public final ModConfigSpec.DoubleValue[] planetAshRate = new ModConfigSpec.DoubleValue[Server.PLANETS.length];
+        public final ModConfigSpec.DoubleValue[] planetWindRate = new ModConfigSpec.DoubleValue[Server.PLANETS.length];
+        public final ModConfigSpec.DoubleValue[] planetCrackleRate = new ModConfigSpec.DoubleValue[Server.PLANETS.length];
+        public final ModConfigSpec.BooleanValue[] planetRumble = new ModConfigSpec.BooleanValue[Server.PLANETS.length];
 
         /** 바람 크기·타닥 소리 초당 횟수 기본값 (유예~종말) */
         private static final double[] DEFAULT_WIND_VOLUME = {0.0, 0.0, 0.0, 0.3, 0.5, 0.7, 0.9};
@@ -308,7 +308,7 @@ public final class SapConfig {
         private static final double[] DEFAULT_REDNESS_START = {0.0, 0.0, 0.1, 0.25, 0.4, 0.55, 0.7};
         private static final double[] DEFAULT_REDNESS_END = {0.0, 0.1, 0.25, 0.4, 0.55, 0.7, 0.7};
 
-        Client(ForgeConfigSpec.Builder builder) {
+        Client(ModConfigSpec.Builder builder) {
             builder.comment("Accessibility settings. PHOTOSENSITIVITY WARNING:",
                     "this mod shows a full-screen white flash once when the apocalypse begins.");
             builder.push("accessibility");
@@ -686,7 +686,7 @@ public final class SapConfig {
         }
 
         /** 이 차원의 배율: 오버월드 1, 행성은 설정, 그 밖 0. */
-        private static double planetRate(ForgeConfigSpec.DoubleValue[] rates, ResourceKey<Level> dimension) {
+        private static double planetRate(ModConfigSpec.DoubleValue[] rates, ResourceKey<Level> dimension) {
             if (dimension == Level.OVERWORLD) {
                 return 1.0;
             }
@@ -695,7 +695,7 @@ public final class SapConfig {
         }
 
         /** 이 차원에서 켜져 있는가: 오버월드 켬, 행성은 설정, 그 밖 끔. */
-        private static boolean planetFlag(ForgeConfigSpec.BooleanValue[] flags, ResourceKey<Level> dimension) {
+        private static boolean planetFlag(ModConfigSpec.BooleanValue[] flags, ResourceKey<Level> dimension) {
             if (dimension == Level.OVERWORLD) {
                 return true;
             }
@@ -727,71 +727,71 @@ public final class SapConfig {
     public static final class Server {
         /** 별똥별 분당 평균 개수 기본값 (유예~종말). 3단계는 메테오(4단계)보다 한 단계 앞선 예고 */
         private static final double[] DEFAULT_SHOOTING_STARS_PER_MINUTE = {0.0, 0.0, 0.0, 10.0, 40.0, 120.0, 300.0};
-        public final ForgeConfigSpec.DoubleValue[] shootingStarsPerMinute = new ForgeConfigSpec.DoubleValue[Stage.values().length];
-        public final ForgeConfigSpec.DoubleValue shootingStarMaxLength;
-        public final ForgeConfigSpec.BooleanValue curiosEnabled;
-        public final ForgeConfigSpec.BooleanValue beltDrink;
-        public final ForgeConfigSpec.BooleanValue dhPreviews;
-        public final ForgeConfigSpec.IntValue dhMaxTickMillis;
-        public final ForgeConfigSpec.DoubleValue sunScaleEarthOrbit;
-        public final ForgeConfigSpec.DoubleValue sunScaleMoon;
-        public final ForgeConfigSpec.DoubleValue sunScaleMars;
-        public final ForgeConfigSpec.DoubleValue sunScaleVenus;
-        public final ForgeConfigSpec.DoubleValue sunScaleMercury;
-        public final ForgeConfigSpec.EnumValue<TemperatureSystem> temperatureSystem;
-        public final ForgeConfigSpec.IntValue[] tanSteps = new ForgeConfigSpec.IntValue[4];
-        public final ForgeConfigSpec.DoubleValue tanStrokeDamage;
-        public final ForgeConfigSpec.DoubleValue tanThirstPerHeat;
-        public final ForgeConfigSpec.DoubleValue tanThirstPerHeatGeared;
-        public final ForgeConfigSpec.DoubleValue tanThirstGearCurve;
-        public final ForgeConfigSpec.IntValue tanHeatStepSeconds;
-        public final ForgeConfigSpec.BooleanValue tanArmorCap;
-        public final ForgeConfigSpec.BooleanValue rememberHighestDay;
-        public final ForgeConfigSpec.IntValue stage1StartDay;
-        public final ForgeConfigSpec.IntValue stage2StartDay;
-        public final ForgeConfigSpec.IntValue stage3StartDay;
-        public final ForgeConfigSpec.IntValue stage4StartDay;
-        public final ForgeConfigSpec.IntValue lastStartDay;
-        public final ForgeConfigSpec.IntValue doomStartDay;
-        public final ForgeConfigSpec.BooleanValue doomEnabled;
-        public final ForgeConfigSpec.EnumValue<DoomMode> doomMode;
-        public final ForgeConfigSpec.DoubleValue endDamage;
+        public final ModConfigSpec.DoubleValue[] shootingStarsPerMinute = new ModConfigSpec.DoubleValue[Stage.values().length];
+        public final ModConfigSpec.DoubleValue shootingStarMaxLength;
+        public final ModConfigSpec.BooleanValue curiosEnabled;
+        public final ModConfigSpec.BooleanValue beltDrink;
+        public final ModConfigSpec.BooleanValue dhPreviews;
+        public final ModConfigSpec.IntValue dhMaxTickMillis;
+        public final ModConfigSpec.DoubleValue sunScaleEarthOrbit;
+        public final ModConfigSpec.DoubleValue sunScaleMoon;
+        public final ModConfigSpec.DoubleValue sunScaleMars;
+        public final ModConfigSpec.DoubleValue sunScaleVenus;
+        public final ModConfigSpec.DoubleValue sunScaleMercury;
+        public final ModConfigSpec.EnumValue<TemperatureSystem> temperatureSystem;
+        public final ModConfigSpec.IntValue[] tanSteps = new ModConfigSpec.IntValue[4];
+        public final ModConfigSpec.DoubleValue tanStrokeDamage;
+        public final ModConfigSpec.DoubleValue tanThirstPerHeat;
+        public final ModConfigSpec.DoubleValue tanThirstPerHeatGeared;
+        public final ModConfigSpec.DoubleValue tanThirstGearCurve;
+        public final ModConfigSpec.IntValue tanHeatStepSeconds;
+        public final ModConfigSpec.BooleanValue tanArmorCap;
+        public final ModConfigSpec.BooleanValue rememberHighestDay;
+        public final ModConfigSpec.IntValue stage1StartDay;
+        public final ModConfigSpec.IntValue stage2StartDay;
+        public final ModConfigSpec.IntValue stage3StartDay;
+        public final ModConfigSpec.IntValue stage4StartDay;
+        public final ModConfigSpec.IntValue lastStartDay;
+        public final ModConfigSpec.IntValue doomStartDay;
+        public final ModConfigSpec.BooleanValue doomEnabled;
+        public final ModConfigSpec.EnumValue<DoomMode> doomMode;
+        public final ModConfigSpec.DoubleValue endDamage;
 
-        public final ForgeConfigSpec.DoubleValue[] sunRate = new ForgeConfigSpec.DoubleValue[Stage.values().length];
-        public final ForgeConfigSpec.IntValue[] ambientMinY = new ForgeConfigSpec.IntValue[Stage.values().length];
-        public final ForgeConfigSpec.DoubleValue[] ambientRate = new ForgeConfigSpec.DoubleValue[Stage.values().length];
-        public final ForgeConfigSpec.BooleanValue[] fireSky = new ForgeConfigSpec.BooleanValue[Stage.values().length];
-        public final ForgeConfigSpec.IntValue[] fireMinY = new ForgeConfigSpec.IntValue[Stage.values().length];
-        public final ForgeConfigSpec.BooleanValue[] rainAllowed = new ForgeConfigSpec.BooleanValue[Stage.values().length];
-        public final ForgeConfigSpec.BooleanValue[] heatStroke = new ForgeConfigSpec.BooleanValue[Stage.values().length];
+        public final ModConfigSpec.DoubleValue[] sunRate = new ModConfigSpec.DoubleValue[Stage.values().length];
+        public final ModConfigSpec.IntValue[] ambientMinY = new ModConfigSpec.IntValue[Stage.values().length];
+        public final ModConfigSpec.DoubleValue[] ambientRate = new ModConfigSpec.DoubleValue[Stage.values().length];
+        public final ModConfigSpec.BooleanValue[] fireSky = new ModConfigSpec.BooleanValue[Stage.values().length];
+        public final ModConfigSpec.IntValue[] fireMinY = new ModConfigSpec.IntValue[Stage.values().length];
+        public final ModConfigSpec.BooleanValue[] rainAllowed = new ModConfigSpec.BooleanValue[Stage.values().length];
+        public final ModConfigSpec.BooleanValue[] heatStroke = new ModConfigSpec.BooleanValue[Stage.values().length];
 
-        public final ForgeConfigSpec.BooleanValue interpolateWithinStage;
-        public final ForgeConfigSpec.DoubleValue shadeCooling;
-        public final ForgeConfigSpec.DoubleValue rainCooling;
-        public final ForgeConfigSpec.DoubleValue waterCooling;
-        public final ForgeConfigSpec.IntValue level1;
-        public final ForgeConfigSpec.IntValue level2;
-        public final ForgeConfigSpec.IntValue level3;
-        public final ForgeConfigSpec.IntValue level4;
-        public final ForgeConfigSpec.DoubleValue heatStrokeDamage;
-        public final ForgeConfigSpec.IntValue drinkSmall;
-        public final ForgeConfigSpec.IntValue drinkMedium;
-        public final ForgeConfigSpec.IntValue drinkLarge;
+        public final ModConfigSpec.BooleanValue interpolateWithinStage;
+        public final ModConfigSpec.DoubleValue shadeCooling;
+        public final ModConfigSpec.DoubleValue rainCooling;
+        public final ModConfigSpec.DoubleValue waterCooling;
+        public final ModConfigSpec.IntValue level1;
+        public final ModConfigSpec.IntValue level2;
+        public final ModConfigSpec.IntValue level3;
+        public final ModConfigSpec.IntValue level4;
+        public final ModConfigSpec.DoubleValue heatStrokeDamage;
+        public final ModConfigSpec.IntValue drinkSmall;
+        public final ModConfigSpec.IntValue drinkMedium;
+        public final ModConfigSpec.IntValue drinkLarge;
 
-        public final ForgeConfigSpec.BooleanValue charredConversion;
-        public final ForgeConfigSpec.DoubleValue[] charredSpawnChance = new ForgeConfigSpec.DoubleValue[Stage.values().length];
+        public final ModConfigSpec.BooleanValue charredConversion;
+        public final ModConfigSpec.DoubleValue[] charredSpawnChance = new ModConfigSpec.DoubleValue[Stage.values().length];
 
-        public final ForgeConfigSpec.BooleanValue entitiesEnabled;
-        public final ForgeConfigSpec.EnumValue<Stage> entitiesStartStage;
-        public final ForgeConfigSpec.IntValue entityCheckInterval;
-        public final ForgeConfigSpec.IntValue[] itemWarningTime = new ForgeConfigSpec.IntValue[Stage.values().length];
-        public final ForgeConfigSpec.IntValue[] objectWarningTime = new ForgeConfigSpec.IntValue[Stage.values().length];
-        public final ForgeConfigSpec.BooleanValue projectilesSpreadFire;
+        public final ModConfigSpec.BooleanValue entitiesEnabled;
+        public final ModConfigSpec.EnumValue<Stage> entitiesStartStage;
+        public final ModConfigSpec.IntValue entityCheckInterval;
+        public final ModConfigSpec.IntValue[] itemWarningTime = new ModConfigSpec.IntValue[Stage.values().length];
+        public final ModConfigSpec.IntValue[] objectWarningTime = new ModConfigSpec.IntValue[Stage.values().length];
+        public final ModConfigSpec.BooleanValue projectilesSpreadFire;
 
-        public final ForgeConfigSpec.BooleanValue relayFlameEnabled;
-        public final ForgeConfigSpec.BooleanValue netherEnabled;
-        public final ForgeConfigSpec.ConfigValue<List<? extends String>> engulfedDimensions;
-        public final ForgeConfigSpec.DoubleValue engulfedDamage;
+        public final ModConfigSpec.BooleanValue relayFlameEnabled;
+        public final ModConfigSpec.BooleanValue netherEnabled;
+        public final ModConfigSpec.ConfigValue<List<? extends String>> engulfedDimensions;
+        public final ModConfigSpec.DoubleValue engulfedDamage;
         /** Ad Astra 행성별 기후: 차원 id, 설정 키, 위험도, 최대 단계, 추위 없어지는 단계 */
         public static final String[][] PLANETS = {
                 {"ad_astra:earth_orbit", "planetEarthOrbit"}, {"ad_astra:moon", "planetMoon"},
@@ -812,64 +812,64 @@ public final class SapConfig {
                 {1.2, 0.5, 1.0, 1.5, 1.0, 1.0}, {1.5, 0.5, 1.0, 2.0, 1.0, 1.0}};
         /** 대기가 없는 곳: 별똥별이 낮에도 보인다. 달·궤도는 켬, 화성은 끔. */
         private static final boolean[] PLANET_AIRLESS = {true, true, true, false, true};
-        public final ForgeConfigSpec.BooleanValue[] planetAirless = new ForgeConfigSpec.BooleanValue[PLANETS.length];
-        public final ForgeConfigSpec.DoubleValue[][] planetRates =
-                new ForgeConfigSpec.DoubleValue[PLANETS.length][PLANET_RATE_KEYS.length];
-        public final ForgeConfigSpec.DoubleValue[] planetDanger = new ForgeConfigSpec.DoubleValue[PLANETS.length];
+        public final ModConfigSpec.BooleanValue[] planetAirless = new ModConfigSpec.BooleanValue[PLANETS.length];
+        public final ModConfigSpec.DoubleValue[][] planetRates =
+                new ModConfigSpec.DoubleValue[PLANETS.length][PLANET_RATE_KEYS.length];
+        public final ModConfigSpec.DoubleValue[] planetDanger = new ModConfigSpec.DoubleValue[PLANETS.length];
         @SuppressWarnings("unchecked")
-        public final ForgeConfigSpec.EnumValue<Stage>[] planetMaxStage = new ForgeConfigSpec.EnumValue[PLANETS.length];
+        public final ModConfigSpec.EnumValue<Stage>[] planetMaxStage = new ModConfigSpec.EnumValue[PLANETS.length];
         @SuppressWarnings("unchecked")
-        public final ForgeConfigSpec.EnumValue<Stage>[] planetNoColdFrom = new ForgeConfigSpec.EnumValue[PLANETS.length];
-        public final ForgeConfigSpec.IntValue comfortTemperature;
-        public final ForgeConfigSpec.DoubleValue scorchingDamage;
-        public final ForgeConfigSpec.IntValue scorchingRange;
-        public final ForgeConfigSpec.BooleanValue fallEnabled;
-        public final ForgeConfigSpec.DoubleValue[] fallInterval = new ForgeConfigSpec.DoubleValue[Stage.values().length];
-        public final ForgeConfigSpec.IntValue[] sizeWeight = new ForgeConfigSpec.IntValue[MeteorSize.values().length];
-        public final ForgeConfigSpec.DoubleValue[] explosionPower = new ForgeConfigSpec.DoubleValue[MeteorSize.values().length];
-        public final ForgeConfigSpec.IntValue minDistance;
-        public final ForgeConfigSpec.BooleanValue smashEntities;
-        public final ForgeConfigSpec.DoubleValue entityDamage;
-        public final ForgeConfigSpec.IntValue compassSearchRadius;
-        public final ForgeConfigSpec.IntValue compassCooldown;
-        public final ForgeConfigSpec.IntValue compassFailCooldown;
-        public final ForgeConfigSpec.BooleanValue oldMeteors;
-        public final ForgeConfigSpec.BooleanValue recentMeteors;
-        public final ForgeConfigSpec.DoubleValue[] recentChance = new ForgeConfigSpec.DoubleValue[Stage.values().length];
-        public final ForgeConfigSpec.IntValue[] craterRadius = new ForgeConfigSpec.IntValue[MeteorSize.values().length];
-        public final ForgeConfigSpec.BooleanValue endEnabled;
+        public final ModConfigSpec.EnumValue<Stage>[] planetNoColdFrom = new ModConfigSpec.EnumValue[PLANETS.length];
+        public final ModConfigSpec.IntValue comfortTemperature;
+        public final ModConfigSpec.DoubleValue scorchingDamage;
+        public final ModConfigSpec.IntValue scorchingRange;
+        public final ModConfigSpec.BooleanValue fallEnabled;
+        public final ModConfigSpec.DoubleValue[] fallInterval = new ModConfigSpec.DoubleValue[Stage.values().length];
+        public final ModConfigSpec.IntValue[] sizeWeight = new ModConfigSpec.IntValue[MeteorSize.values().length];
+        public final ModConfigSpec.DoubleValue[] explosionPower = new ModConfigSpec.DoubleValue[MeteorSize.values().length];
+        public final ModConfigSpec.IntValue minDistance;
+        public final ModConfigSpec.BooleanValue smashEntities;
+        public final ModConfigSpec.DoubleValue entityDamage;
+        public final ModConfigSpec.IntValue compassSearchRadius;
+        public final ModConfigSpec.IntValue compassCooldown;
+        public final ModConfigSpec.IntValue compassFailCooldown;
+        public final ModConfigSpec.BooleanValue oldMeteors;
+        public final ModConfigSpec.BooleanValue recentMeteors;
+        public final ModConfigSpec.DoubleValue[] recentChance = new ModConfigSpec.DoubleValue[Stage.values().length];
+        public final ModConfigSpec.IntValue[] craterRadius = new ModConfigSpec.IntValue[MeteorSize.values().length];
+        public final ModConfigSpec.BooleanValue endEnabled;
 
-        public final ForgeConfigSpec.EnumValue<Stage> clothUmbrellaWearStage;
-        public final ForgeConfigSpec.IntValue clothUmbrellaWear;
-        public final ForgeConfigSpec.IntValue reflectiveUmbrellaWear;
-        public final ForgeConfigSpec.DoubleValue reflectiveUmbrellaAmbient;
-        public final ForgeConfigSpec.IntValue canteenCapacity;
-        public final ForgeConfigSpec.DoubleValue wetHoodSun;
-        public final ForgeConfigSpec.DoubleValue wetHoodAmbient;
-        public final ForgeConfigSpec.IntValue wetHoodSeconds;
-        public final ForgeConfigSpec.DoubleValue armorAmbientPerPiece;
-        public final ForgeConfigSpec.DoubleValue maxAmbientReduction;
-        public final ForgeConfigSpec.IntValue armorWear;
-        public final ForgeConfigSpec.IntValue observerTrackStart;
-        public final ForgeConfigSpec.IntValue observerTrackEnd;
-        public final ForgeConfigSpec.IntValue observerCheckInterval;
-        public final ForgeConfigSpec.BooleanValue observerRainObscures;
-        public final ForgeConfigSpec.IntValue gravityMaxY;
-        public final ForgeConfigSpec.IntValue gravityMeasureTime;
-        public final ForgeConfigSpec.IntValue gravityCheckInterval;
-        public final ForgeConfigSpec.IntValue collectorChargeTime;
-        public final ForgeConfigSpec.DoubleValue[] collectorChargeRate = new ForgeConfigSpec.DoubleValue[Stage.values().length];
-        public final ForgeConfigSpec.IntValue collectorCheckInterval;
-        public final ForgeConfigSpec.ConfigValue<List<? extends String>> stabilizerExcludedDimensions;
-        public final ForgeConfigSpec.IntValue stabilizerRequiredCells;
-        public final ForgeConfigSpec.IntValue stabilizerChargeTime;
-        public final ForgeConfigSpec.IntValue stabilizerCheckInterval;
-        public final ForgeConfigSpec.BooleanValue stabilizerNeedsOpenSky;
-        public final ForgeConfigSpec.DoubleValue stabilizerDecayPerDay;
+        public final ModConfigSpec.EnumValue<Stage> clothUmbrellaWearStage;
+        public final ModConfigSpec.IntValue clothUmbrellaWear;
+        public final ModConfigSpec.IntValue reflectiveUmbrellaWear;
+        public final ModConfigSpec.DoubleValue reflectiveUmbrellaAmbient;
+        public final ModConfigSpec.IntValue canteenCapacity;
+        public final ModConfigSpec.DoubleValue wetHoodSun;
+        public final ModConfigSpec.DoubleValue wetHoodAmbient;
+        public final ModConfigSpec.IntValue wetHoodSeconds;
+        public final ModConfigSpec.DoubleValue armorAmbientPerPiece;
+        public final ModConfigSpec.DoubleValue maxAmbientReduction;
+        public final ModConfigSpec.IntValue armorWear;
+        public final ModConfigSpec.IntValue observerTrackStart;
+        public final ModConfigSpec.IntValue observerTrackEnd;
+        public final ModConfigSpec.IntValue observerCheckInterval;
+        public final ModConfigSpec.BooleanValue observerRainObscures;
+        public final ModConfigSpec.IntValue gravityMaxY;
+        public final ModConfigSpec.IntValue gravityMeasureTime;
+        public final ModConfigSpec.IntValue gravityCheckInterval;
+        public final ModConfigSpec.IntValue collectorChargeTime;
+        public final ModConfigSpec.DoubleValue[] collectorChargeRate = new ModConfigSpec.DoubleValue[Stage.values().length];
+        public final ModConfigSpec.IntValue collectorCheckInterval;
+        public final ModConfigSpec.ConfigValue<List<? extends String>> stabilizerExcludedDimensions;
+        public final ModConfigSpec.IntValue stabilizerRequiredCells;
+        public final ModConfigSpec.IntValue stabilizerChargeTime;
+        public final ModConfigSpec.IntValue stabilizerCheckInterval;
+        public final ModConfigSpec.BooleanValue stabilizerNeedsOpenSky;
+        public final ModConfigSpec.DoubleValue stabilizerDecayPerDay;
 
         public final BlockConfig blocks;
 
-        Server(ForgeConfigSpec.Builder builder) {
+        Server(ModConfigSpec.Builder builder) {
             builder.push("general");
             rememberHighestDay = builder
                     .comment("Day = dayTime / 24000 + 1.",
@@ -1482,7 +1482,7 @@ public final class SapConfig {
             return seconds(objectWarningTime);
         }
 
-        private static int[] seconds(ForgeConfigSpec.IntValue[] values) {
+        private static int[] seconds(ModConfigSpec.IntValue[] values) {
             int[] seconds = new int[values.length];
             for (int i = 0; i < seconds.length; i++) {
                 seconds[i] = values[i].get();
@@ -1574,17 +1574,13 @@ public final class SapConfig {
     private static void applyTemperatureSystem() {
         TemperatureSystem wanted = SERVER.temperatureSystem.get();
         boolean tanLoaded = ModList.get().isLoaded("toughasnails");
+        // 포팅 중: 45-7에서 되살린다. BUILTIN 이 아니고 tanLoaded 면 useTan = TanCompat.temperatureEnabled()
         boolean useTan = false;
-        if (wanted != TemperatureSystem.BUILTIN && tanLoaded) {
-            useTan = com.neighborsbear.solarapocalypseplus.platform.compat.TanCompat.temperatureEnabled();
-        }
         if (wanted == TemperatureSystem.TOUGH_AS_NAILS && !useTan) {
             SolarApocalypsePlus.LOGGER.warn("temperatureSystem is TOUGH_AS_NAILS, but Tough As Nails {}. Using the built in system.",
                     tanLoaded ? "has temperature turned off" : "is not installed");
         }
-        if (tanLoaded) {
-            com.neighborsbear.solarapocalypseplus.platform.compat.TanCompat.setActive(useTan);
-        }
+        // 포팅 중: 45-7에서 되살린다. tanLoaded 면 TanCompat.setActive(useTan)
         HeatSystem.configureExternalTemperature(useTan, SERVER.tanStrokeDamage.get());
     }
 
@@ -1623,7 +1619,7 @@ public final class SapConfig {
         HeatSystem.configureEngulfed(SERVER.engulfedDamage.get());
         java.util.Map<ResourceLocation, PlanetClimate.Planet> planets = new java.util.HashMap<>();
         for (int i = 0; i < Server.PLANETS.length; i++) {
-            planets.put(new ResourceLocation(Server.PLANETS[i][0]), new PlanetClimate.Planet(
+            planets.put(ResourceLocation.parse(Server.PLANETS[i][0]), new PlanetClimate.Planet(
                     SERVER.planetDanger[i].get(), SERVER.planetMaxStage[i].get(), SERVER.planetNoColdFrom[i].get(),
                     SERVER.planetRates[i][0].get(), SERVER.planetRates[i][1].get(), SERVER.planetRates[i][2].get(),
                     SERVER.planetRates[i][3].get(), SERVER.planetRates[i][4].get(), SERVER.planetRates[i][5].get(),

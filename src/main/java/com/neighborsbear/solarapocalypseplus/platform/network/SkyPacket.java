@@ -1,5 +1,7 @@
 package com.neighborsbear.solarapocalypseplus.platform.network;
 
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.core.ProgressState;
 import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
 import com.neighborsbear.solarapocalypseplus.platform.client.SkyEffects;
@@ -9,15 +11,13 @@ import com.neighborsbear.solarapocalypseplus.world.DimensionLock;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import com.neighborsbear.solarapocalypseplus.world.PlanetClimate;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
 
 /**
  * 서버 → 클라이언트: 하늘 연출에 쓰는 진행 상태 (단계, 단계 안 진행률, 복원 여부와 복원된 게임 틱, 종말 END 진행 여부,
@@ -25,7 +25,11 @@ import java.util.function.Supplier;
  * 지금 삼켜진 행성 차원 — Ad Astra 행성 선택 화면 경고용, Ad Astra 행성별 태양 크기 — 모두가 같은 태양을 보도록,
  * 행성별 별똥별 배율 — 39-5, 차원 id → 메테오 배율, 행성별 최대 단계 — 40-1, 화면 효과가 그곳의 단계를 따르도록).
  */
-public final class SkyPacket {
+public final class SkyPacket implements CustomPacketPayload {
+    public static final Type<SkyPacket> TYPE = new Type<>(SolarApocalypsePlus.id("sky"));
+    public static final StreamCodec<FriendlyByteBuf, SkyPacket> STREAM_CODEC =
+            StreamCodec.of((buffer, packet) -> encode(packet, buffer), SkyPacket::decode);
+
     /** 진행률이 이보다 적게 바뀌면 다시 보내지 않는다. */
     private static final float PROGRESS_STEP = 0.001f;
 
@@ -134,13 +138,15 @@ public final class SkyPacket {
                 buffer.readMap(FriendlyByteBuf::readUtf, FriendlyByteBuf::readVarInt));
     }
 
-    public static void handle(SkyPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
-        NetworkEvent.Context context = contextSupplier.get();
-        // 클라이언트에서만 SkyEffects 클래스를 불러온다 (전용 서버 크래시 방지)
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> SkyEffects.update(packet.stage, packet.progress, packet.restored, packet.end,
-                        packet.restoredAt, packet.starsPerMinute, packet.starMaxLength, packet.engulfed, packet.sunScales,
-                        packet.starRates, packet.airless, packet.maxStages)));
-        context.setPacketHandled(true);
+    @Override
+    public Type<SkyPacket> type() {
+        return TYPE;
+    }
+
+    /** 클라이언트 메인 스레드에서 불린다. 전용 서버는 실행하지 않아 화면 클래스를 불러오지 않는다. */
+    public static void handle(SkyPacket packet, IPayloadContext context) {
+        SkyEffects.update(packet.stage, packet.progress, packet.restored, packet.end, packet.restoredAt,
+                packet.starsPerMinute, packet.starMaxLength, packet.engulfed, packet.sunScales, packet.starRates,
+                packet.airless, packet.maxStages);
     }
 }

@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 /**
  * 허리띠 수통을 마시는 동안 3인칭에서 주로 쓰는 손에 수통을 보여 준다 (42-1). 실제로 든 아이템은 그대로다.
- * render 안에서 지역 변수 12번이 왼팔, 13번이 오른팔의 아이템이다 (1.20.1 기준). 클라이언트 전용.
+ * render 안에서 지역 변수 12번이 왼팔, 13번이 오른팔의 아이템이다 (1.21.1 기준). 클라이언트 전용.
  */
 @Mixin(ItemInHandLayer.class)
 public abstract class ItemInHandLayerMixin {

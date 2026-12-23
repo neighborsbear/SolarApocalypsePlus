@@ -8,19 +8,19 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 /**
  * 성화대 리스폰: 침대 없이 되살아난 플레이어와 처음 접속한 플레이어를 성화대 옆으로.
  * 종말 END: 오버월드에서 죽은 플레이어는 관전 모드로 되살아난다.
  */
-@Mod.EventBusSubscriber(modid = SolarApocalypsePlus.MODID)
+@EventBusSubscriber(modid = SolarApocalypsePlus.MODID)
 public final class RespawnEvents {
 
-    /** Forge가 죽음 뒤에도 유지해 주는 플레이어 데이터 영역 */
+    /** NeoForge가 죽음 뒤에도 유지해 주는 플레이어 데이터 영역 */
     private static final String PERSISTED = "PlayerPersisted";
     private static final String ENDED = "SolarApocalypsePlusEnded";
 
@@ -40,7 +40,7 @@ public final class RespawnEvents {
     }
 
     /**
-     * 바닐라(1.20.1)는 되살아날 때 새 플레이어를 만들고, 침대·리스폰 정박기가 실제로 쓰였을 때만
+     * 바닐라(1.21.1)는 되살아날 때 새 플레이어를 만들고, 침대·리스폰 정박기가 실제로 쓰였을 때만
      * 리스폰 위치를 다시 넣는다. 그래서 여기서 리스폰 위치가 비어 있으면 침대가 없거나 쓸 수 없었던 것이다.
      * 엔드를 깨고 돌아오는 귀환은 건드리지 않는다.
      */

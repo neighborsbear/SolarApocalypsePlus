@@ -6,7 +6,6 @@ import com.mojang.math.Axis;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
 import com.neighborsbear.solarapocalypseplus.platform.network.BeltDrinkKeyPacket;
-import com.neighborsbear.solarapocalypseplus.platform.network.SapNetwork;
 import com.neighborsbear.solarapocalypseplus.world.ModTags;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -20,8 +19,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
-import net.minecraftforge.client.event.RenderHandEvent;
-import net.minecraftforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.HashMap;
@@ -120,7 +120,7 @@ public final class BeltDrinkClient {
         asked = true;
         askedSlot = player.getInventory().selected;
         retryDelay = RETRY_TICKS;
-        SapNetwork.CHANNEL.sendToServer(new BeltDrinkKeyPacket(true));
+        PacketDistributor.sendToServer(new BeltDrinkKeyPacket(true));
     }
 
     /** 공격하거나 아이템을 쓰면 그만 마신다. 키를 뗐다가 다시 눌러야 또 마신다. */
@@ -137,7 +137,7 @@ public final class BeltDrinkClient {
         if (asked) {
             asked = false;
             DRINKING.remove(player.getId());
-            SapNetwork.CHANNEL.sendToServer(new BeltDrinkKeyPacket(false));
+            PacketDistributor.sendToServer(new BeltDrinkKeyPacket(false));
         }
     }
 
@@ -186,7 +186,7 @@ public final class BeltDrinkClient {
      * 허리띠 수통은 주로 쓰는 팔, 손에 들고 마시는 수통(태그 belt_drinks)은 그 손의 팔. 바닐라에는 3인칭 마시기 자세가 없다.
      */
     public static void poseArm(HumanoidModel<?> model, LivingEntity entity) {
-        float partialTick = Minecraft.getInstance().getFrameTime();
+        float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
         State state = DRINKING.get(entity.getId());
         float left;
         int duration;
@@ -197,7 +197,7 @@ public final class BeltDrinkClient {
         } else if (entity.isUsingItem() && entity.getUseItem().is(ModTags.BELT_DRINKS)
                 && entity.getUseItem().getUseAnimation() == UseAnim.DRINK && SapConfig.CLIENT.canteenDrinkPose.get()) {
             left = entity.getUseItemRemainingTicks() - partialTick + 1.0f;
-            duration = entity.getUseItem().getUseDuration();
+            duration = entity.getUseItem().getUseDuration(entity);
             if (entity.getUsedItemHand() == InteractionHand.OFF_HAND) {
                 right = !right;
             }

@@ -2,8 +2,8 @@ package com.neighborsbear.solarapocalypseplus.platform.client;
 
 import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.LayeredDraw;
 import net.minecraft.util.Mth;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 
 /** 화면 전체를 하얗게 덮었다가 서서히 사라지는 섬광. 클라이언트 전용. */
 public final class FlashOverlay {
@@ -50,7 +50,10 @@ public final class FlashOverlay {
         }
     }
 
-    public static final IGuiOverlay OVERLAY = (gui, graphics, partialTick, width, height) -> {
+    public static final LayeredDraw.Layer OVERLAY = (graphics, deltaTracker) -> {
+        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(true);
+        int width = graphics.guiWidth();
+        int height = graphics.guiHeight();
         if (age < 0) {
             return;
         }

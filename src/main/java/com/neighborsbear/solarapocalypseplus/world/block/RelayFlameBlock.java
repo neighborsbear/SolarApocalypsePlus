@@ -92,7 +92,7 @@ public class RelayFlameBlock extends Block {
      * 맞는 도구면 그대로 두어 아래 칸 몫으로 아이템 1개가 떨어진다.
      */
     @Override
-    public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (!level.isClientSide && state.getValue(HALF) == DoubleBlockHalf.UPPER) {
             BlockPos below = pos.below();
             BlockState lower = level.getBlockState(below);
@@ -103,7 +103,7 @@ public class RelayFlameBlock extends Block {
                 level.levelEvent(player, 2001, below, Block.getId(lower));
             }
         }
-        super.playerWillDestroy(level, pos, state, player);
+        return super.playerWillDestroy(level, pos, state, player);
     }
 
     @Override
@@ -125,7 +125,7 @@ public class RelayFlameBlock extends Block {
     }
 
     @Override
-    public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
+    public boolean isPathfindable(BlockState state, PathComputationType type) {
         return false;
     }
 

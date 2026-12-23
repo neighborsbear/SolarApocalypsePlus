@@ -4,6 +4,7 @@ import com.neighborsbear.solarapocalypseplus.core.DangerLine;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
@@ -153,7 +154,7 @@ public final class EntityHeat {
                 continue;
             }
             if (!entity.isOnFire()) {
-                entity.setSecondsOnFire(PROJECTILE_FIRE_SECONDS);
+                entity.igniteForSeconds(PROJECTILE_FIRE_SECONDS);
             }
             entity.getPersistentData().putBoolean(IGNITED_KEY, true);
         }
@@ -193,7 +194,7 @@ public final class EntityHeat {
      */
     private static void burn(ServerLevel level, Entity entity, int period) {
         if (entity instanceof ItemEntity) {
-            entity.setSecondsOnFire(Math.max(1, period / 20) + 2);
+            entity.igniteForSeconds(Math.max(1, period / 20) + 2);
             return;
         }
         DamageSource source = level.damageSources().onFire();
@@ -207,7 +208,7 @@ public final class EntityHeat {
             // 바닐라 불 파괴는 거치대 자신을 떨어뜨리지 않는다 (장비만). 구상대로 거치대도 떨어뜨린다.
             ItemStack stand = new ItemStack(Items.ARMOR_STAND);
             if (entity.hasCustomName()) {
-                stand.setHoverName(entity.getCustomName());
+                stand.set(DataComponents.CUSTOM_NAME, entity.getCustomName());
             }
             entity.spawnAtLocation(stand);
         }

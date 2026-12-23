@@ -1,10 +1,12 @@
 package com.neighborsbear.solarapocalypseplus.world.block;
 
+import com.mojang.serialization.MapCodec;
 import com.neighborsbear.solarapocalypseplus.world.block.entity.EndingDevice;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -42,6 +44,11 @@ public abstract class EndingDeviceBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return MapCodec.unit(this);
+    }
+
+    @Override
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
@@ -68,15 +75,16 @@ public abstract class EndingDeviceBlock extends BaseEntityBlock {
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
-                                 BlockHitResult hit) {
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.isClientSide) {
-            return InteractionResult.SUCCESS;
+            return ItemInteractionResult.SUCCESS;
         }
-        if (level.getBlockEntity(pos) instanceof EndingDevice device) {
-            return device.use(player, hand);
+        // 빈손이어도 불린다. 장치가 처리했으면(CONSUME) 여기서 끝난다
+        if (level.getBlockEntity(pos) instanceof EndingDevice device && device.use(player, hand).consumesAction()) {
+            return ItemInteractionResult.CONSUME;
         }
-        return InteractionResult.PASS;
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     /** 부서지면 안에 든 아이템을 떨어뜨린다. 측정 기록 등 블록 엔티티의 상태는 사라진다. */

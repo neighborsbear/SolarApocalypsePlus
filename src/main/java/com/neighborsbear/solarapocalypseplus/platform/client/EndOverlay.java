@@ -4,11 +4,11 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.LayeredDraw;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.util.Mth;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 
 /**
  * 종말 END 의 죽음 연출: 화면 전체 크기의 큰 불 하나가 잃은 체력만큼 아래에서 차오르고(체력이 가득이면 없음),
@@ -83,9 +83,10 @@ public final class EndOverlay {
     }
 
     /** HUD: 화면(Screen)이 열려 있지 않을 때. 열려 있으면 ScreenEvent.Render.Post 에서 화면 위에 그린다. */
-    public static final IGuiOverlay OVERLAY = (gui, graphics, partialTick, width, height) -> {
+    public static final LayeredDraw.Layer OVERLAY = (graphics, deltaTracker) -> {
+        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(true);
         if (Minecraft.getInstance().screen == null) {
-            render(graphics, partialTick, width, height);
+            render(graphics, partialTick, graphics.guiWidth(), graphics.guiHeight());
         }
     };
 

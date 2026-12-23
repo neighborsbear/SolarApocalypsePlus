@@ -214,7 +214,7 @@ public final class SkyEffects {
         if (level == null) {
             return -1.0f;
         }
-        double elapsed = level.getGameTime() - restoredAt + minecraft.getFrameTime();
+        double elapsed = level.getGameTime() - restoredAt + minecraft.getTimer().getGameTimeDeltaPartialTick(false);
         double duration = SapConfig.CLIENT.restoreSeconds.get() * 20.0;
         if (elapsed < 0.0 || elapsed >= duration) {
             return -1.0f;

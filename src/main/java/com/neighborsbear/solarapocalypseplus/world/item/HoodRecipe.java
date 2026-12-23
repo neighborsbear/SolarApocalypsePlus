@@ -1,15 +1,17 @@
 package com.neighborsbear.solarapocalypseplus.world.item;
 
-import com.google.gson.JsonObject;
+import com.mojang.serialization.MapCodec;
 import com.neighborsbear.solarapocalypseplus.platform.registry.ModRecipes;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 
@@ -24,8 +26,8 @@ public class HoodRecipe extends ShapedRecipe {
     private static volatile Map<Item, DyeColor> woolColors;
 
     public HoodRecipe(ShapedRecipe recipe) {
-        super(recipe.getId(), recipe.getGroup(), recipe.category(), recipe.getWidth(), recipe.getHeight(),
-                recipe.getIngredients(), recipe.getResultItem(RegistryAccess.EMPTY), recipe.showNotification());
+        super(recipe.getGroup(), recipe.category(), recipe.pattern, recipe.getResultItem(RegistryAccess.EMPTY),
+                recipe.showNotification());
     }
 
     private static Map<Item, DyeColor> woolColors() {
@@ -33,7 +35,7 @@ public class HoodRecipe extends ShapedRecipe {
         if (map == null) {
             map = new HashMap<>();
             for (DyeColor color : DyeColor.values()) {
-                Item wool = BuiltInRegistries.ITEM.get(new ResourceLocation("minecraft", color.getName() + "_wool"));
+                Item wool = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("minecraft", color.getName() + "_wool"));
                 map.put(wool, color);
             }
             woolColors = map;
@@ -42,12 +44,12 @@ public class HoodRecipe extends ShapedRecipe {
     }
 
     @Override
-    public ItemStack assemble(CraftingContainer container, RegistryAccess access) {
+    public ItemStack assemble(CraftingInput container, HolderLookup.Provider access) {
         ItemStack result = super.assemble(container, access);
         Map<Item, DyeColor> colors = woolColors();
         int[] counts = new int[DyeColor.values().length];
         DyeColor best = null;
-        for (int i = 0; i < container.getContainerSize(); i++) {
+        for (int i = 0; i < container.size(); i++) {
             DyeColor color = colors.get(container.getItem(i).getItem());
             if (color == null) {
                 continue;
@@ -67,19 +69,19 @@ public class HoodRecipe extends ShapedRecipe {
 
     /** 바닐라 모양 레시피 읽기·보내기를 그대로 쓴다. */
     public static class Serializer implements RecipeSerializer<HoodRecipe> {
+        private static final MapCodec<HoodRecipe> CODEC =
+                ShapedRecipe.Serializer.CODEC.xmap(HoodRecipe::new, recipe -> recipe);
+        private static final StreamCodec<RegistryFriendlyByteBuf, HoodRecipe> STREAM_CODEC =
+                ShapedRecipe.Serializer.STREAM_CODEC.map(HoodRecipe::new, recipe -> recipe);
+
         @Override
-        public HoodRecipe fromJson(ResourceLocation id, JsonObject json) {
-            return new HoodRecipe(RecipeSerializer.SHAPED_RECIPE.fromJson(id, json));
+        public MapCodec<HoodRecipe> codec() {
+            return CODEC;
         }
 
         @Override
-        public HoodRecipe fromNetwork(ResourceLocation id, FriendlyByteBuf buffer) {
-            return new HoodRecipe(RecipeSerializer.SHAPED_RECIPE.fromNetwork(id, buffer));
-        }
-
-        @Override
-        public void toNetwork(FriendlyByteBuf buffer, HoodRecipe recipe) {
-            RecipeSerializer.SHAPED_RECIPE.toNetwork(buffer, recipe);
+        public StreamCodec<RegistryFriendlyByteBuf, HoodRecipe> streamCodec() {
+            return STREAM_CODEC;
         }
     }
 }

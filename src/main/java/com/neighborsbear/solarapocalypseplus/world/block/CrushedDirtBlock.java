@@ -1,5 +1,6 @@
 package com.neighborsbear.solarapocalypseplus.world.block;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.MapColor;
@@ -11,5 +12,10 @@ public class CrushedDirtBlock extends FallingBlock {
                 .mapColor(MapColor.DIRT)
                 .strength(0.6F)
                 .sound(SoundType.GRAVEL));
+    }
+
+    @Override
+    protected MapCodec<CrushedDirtBlock> codec() {
+        return MapCodec.unit(this);
     }
 }

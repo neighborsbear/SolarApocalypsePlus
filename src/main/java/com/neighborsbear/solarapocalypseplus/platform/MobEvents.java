@@ -11,12 +11,12 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.MobSpawnEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 
-@Mod.EventBusSubscriber(modid = SolarApocalypsePlus.MODID)
+@EventBusSubscriber(modid = SolarApocalypsePlus.MODID)
 public final class MobEvents {
 
     private MobEvents() {
@@ -42,7 +42,7 @@ public final class MobEvents {
 
     /** 후반 단계에서 오버월드의 좀비 자연 스폰을 확률적으로 차드로 바꾼다. */
     @SubscribeEvent
-    public static void onFinalizeSpawn(MobSpawnEvent.FinalizeSpawn event) {
+    public static void onFinalizeSpawn(FinalizeSpawnEvent event) {
         Mob mob = event.getEntity();
         if (mob.getType() != EntityType.ZOMBIE || event.getSpawnType() != MobSpawnType.NATURAL) {
             return;
@@ -60,7 +60,7 @@ public final class MobEvents {
             return;
         }
         charred.moveTo(mob.getX(), mob.getY(), mob.getZ(), mob.getYRot(), mob.getXRot());
-        charred.finalizeSpawn(event.getLevel(), event.getDifficulty(), MobSpawnType.NATURAL, null, null);
+        charred.finalizeSpawn(event.getLevel(), event.getDifficulty(), MobSpawnType.NATURAL, null);
         event.getLevel().addFreshEntityWithPassengers(charred);
         event.setSpawnCancelled(true);
     }

@@ -6,6 +6,7 @@ import com.neighborsbear.solarapocalypseplus.platform.registry.ModItems;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.item.SolarCellItem;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -171,16 +172,16 @@ public class SolarCollectorBlockEntity extends BlockEntity implements EndingDevi
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.put("Cell", cell.save(new CompoundTag()));
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.put("Cell", cell.saveOptional(registries));
         tag.putLong("LastTime", lastTime);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        cell = ItemStack.of(tag.getCompound("Cell"));
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        cell = ItemStack.parseOptional(registries, tag.getCompound("Cell"));
         lastTime = tag.contains("LastTime") ? tag.getLong("LastTime") : -1;
     }
 }

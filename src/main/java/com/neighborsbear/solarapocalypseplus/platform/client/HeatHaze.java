@@ -4,11 +4,9 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
 import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
-import com.neighborsbear.solarapocalypseplus.platform.mixin.PostChainAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.PostChain;
-import net.minecraft.client.renderer.PostPass;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
@@ -81,10 +79,8 @@ public final class HeatHaze {
             return;
         }
         float time = (ticks + partialTick) / 20.0f;
-        for (PostPass pass : ((PostChainAccessor) effect).solarapocalypseplus$passes()) {
-            pass.getEffect().safeGetUniform("Strength").set(amount);
-            pass.getEffect().safeGetUniform("HazeTime").set(time);
-        }
+        effect.setUniform("Strength", amount);
+        effect.setUniform("HazeTime", time);
         // 바닐라가 후처리 효과를 돌릴 때와 같은 상태로 맞추고, 끝나면 메인 화면으로 되돌린다
         RenderSystem.disableBlend();
         RenderSystem.disableDepthTest();

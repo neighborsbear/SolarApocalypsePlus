@@ -1,6 +1,7 @@
 package com.neighborsbear.solarapocalypseplus.world.gen;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -124,7 +125,7 @@ public final class PreviewStages extends SavedData {
     /** 밀린 기록을 반영한 표 (서버 스레드). */
     public static PreviewStages get(MinecraftServer server) {
         PreviewStages stages = server.overworld().getDataStorage()
-                .computeIfAbsent(PreviewStages::load, PreviewStages::new, FILE_NAME);
+                .computeIfAbsent(new SavedData.Factory<>(PreviewStages::new, PreviewStages::load), FILE_NAME);
         current = stages;
         long now = System.nanoTime();
         UNSAVED.forEach((pos, loadedAt) -> {
@@ -181,7 +182,7 @@ public final class PreviewStages extends SavedData {
         return (ChunkPos.getX(pos) & (REGION_SIZE - 1)) | (ChunkPos.getZ(pos) & (REGION_SIZE - 1)) << REGION_BITS;
     }
 
-    private static PreviewStages load(CompoundTag tag) {
+    private static PreviewStages load(CompoundTag tag, HolderLookup.Provider registries) {
         PreviewStages stages = new PreviewStages();
         stages.scanned = tag.getBoolean("Scanned");
         for (Tag element : tag.getList("Regions", Tag.TAG_COMPOUND)) {
@@ -193,7 +194,7 @@ public final class PreviewStages extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag) {
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
         for (Map.Entry<Long, byte[]> entry : regions.entrySet()) {
             boolean used = false;

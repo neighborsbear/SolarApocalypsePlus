@@ -1,10 +1,10 @@
 package com.neighborsbear.solarapocalypseplus.platform.mixin;
 
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.neighborsbear.solarapocalypseplus.platform.client.RestoreNebula;
 import com.neighborsbear.solarapocalypseplus.platform.client.SkyEffects;
-import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.resources.ResourceLocation;
@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * 하늘 그리기: 태양 크기·텍스처와 달 색을 바꾸고, 복원 연출 중에는 파란 태양을 서서히 겹치고 태양 둘레에 성운 가스를 그린다.
  * 클라이언트 전용.
  * renderSky 안에서 30.0F 는 태양 사각형의 반지름 하나뿐이고 (달은 20.0F),
- * setShaderTexture 는 0번째가 태양, 1번째가 달이다 (1.20.1 기준).
+ * setShaderTexture 는 0번째가 태양, 1번째가 달이다 (1.21.1 기준).
  */
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererMixin {
@@ -44,8 +44,7 @@ public abstract class LevelRendererMixin {
 
     /** 태양 텍스처를 고르기 직전: 복원 연출 중이면 원래 태양을 파란 태양 비율만큼 옅게 한다. */
     @Inject(method = "renderSky", at = @At(value = "INVOKE", target = SET_SHADER_TEXTURE, ordinal = 0))
-    private void solarapocalypseplus$fadeSun(PoseStack poseStack, Matrix4f projection, float partialTick,
-                                             Camera camera, boolean foggy, Runnable setupFog, CallbackInfo ci) {
+    private void solarapocalypseplus$fadeSun(CallbackInfo ci) {
         float[] color = RenderSystem.getShaderColor();
         solarapocalypseplus$sunAlpha = color[3];
         float blue = SkyEffects.blueSunAmount();
@@ -66,8 +65,8 @@ public abstract class LevelRendererMixin {
      * 이때 PoseStack 은 태양과 같은 회전이다.
      */
     @Inject(method = "renderSky", at = @At(value = "INVOKE", target = SET_SHADER_TEXTURE, ordinal = 1))
-    private void solarapocalypseplus$afterSun(PoseStack poseStack, Matrix4f projection, float partialTick,
-                                              Camera camera, boolean foggy, Runnable setupFog, CallbackInfo ci) {
+    private void solarapocalypseplus$afterSun(CallbackInfo ci, @Local PoseStack poseStack,
+                                              @Local(argsOnly = true) float partialTick) {
         float[] color = RenderSystem.getShaderColor().clone();
         float alpha = solarapocalypseplus$sunAlpha;
         RenderSystem.setShaderColor(color[0], color[1], color[2], alpha);

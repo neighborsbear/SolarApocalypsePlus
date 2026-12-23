@@ -5,9 +5,6 @@ import com.neighborsbear.solarapocalypseplus.world.gen.MeteorSize;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -55,8 +52,8 @@ public class FallingMeteor extends Entity {
     }
 
     @Override
-    protected void defineSynchedData() {
-        entityData.define(SIZE, 0);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(SIZE, 0);
     }
 
     @Override
@@ -133,11 +130,11 @@ public class FallingMeteor extends Entity {
      * 지연된 서버 위치로 되돌아가며 버벅이지 않게 크게 어긋날 때만 맞춘다.
      */
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
         if (level().isClientSide && distanceToSqr(x, y, z) < CLIENT_CORRECTION * CLIENT_CORRECTION) {
             return;
         }
-        super.lerpTo(x, y, z, yRot, xRot, steps, teleport);
+        super.lerpTo(x, y, z, yRot, xRot, steps);
     }
 
     /** 하늘 멀리서도 보이게 */
@@ -161,10 +158,5 @@ public class FallingMeteor extends Entity {
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putInt("Size", getSize().ordinal());
         tag.putInt("Age", age);
-    }
-
-    @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return new ClientboundAddEntityPacket(this);
     }
 }

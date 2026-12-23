@@ -10,7 +10,7 @@ import net.minecraft.world.level.material.MapColor;
  */
 public class ObsidianMagmaBlock extends MagmaBlock {
     public ObsidianMagmaBlock() {
-        super(Properties.copy(Blocks.MAGMA_BLOCK)
+        super(Properties.ofLegacyCopy(Blocks.MAGMA_BLOCK)
                 .mapColor(MapColor.COLOR_BLACK)
                 .strength(25.0F, 600.0F));
     }

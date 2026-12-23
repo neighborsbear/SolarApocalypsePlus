@@ -1,6 +1,7 @@
 package com.neighborsbear.solarapocalypseplus.world;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -17,10 +18,10 @@ public class ApocalypseData extends SavedData {
 
     public static ApocalypseData get(MinecraftServer server) {
         return server.overworld().getDataStorage()
-                .computeIfAbsent(ApocalypseData::load, ApocalypseData::new, FILE_NAME);
+                .computeIfAbsent(new SavedData.Factory<>(ApocalypseData::new, ApocalypseData::load), FILE_NAME);
     }
 
-    private static ApocalypseData load(CompoundTag tag) {
+    private static ApocalypseData load(CompoundTag tag, HolderLookup.Provider registries) {
         ApocalypseData data = new ApocalypseData();
         data.highestTick = tag.getLong("HighestTick");
         data.restored = tag.getBoolean("Restored");
@@ -30,7 +31,7 @@ public class ApocalypseData extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag) {
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putLong("HighestTick", highestTick);
         tag.putBoolean("Restored", restored);
         tag.putLong("RestoredAt", restoredAt);

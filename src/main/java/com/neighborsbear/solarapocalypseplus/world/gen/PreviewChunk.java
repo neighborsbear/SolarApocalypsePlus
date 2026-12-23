@@ -16,7 +16,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.ChunkStatus;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -42,7 +42,7 @@ public final class PreviewChunk extends ProtoChunk {
     public PreviewChunk(ChunkPos pos, LevelHeightAccessor height, Registry<Biome> biomes, List<Run>[] columns) {
         super(pos, UpgradeData.EMPTY, height, biomes, null);
         // 높이 지도 네 가지를 블록을 쓸 때 갱신하는 단계 (빛 단계 전)
-        setStatus(ChunkStatus.FEATURES);
+        setPersistedStatus(ChunkStatus.FEATURES);
         for (int i = 0; i < columns.length; i++) {
             for (Run run : columns[i]) {
                 fill(i >> 4, i & 15, run.bottom(), run.top(), run.state());
