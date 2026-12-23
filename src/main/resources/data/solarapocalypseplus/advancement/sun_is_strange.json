@@ -1,0 +1,20 @@
+{
+  "parent": "solarapocalypseplus:root_pfo",
+  "display": {
+    "icon": {
+      "id": "solarapocalypseplus:strange_sun_icon"
+    },
+    "title": {
+      "translate": "advancements.solarapocalypseplus.sun_is_strange.title"
+    },
+    "description": {
+      "translate": "advancements.solarapocalypseplus.sun_is_strange.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

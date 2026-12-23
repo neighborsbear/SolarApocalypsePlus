@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "RLR",
+    "HHH"
+  ],
+  "key": {
+    "C": {
+      "item": "solarapocalypseplus:control_circuit"
+    },
+    "R": {
+      "item": "solarapocalypseplus:redstone_coated_metal"
+    },
+    "L": {
+      "item": "solarapocalypseplus:optical_lens"
+    },
+    "H": {
+      "item": "solarapocalypseplus:high_density_metal"
+    }
+  },
+  "result": {
+    "id": "solarapocalypseplus:gravity_meter",
+    "count": 1
+  }
+}

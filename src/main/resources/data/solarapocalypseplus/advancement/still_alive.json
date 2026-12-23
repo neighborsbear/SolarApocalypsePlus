@@ -1,0 +1,20 @@
+{
+  "parent": "solarapocalypseplus:sun_is_strange",
+  "display": {
+    "icon": {
+      "id": "minecraft:clock"
+    },
+    "title": {
+      "translate": "advancements.solarapocalypseplus.still_alive.title"
+    },
+    "description": {
+      "translate": "advancements.solarapocalypseplus.still_alive.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

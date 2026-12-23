@@ -25,10 +25,6 @@ sourceSets.main {
     }
     resources {
         srcDir 'src/generated/resources'
-        // 포팅 중: 1.20.1 형식의 데이터 파일은 월드 생성을 막을 수 있어 뺀다. 45-5에서 지운다.
-        // 피해 종류(damage_type)는 형식이 그대로이고, 없으면 열사병 피해에서 멈추므로 넣는다.
-        exclude { !it.directory && it.path.startsWith('data/')
-                && !it.path.startsWith('data/solarapocalypseplus/damage_type/') }
     }
 }
 

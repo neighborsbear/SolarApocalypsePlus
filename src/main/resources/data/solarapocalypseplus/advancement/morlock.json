@@ -1,0 +1,20 @@
+{
+  "parent": "solarapocalypseplus:underground_home",
+  "display": {
+    "icon": {
+      "id": "minecraft:deepslate"
+    },
+    "title": {
+      "translate": "advancements.solarapocalypseplus.morlock.title"
+    },
+    "description": {
+      "translate": "advancements.solarapocalypseplus.morlock.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

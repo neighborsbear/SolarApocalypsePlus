@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "solarapocalypseplus:heat_resistant_high_strength_metal"
+    }
+  ],
+  "result": {
+    "id": "solarapocalypseplus:heat_resistant_metal_plate",
+    "count": 9
+  }
+}

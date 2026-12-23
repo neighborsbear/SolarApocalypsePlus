@@ -1,0 +1,29 @@
+{
+  "parent": "solarapocalypseplus:overheated",
+  "display": {
+    "icon": {
+      "id": "solarapocalypseplus:cloth_umbrella"
+    },
+    "title": {
+      "translate": "advancements.solarapocalypseplus.cloth_umbrella.title"
+    },
+    "description": {
+      "translate": "advancements.solarapocalypseplus.cloth_umbrella.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "solarapocalypseplus:cloth_umbrella"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

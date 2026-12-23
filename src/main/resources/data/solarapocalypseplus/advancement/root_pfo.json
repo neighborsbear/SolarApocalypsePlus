@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "solarapocalypseplus:tab_icon"
+    },
+    "title": {
+      "translate": "advancements.solarapocalypseplus.root_pfo.title"
+    },
+    "description": {
+      "translate": "advancements.solarapocalypseplus.root_pfo.description"
+    },
+    "frame": "task",
+    "background": "minecraft:textures/block/orange_terracotta.png",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "tick": {
+      "trigger": "minecraft:tick"
+    }
+  }
+}

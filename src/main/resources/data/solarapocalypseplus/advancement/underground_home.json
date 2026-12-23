@@ -1,0 +1,20 @@
+{
+  "parent": "solarapocalypseplus:still_alive",
+  "display": {
+    "icon": {
+      "id": "minecraft:red_bed"
+    },
+    "title": {
+      "translate": "advancements.solarapocalypseplus.underground_home.title"
+    },
+    "description": {
+      "translate": "advancements.solarapocalypseplus.underground_home.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

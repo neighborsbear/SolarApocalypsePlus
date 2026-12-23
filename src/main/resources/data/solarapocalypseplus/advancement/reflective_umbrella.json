@@ -1,0 +1,29 @@
+{
+  "parent": "solarapocalypseplus:cloth_umbrella",
+  "display": {
+    "icon": {
+      "id": "solarapocalypseplus:reflective_umbrella"
+    },
+    "title": {
+      "translate": "advancements.solarapocalypseplus.reflective_umbrella.title"
+    },
+    "description": {
+      "translate": "advancements.solarapocalypseplus.reflective_umbrella.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "solarapocalypseplus:reflective_umbrella"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

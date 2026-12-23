@@ -1,0 +1,13 @@
+{
+  "type": "solarapocalypseplus:hood",
+  "category": "equipment",
+  "pattern": [
+    "WWW",
+    "S S"
+  ],
+  "key": {
+    "W": { "tag": "minecraft:wool" },
+    "S": { "item": "minecraft:string" }
+  },
+  "result": { "id": "solarapocalypseplus:hood" }
+}

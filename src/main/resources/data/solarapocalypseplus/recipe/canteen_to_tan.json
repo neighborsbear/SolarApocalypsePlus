@@ -1,0 +1,11 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "toughasnails" }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "solarapocalypseplus:canteen" }
+  ],
+  "result": { "id": "toughasnails:empty_leather_canteen" }
+}

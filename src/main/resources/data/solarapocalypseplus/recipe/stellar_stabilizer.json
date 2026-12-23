@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RLR",
+    "ICI",
+    "HHH"
+  ],
+  "key": {
+    "R": {
+      "item": "solarapocalypseplus:gold_reflector"
+    },
+    "L": {
+      "item": "solarapocalypseplus:optical_lens"
+    },
+    "I": {
+      "tag": "c:ingots/iridium"
+    },
+    "C": {
+      "item": "solarapocalypseplus:control_circuit"
+    },
+    "H": {
+      "item": "solarapocalypseplus:heat_resistant_high_strength_metal"
+    }
+  },
+  "result": {
+    "id": "solarapocalypseplus:stellar_stabilizer",
+    "count": 1
+  }
+}

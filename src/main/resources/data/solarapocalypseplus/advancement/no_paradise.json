@@ -1,0 +1,20 @@
+{
+  "parent": "solarapocalypseplus:still_alive",
+  "display": {
+    "icon": {
+      "id": "minecraft:crying_obsidian"
+    },
+    "title": {
+      "translate": "advancements.solarapocalypseplus.no_paradise.title"
+    },
+    "description": {
+      "translate": "advancements.solarapocalypseplus.no_paradise.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

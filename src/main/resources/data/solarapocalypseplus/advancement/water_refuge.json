@@ -1,0 +1,20 @@
+{
+  "parent": "solarapocalypseplus:overheated",
+  "display": {
+    "icon": {
+      "id": "minecraft:water_bucket"
+    },
+    "title": {
+      "translate": "advancements.solarapocalypseplus.water_refuge.title"
+    },
+    "description": {
+      "translate": "advancements.solarapocalypseplus.water_refuge.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

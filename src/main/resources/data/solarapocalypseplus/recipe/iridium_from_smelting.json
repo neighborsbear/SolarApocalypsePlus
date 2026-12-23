@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": {
+    "item": "solarapocalypseplus:iridium_ore"
+  },
+  "result": { "id": "solarapocalypseplus:iridium" },
+  "experience": 1.0,
+  "cookingtime": 200
+}

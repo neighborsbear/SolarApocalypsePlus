@@ -1,0 +1,29 @@
+{
+  "parent": "solarapocalypseplus:sun_coordinates",
+  "display": {
+    "icon": {
+      "id": "solarapocalypseplus:earth_coordinates"
+    },
+    "title": {
+      "translate": "advancements.solarapocalypseplus.earth_coordinates.title"
+    },
+    "description": {
+      "translate": "advancements.solarapocalypseplus.earth_coordinates.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "solarapocalypseplus:earth_coordinates"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
