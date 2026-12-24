@@ -150,11 +150,6 @@ public final class DefaultChains {
             {0.6, 0.6, 0.6, 0.3},    // 라스트
             {1.0, 1.0, 1.0, 0.6}     // 종말
     };
-    /** 조약돌 칸이 없는 돌(단단한 돌 칸 없음): [단계][돌→조약돌, 조약돌→마그마] */
-    private static final double[][] ROCK_STEP_SHORT = {
-            {0, 0}, {0, 0}, {0, 0}, {0.05, 0},
-            {0.1, 0.05}, {0.6, 0.6}, {1.0, 1.0}
-    };
     private static final int[] ROCK_FLOOR = {-1, -1, -1, -1, -1, -1, -1};
     private static final double[] ROCK_JUMP = {0, 0, 0, 0, 0.02, 0.1, 0.2};
     /** 새 청크에서 노출된 블록만 앞당기는 칸 수 */
@@ -186,11 +181,9 @@ public final class DefaultChains {
     /** Ad Astra 달 돌 (39-3): 다듬은 달 돌·달 돌 벽돌 등(0) → 달 돌·달 심층암(1) → 달 조약돌(2) → 마그마 블록(3). */
     public static final ChainDef MOON_STONE = stone("moon_stone", "ad_astra:polished_moon_stone", "ad_astra:moon_stone",
             "ad_astra:moon_cobblestone");
-    /** 응회암(0) → 응회암 조약돌(1) → 마그마 블록(2). 1.20.1 에는 다듬은 응회암이 없다. */
-    public static final ChainDef TUFF = new ChainDef(
-            "tuff",
-            List.of("minecraft:tuff", "solarapocalypseplus:cobbled_tuff", "minecraft:magma_block"),
-            ChainMode.EXPOSED, ROCK_FLOOR, ROCK_STEP_SHORT, ROCK_JUMP, ROCK_ADVANCE, ROCK_SAMPLES, false, 0);
+    /** 윤나는 응회암·응회암 벽돌 등(0, 1.21) → 응회암(1) → 응회암 조약돌(2) → 마그마 블록(3). */
+    public static final ChainDef TUFF = stone("tuff", "minecraft:polished_tuff", "minecraft:tuff",
+            "solarapocalypseplus:cobbled_tuff");
 
     // ── T2 (약 850°C): 탄산염 분해, 흑요석. 4단계부터, 돌(T3)보다 빨리 ──
     // 돌 사슬처럼 공기나 용암에 닿은 면부터 (EXPOSED). meltSkyOnly·최소 Y·rockMelting·흐르는 용암 금지는 그대로 적용.

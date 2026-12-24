@@ -8,7 +8,8 @@ version = mod_version
 group = mod_group_id
 
 base {
-    archivesName = mod_id
+    // 1.20.1판 jar와 이름이 겹치지 않게 로더와 마인크래프트 버전을 넣는다
+    archivesName = "${mod_id}-neoforge-${minecraft_version}"
 }
 
 // 마인크래프트 1.21.1은 Java 21을 쓴다
