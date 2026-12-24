@@ -205,6 +205,17 @@ public final class DefaultChains {
             List.of("minecraft:calcite", "solarapocalypseplus:quicklime"),
             ChainMode.EXPOSED, ROCK_FLOOR, T2_STEP, ROCK_JUMP, ROCK_ADVANCE, T2_SAMPLES, false, 0);
 
+    /**
+     * 생석회(0) → 소멸(1). 라스트부터 흩어진다.
+     * 탄산염 사슬에 칸을 더하지 않고 따로 둔다: 이미 만든 월드의 설정에는 탄산염 사슬이 두 칸으로 저장돼 있다.
+     */
+    public static final ChainDef QUICKLIME = new ChainDef(
+            "quicklime",
+            List.of("solarapocalypseplus:quicklime", "minecraft:air"),
+            ChainMode.EXPOSED, ROCK_FLOOR,
+            new double[][] {{0}, {0}, {0}, {0}, {0.02}, {0.5}, {1.0}},
+            ROCK_JUMP, new int[] {0, 0, 0, 0, 0, 1, 1}, T2_SAMPLES, false, 0);
+
     /** 뾰족한 점적석(0) → 사라짐(1). 가루가 천장에서 떨어지지 않게. */
     public static final ChainDef POINTED_DRIPSTONE = new ChainDef(
             "pointed_dripstone",
@@ -319,7 +330,7 @@ public final class DefaultChains {
     public static final ChainDef IRON = metal("iron", IRON_STEP, REFRACTORY_ADVANCE, REFRACTORY_SAMPLES);
 
     /**
-     * 기타 암석: 콘크리트·프리즈머린·바다 랜턴·네더랙·흑암(0) → 마그마 블록(1, 이후 돌 사슬이 용암으로).
+     * 기타 암석: 콘크리트·프리즈머린·바다 랜턴·네더랙·흑암·유리·네더 벽돌·엔드 돌·퍼퍼 등(0) → 마그마 블록(1, 이후 돌 사슬이 용암으로).
      * 조약돌 → 마그마와 같은 확률. 돌 사슬의 조약돌 칸에 넣으면 자갈이 되므로 따로 둔다.
      */
     public static final ChainDef MISC_ROCK = new ChainDef(
@@ -396,7 +407,7 @@ public final class DefaultChains {
             MUD_SAMPLES, false, 0);
 
     /**
-     * 잔해: 화분·종·가마솥과 마을·폐광의 금속·도자기 블록(0) → 소멸(1). 아이템은 떨어지지 않는다.
+     * 잔해: 화분·종·가마솥과 마을·폐광의 금속·도자기 블록, 판유리·스컬크·머리·조명 등(0) → 소멸(1). 아이템은 떨어지지 않는다.
      * 어느 규칙에도 걸리지 않아 건물이 타 없어진 뒤 공중에 남던 것. 4단계부터 새 청크에서는 이미 사라져 있다.
      */
     public static final ChainDef DEBRIS = new ChainDef(
@@ -441,7 +452,7 @@ public final class DefaultChains {
 
     public static final List<ChainDef> ALL = Stream.concat(Stream.of(WEATHERING, SANDSTONE, RED_SANDSTONE, LEAVES,
             PLANTS, CROPS, PLANTS_DROP, PLANTS_BURN, MOSSY_COBBLESTONE, MOSSY_STONE_BRICKS, MOSS_BLOCK, VINES,
-            SNOW, ICE, ROCK, GRANITE, DIORITE, ANDESITE, DEEPSLATE, BASALT, MOON_STONE, TUFF, CARBONATE,
+            SNOW, ICE, ROCK, GRANITE, DIORITE, ANDESITE, DEEPSLATE, BASALT, MOON_STONE, TUFF, CARBONATE, QUICKLIME,
             POINTED_DRIPSTONE,
             OBSIDIAN, CLAY), Stream.concat(COLORED_TERRACOTTA.stream(), Stream.of(REFRACTORY, COPPER, GOLD, IRON,
             MISC_ROCK, MUD,

@@ -140,7 +140,7 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
             // 바뀔 수 있는 사슬 블록(과 증발할 물)이 하나도 없는 구간은 통째로 건너뛴다.
             // 돌처럼 흔한 사슬 블록이 있어도 이번에 바뀌지 않는 사슬이면 훑지 않는다.
             if (!section.maybeHas(state -> isActive(BlockChains.lookup(state), active)
-                    || (water && WaterEvaporation.dried(state) != null)
+                    || (water && (WaterEvaporation.dried(state) != null || state.is(WaterEvaporation.DRIES_OUT)))
                     || (withChunkAdvance && BlockChains.derived(state) != null)
                     || (infested && BlockSampler.infestedHost(state) != null)
                     || (burnAll && BlockSampler.burnable(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, state)))) {
@@ -154,6 +154,18 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                 for (int x = 0; x < 16; x++) {
                     for (int z = 0; z < 16; z++) {
                         BlockState state = section.getBlockState(x, y, z);
+                        // 물이 사라질 자리의 산호는 처음부터 죽은 산호로 바꾸고, 아래에서 죽은 산호의 사슬을 이어 간다
+                        if (worldY >= waterMinY && state.is(WaterEvaporation.DRIES_OUT)
+                                && !waterInChunk(chunk, minX, minZ, x, worldY, z, waterMinY, near)) {
+                            BlockState dead = WaterEvaporation.driedOut(state);
+                            if (dead != null) {
+                                pos.set(minX + x, worldY, minZ + z);
+                                write(chunk, pos, dead);
+                                SupportCheck.changed(chunk, pos, true);
+                                state = dead;
+                                changed = true;
+                            }
+                        }
                         if (burnAll && worldY >= minY) {
                             pos.set(minX + x, worldY, minZ + z);
                             if (BlockSampler.burnable(chunk, pos, state)) {

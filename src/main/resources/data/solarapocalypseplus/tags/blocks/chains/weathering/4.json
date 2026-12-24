@@ -3,11 +3,20 @@
   "values": [
     "minecraft:sand",
     "minecraft:red_sand",
-    { "id": "#forge:sand", "required": false },
-    { "id": "ad_astra:moon_sand", "required": false },
+    {
+      "id": "#forge:sand",
+      "required": false
+    },
+    {
+      "id": "ad_astra:moon_sand",
+      "required": false
+    },
     "minecraft:gravel",
     "minecraft:suspicious_gravel",
-    { "id": "#forge:gravel", "required": false },
+    {
+      "id": "#forge:gravel",
+      "required": false
+    },
     "minecraft:white_concrete_powder",
     "minecraft:orange_concrete_powder",
     "minecraft:magenta_concrete_powder",
@@ -23,6 +32,8 @@
     "minecraft:brown_concrete_powder",
     "minecraft:green_concrete_powder",
     "minecraft:red_concrete_powder",
-    "minecraft:black_concrete_powder"
+    "minecraft:black_concrete_powder",
+    "minecraft:suspicious_sand",
+    "minecraft:soul_sand"
   ]
 }

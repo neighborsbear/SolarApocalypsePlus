@@ -12,7 +12,9 @@ import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
@@ -658,6 +660,23 @@ public final class WaterEvaporation {
         if (state.is(DRIES_OUT)) {
             level.scheduleTick(pos, state.getBlock(), 60 + level.getRandom().nextInt(40));
         }
+    }
+
+    /**
+     * 산호가 말라 죽은 상태 (물 없음). 죽은 짝은 이름으로 찾는다 (tube_coral → dead_tube_coral, 다른 모드도 같은 규칙이면 됨).
+     * 짝이 없으면 null. 어느 스레드에서도 호출 가능.
+     */
+    @Nullable
+    public static BlockState driedOut(BlockState state) {
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        Block dead = BuiltInRegistries.BLOCK.getOptional(new ResourceLocation(id.getNamespace(), "dead_" + id.getPath()))
+                .orElse(null);
+        if (dead == null) {
+            return null;
+        }
+        BlockState result = dead.withPropertiesOf(state);
+        return result.hasProperty(BlockStateProperties.WATERLOGGED)
+                ? result.setValue(BlockStateProperties.WATERLOGGED, false) : result;
     }
 
     private static TagKey<Block> tag(String path) {
