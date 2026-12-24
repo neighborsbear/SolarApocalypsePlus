@@ -1,8 +1,6 @@
 {
   "replace": false,
   "values": [
-    "minecraft:stone",
-    "minecraft:copper_ore",
-    "minecraft:gold_ore"
+    "minecraft:stone"
   ]
 }

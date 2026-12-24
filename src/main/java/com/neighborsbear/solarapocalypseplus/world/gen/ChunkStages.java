@@ -2,6 +2,7 @@ package com.neighborsbear.solarapocalypseplus.world.gen;
 
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.world.PlanetClimate;
+import com.neighborsbear.solarapocalypseplus.world.blocks.WorkBudget;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -30,10 +31,7 @@ public final class ChunkStages {
 
     private static volatile boolean enabled = true;
     private static volatile long maxInhabitedTicks = 0;
-    private static volatile long maxNanosPerTick = 0;
 
-    /** 이번 틱에 따라잡기에 쓴 시간. 서버 스레드 전용. */
-    private static long usedNanos;
     /** 로드될 때 시간이 모자라 미룬 청크, 차원마다. 서버 스레드 전용. */
     private static final Map<ServerLevel, LongLinkedOpenHashSet> PENDING = new WeakHashMap<>();
     /** 렌더 거리 바깥으로 이만큼까지 살핀다: 완성된 청크는 두 칸 바깥까지 있고, 나머지는 막 멀어진 청크용 여유. */
@@ -42,11 +40,9 @@ public final class ChunkStages {
     private ChunkStages() {
     }
 
-    /** nanosPerTick = 틱마다 따라잡기에 쓸 시간, 0 = 제한 없음. */
-    public static void configure(boolean isEnabled, int maxStaySeconds, long nanosPerTick) {
+    public static void configure(boolean isEnabled, int maxStaySeconds) {
         enabled = isEnabled;
         maxInhabitedTicks = maxStaySeconds * 20L;
-        maxNanosPerTick = nanosPerTick;
     }
 
     public static int get(ChunkAccess chunk) {
@@ -72,18 +68,15 @@ public final class ChunkStages {
         set(chunk, tag.contains(KEY, Tag.TAG_ANY_NUMERIC) ? tag.getInt(KEY) : UNKNOWN);
     }
 
-    /** 틱마다 한 번 (서버 스레드). */
-    public static void startTick() {
-        usedNanos = 0;
-    }
-
     /** 이미 만들어져 있던 청크가 로드될 때 (아직 플레이어에게 보내기 전). 이번 틱 시간을 다 썼으면 다음 틱으로 미룬다. */
     public static void onLoad(ServerLevel level, LevelChunk chunk, Stage stage) {
         if (!enabled || !isBehind(chunk, stage.ordinal())) {
             return;
         }
-        if (hasTime()) {
+        if (WorkBudget.canCatchUp()) {
+            long start = System.nanoTime();
             catchUp(level, chunk, stage);
+            WorkBudget.add(System.nanoTime() - start);
         } else {
             PENDING.computeIfAbsent(level, key -> new LongLinkedOpenHashSet()).add(chunk.getPos().toLong());
         }
@@ -100,7 +93,7 @@ public final class ChunkStages {
         }
         int now = stage.ordinal();
         LongLinkedOpenHashSet pending = PENDING.get(level);
-        while (pending != null && !pending.isEmpty() && hasTime()) {
+        while (pending != null && !pending.isEmpty() && WorkBudget.canCatchUp()) {
             long key = pending.removeFirstLong();
             LevelChunk chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key));
             if (chunk != null && isBehind(chunk, now) && catchUp(level, chunk, stage)) {
@@ -116,7 +109,7 @@ public final class ChunkStages {
                     if (chunk == null || !isBehind(chunk, now) || isSeen(level, chunk)) {
                         continue;
                     }
-                    if (!hasTime()) {
+                    if (!WorkBudget.canCatchUp()) {
                         return;
                     }
                     catchUp(level, chunk, stage);
@@ -134,10 +127,6 @@ public final class ChunkStages {
         return get(chunk) < stage && chunk.getInhabitedTime() <= maxInhabitedTicks;
     }
 
-    private static boolean hasTime() {
-        return maxNanosPerTick <= 0 || usedNanos < maxNanosPerTick;
-    }
-
     private static boolean catchUp(ServerLevel level, LevelChunk chunk, Stage stage) {
         PlanetClimate.Planet planet = PlanetClimate.blockPlanet(level);
         if (planet == null) {
@@ -147,7 +136,7 @@ public final class ChunkStages {
         boolean changed = ApocalypseTerrainFeature.advance(level, chunk, stage, true, planet.burning() > 0, get(chunk));
         set(chunk, stage.ordinal());
         chunk.setUnsaved(true);
-        usedNanos += System.nanoTime() - start;
+        WorkBudget.addCatchUp(System.nanoTime() - start);
         return changed;
     }
 

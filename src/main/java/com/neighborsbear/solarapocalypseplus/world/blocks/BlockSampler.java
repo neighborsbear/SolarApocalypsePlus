@@ -24,7 +24,9 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.InfestedBlock;
+import net.minecraft.world.level.block.PointedDripstoneBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -52,7 +54,7 @@ import java.util.WeakHashMap;
  * 3) 최소 위치 정리: 구간 곳곳을 검사해 최소 위치보다 뒤에 있는 블록을 즉시 올림
  * 단계가 바뀐 직후(와 월드를 처음 불러온 직후) transitionSeconds 동안은 검사 수와 물 증발 한도를
  * 시작 비율에서 1 까지 서서히 늘린다. 한꺼번에 많은 블록이 바뀌어 렉이 튀는 것을 막는다.
- * 틱마다 이 작업 전체가 maxMillisPerTick 을 넘으면 그 틱은 거기서 멈춘다 (남은 일은 다음 틱).
+ * 틱마다 이 작업 전체가 WorkBudget 이 정한 시간을 넘으면 그 틱은 거기서 멈춘다 (남은 일은 다음 틱).
  * 4) 물 증발 (WaterEvaporation): 자체 무작위 열의 맨 위 물, 즉시 단계면 3) 에서 모든 물. 틱당 한도 공유
  */
 public final class BlockSampler {
@@ -95,7 +97,6 @@ public final class BlockSampler {
     private static volatile int exposedMinSkyLight = 10;
     private static volatile int transitionTicks = 600;
     private static volatile double transitionStartRatio = 0.1;
-    private static volatile long maxNanosPerTick = 15_000_000L;
     /** 벌레 먹은 블록이 검사에 걸렸을 때 원래 블록으로 돌아갈 확률 기본값: 유예, 1, 2, 3, 4, 라스트, 종말 */
     public static final double[] DEFAULT_INFESTED_CHANCE = {0, 0, 0.9, 0.95, 1, 1, 1};
     private static volatile double[] infestedChance = DEFAULT_INFESTED_CHANCE.clone();
@@ -145,11 +146,6 @@ public final class BlockSampler {
     public static void configureTransition(int seconds, double startRatio) {
         transitionTicks = seconds * 20;
         transitionStartRatio = startRatio;
-    }
-
-    /** 틱당 시간 예산(밀리초). 0 = 끔. */
-    public static void configureTimeBudget(int millis) {
-        maxNanosPerTick = millis * 1_000_000L;
     }
 
     /** 단계별: 벌레 먹은 블록이 검사에 걸렸을 때 원래 블록으로 돌아갈 확률 (단계별 시작 높이 위). */
@@ -225,6 +221,8 @@ public final class BlockSampler {
         // 바닐라는 렌더 거리보다 한 칸 바깥 청크까지 보내므로 (ChunkMap.isChunkInRange), 보이는 곳은 모두 돌도록 1 을 더한다
         int r = radius > 0 ? radius : server.getPlayerList().getViewDistance() + 1;
         // 보이지 않는 곳에 옛 단계로 남은 청크를 따라잡힌다
+        long budgetNanos = WorkBudget.perLevel();
+        long began = System.nanoTime();
         ChunkStages.tick(level, blockStage);
         double weathering = planet.weathering();
         double burning = planet.burning();
@@ -236,8 +234,10 @@ public final class BlockSampler {
         if (stageMinY >= OFF && waterMinY >= OFF) {
             return;
         }
-        long budgetNanos = maxNanosPerTick;
-        deadline = budgetNanos > 0 ? System.nanoTime() + budgetNanos : Long.MAX_VALUE;
+        // 따라잡기가 쓴 만큼 빼되, 보이는 곳의 변화가 멈추지 않게 조금은 남긴다
+        long nowNanos = System.nanoTime();
+        deadline = budgetNanos > 0
+                ? nowNanos + Math.max(budgetNanos - (nowNanos - began), WorkBudget.reserved()) : Long.MAX_VALUE;
 
         int surfaceColumns = 0;
         int topColumns = 0;
@@ -297,7 +297,7 @@ public final class BlockSampler {
         // 이벤트로 모아 둔, 새로 흘러 놓인 물을 먼저 처리한다 (흐르는 물 즉시 증발)
         WaterEvaporation.processPending(level, stage);
         // 햇빛 물 전부 증발: 렌더 거리 안 청크를 플레이어에게 가까운 것부터 훑는다. 다른 블록 작업 몫으로 시간 예산의 절반은 남긴다
-        WaterEvaporation.sweep(level, stage, r, maxNanosPerTick / 2);
+        WaterEvaporation.sweep(level, stage, r, budgetNanos / 2);
         double floorSamples = anyFloor || waterFloorY < OFF || (infestedChance[stage] > 0 && stageMinY < OFF)
                 ? floorSamplesPerSection[stage] : 0;
         double exposedSamples = anyExposed || ignition > 0 || burn > 0 ? exposedSamplesPerSection[stage] : 0;
@@ -748,6 +748,15 @@ public final class BlockSampler {
                 if (current >= limit) {
                     continue;
                 }
+                // 난수를 먼저 굴려, 이웃 영향을 최대로 받아도 그대로일 블록은 이웃을 보지 않는다 (확률은 같다)
+                double roll = random.nextDouble();
+                boolean gravelRoll = BlockChains.gravelBranch(chain, current)
+                        && random.nextDouble() < BlockChains.gravelChance(stage) * speed;
+                double neighborBonus = BlockChains.meltNeighborBonus(stage);
+                if (!gravelRoll && ChainProgress.next(current, limit, chain.step()[stage], chain.jump()[stage],
+                        chain.floor()[stage], speed * Math.max(1, neighborBonus), roll) == current) {
+                    continue;
+                }
                 BlockPos pos = new BlockPos(minX + x, baseY + y, minZ + z);
                 boolean exposed = false;
                 boolean lavaNear = false;
@@ -755,10 +764,19 @@ public final class BlockSampler {
                 boolean waterNear = false;
                 for (Direction dir : DIRECTIONS) {
                     neighbor.setWithOffset(pos, dir);
-                    if (!level.hasChunkAt(neighbor)) {
+                    int nx = x + dir.getStepX();
+                    int ny = y + dir.getStepY();
+                    int nz = z + dir.getStepZ();
+                    BlockState near;
+                    if (((nx | ny | nz) & ~15) == 0) {
+                        near = section.getBlockState(nx, ny, nz); // 같은 구간이면 월드를 거치지 않고 바로 읽는다
+                    } else if (((nx | nz) & ~15) == 0) {
+                        near = chunk.getBlockState(neighbor);
+                    } else if (level.hasChunkAt(neighbor)) {
+                        near = level.getBlockState(neighbor);
+                    } else {
                         continue;
                     }
-                    BlockState near = level.getBlockState(neighbor);
                     boolean lava = near.getFluidState().is(FluidTags.LAVA);
                     lavaNear |= lava;
                     magmaNear |= near.is(MAGMA);
@@ -778,13 +796,12 @@ public final class BlockSampler {
                 double chance = speed;
                 boolean isMagma = state.is(MAGMA);
                 if (isMagma ? lavaNear : lavaNear || magmaNear) {
-                    chance *= BlockChains.meltNeighborBonus(stage);
+                    chance *= neighborBonus;
                 }
                 int next = ChainProgress.next(current, limit, chain.step()[stage], chain.jump()[stage],
-                        chain.floor()[stage], chance, random.nextDouble());
+                        chain.floor()[stage], chance, roll);
                 // 자갈 갈림: 마그마가 되지 않은 조약돌은 따로 자갈 확률을 굴린다 (마그마 속도는 그대로)
-                boolean toGravel = next == current && BlockChains.gravelBranch(chain, current)
-                        && random.nextDouble() < BlockChains.gravelChance(stage) * speed;
+                boolean toGravel = next == current && gravelRoll;
                 if (derived != null && derived.small()) {
                     // 작은 블록(버튼·발판)은 재료 블록이 진행할 때 사라진다
                     if (next > current || toGravel) {
@@ -881,7 +898,35 @@ public final class BlockSampler {
             }
             return;
         }
+        removeDripstone(level, pos, Direction.DOWN, result);
+        removeDripstone(level, pos, Direction.UP, result);
         level.setBlock(pos, result, Block.UPDATE_ALL);
+    }
+
+    /**
+     * pos 가 result 로 바뀌면 받침을 잃는 뾰족한 점적석 줄(tip 방향으로 자란 것)을 아이템 없이 지운다.
+     * 바닐라에 맡기면 칸마다 낙하 엔티티나 아이템이 되어, 점적석 동굴이 무너질 때 수천 개가 쌓인다.
+     * 떨어지는 블록(생석회·자갈 등)은 곧 빠질 수 있으므로 받침으로 보지 않는다.
+     */
+    private static void removeDripstone(ServerLevel level, BlockPos pos, Direction tip, BlockState result) {
+        BlockPos.MutableBlockPos cursor = pos.mutable().move(tip);
+        BlockState state = level.getBlockState(cursor);
+        if (!hangsToward(state, tip)
+                || (!(result.getBlock() instanceof FallingBlock) && result.isFaceSturdy(level, pos, tip))) {
+            return;
+        }
+        while (hangsToward(state, tip)) {
+            BlockPos current = cursor.immutable();
+            BlockState next = level.getBlockState(cursor.move(tip));
+            // 끝 칸만 이웃에 알린다 (맞닿아 있던 반대쪽 줄의 끝 모양이 바뀌게)
+            int flags = hangsToward(next, tip) ? Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE : Block.UPDATE_ALL;
+            level.setBlock(current, state.getFluidState().createLegacyBlock(), flags);
+            state = next;
+        }
+    }
+
+    private static boolean hangsToward(BlockState state, Direction tip) {
+        return state.is(Blocks.POINTED_DRIPSTONE) && state.getValue(PointedDripstoneBlock.TIP_DIRECTION) == tip;
     }
 
     /**

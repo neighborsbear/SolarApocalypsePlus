@@ -7,6 +7,7 @@ import com.neighborsbear.solarapocalypseplus.world.block.WitheredLeavesBlock;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockChains;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockSampler;
 import com.neighborsbear.solarapocalypseplus.world.blocks.WaterEvaporation;
+import com.neighborsbear.solarapocalypseplus.world.blocks.WorkBudget;
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.world.Apocalypse;
 import com.neighborsbear.solarapocalypseplus.world.PlanetClimate;
@@ -39,8 +40,10 @@ public final class BlockEvents {
         if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level) {
             RecipeScan.applyIfDirty(level.getServer());
             FlammableBlocks.applyIfDirty();
-            ChunkStages.startTick();
+            WorkBudget.startTick(level.getServer());
+            long start = System.nanoTime();
             BlockSampler.tick(level);
+            WorkBudget.add(System.nanoTime() - start);
             SapNetwork.sendSteam(level);
         }
     }
@@ -140,6 +143,7 @@ public final class BlockEvents {
     /** 레시피를 읽어 가연성과 부서지는 블록 표를 만든다 (서버 설정을 읽은 뒤, 월드를 불러오기 전). */
     @SubscribeEvent
     public static void onServerAboutToStart(ServerAboutToStartEvent event) {
+        WorkBudget.reset();
         RecipeScan.scan(event.getServer());
     }
 }

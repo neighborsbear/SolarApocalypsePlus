@@ -161,7 +161,7 @@ public final class DefaultChains {
     private static final int[] ROCK_ADVANCE = {0, 0, 0, 0, 1, 3, 4};
     private static final int[] ROCK_SAMPLES = {0, 0, 0, 2, 4, 8, 10};
 
-    /** 돌: 석재 벽돌·다듬은 돌 등(0) → 돌·구리/금 광석(1) → 조약돌(2) → 마그마 블록(3) → 용암(4). */
+    /** 돌: 석재 벽돌·다듬은 돌 등(0) → 돌(1) → 조약돌(2) → 마그마 블록(3) → 용암(4). */
     public static final ChainDef ROCK = new ChainDef(
             "rock",
             List.of("minecraft:stone_bricks", "minecraft:stone", "minecraft:cobblestone", "minecraft:magma_block",
@@ -284,12 +284,50 @@ public final class DefaultChains {
     private static final int[] REFRACTORY_ADVANCE = {0, 0, 0, 0, 0, 1, 1};
     private static final int[] REFRACTORY_SAMPLES = {0, 0, 0, 0, 0, 8, 10};
 
-    /** 내화: 철 광석·심층암 철 광석·벽돌·석영 계열(0) → 마그마 블록(1, 이후 돌 사슬이 용암으로). */
+    /** 내화: 벽돌·석영 계열·자수정 블록(0) → 마그마 블록(1, 이후 돌 사슬이 용암으로). */
     public static final ChainDef REFRACTORY = new ChainDef(
             "refractory",
-            List.of("minecraft:iron_ore", "minecraft:magma_block"),
+            List.of("minecraft:bricks", "minecraft:magma_block"),
             ChainMode.EXPOSED, ROCK_FLOOR, REFRACTORY_STEP, ROCK_JUMP, REFRACTORY_ADVANCE, REFRACTORY_SAMPLES,
             false, 0);
+
+    // ── 금속: 광석 → 금속 블록 → 원석 블록 → 마그마 블록 (이후 돌 사슬이 용암으로) ──
+    // 구리·금은 돌(T3)과 같은 속도, 철은 내화(T4)와 같은 속도. 자갈 갈림은 없다.
+
+    /** 구리·금: [단계][광석→금속 블록, 금속 블록→원석 블록, 원석 블록→마그마] */
+    private static final double[][] METAL_STEP = {
+            {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0.05, 0.05, 0},
+            {0.1, 0.1, 0.05}, {0.6, 0.6, 0.6}, {1.0, 1.0, 1.0}
+    };
+    /** 철: 칸은 METAL_STEP 과 같다. */
+    private static final double[][] IRON_STEP = {
+            {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0.2, 0.2, 0.2}, {0.6, 0.6, 0.6}
+    };
+
+    private static ChainDef metal(String name, double[][] step, int[] advance, int[] samples) {
+        return new ChainDef(name,
+                List.of("minecraft:" + name + "_ore", "minecraft:" + name + "_block",
+                        "minecraft:raw_" + name + "_block", "minecraft:magma_block"),
+                ChainMode.EXPOSED, ROCK_FLOOR, step, ROCK_JUMP, advance, samples, false, 0);
+    }
+
+    /** 구리: 구리 광석(0) → 구리 블록(1, 산화·밀랍칠 포함) → 구리 원석 블록(2) → 마그마 블록(3). */
+    public static final ChainDef COPPER = metal("copper", METAL_STEP, ROCK_ADVANCE, ROCK_SAMPLES);
+    /** 금: 금 광석(0) → 금 블록(1) → 금 원석 블록(2) → 마그마 블록(3). */
+    public static final ChainDef GOLD = metal("gold", METAL_STEP, ROCK_ADVANCE, ROCK_SAMPLES);
+    /** 철: 철 광석(0) → 철 블록(1) → 철 원석 블록(2) → 마그마 블록(3). 라스트부터. */
+    public static final ChainDef IRON = metal("iron", IRON_STEP, REFRACTORY_ADVANCE, REFRACTORY_SAMPLES);
+
+    /**
+     * 기타 암석: 콘크리트·프리즈머린·바다 랜턴·네더랙·흑암(0) → 마그마 블록(1, 이후 돌 사슬이 용암으로).
+     * 조약돌 → 마그마와 같은 확률. 돌 사슬의 조약돌 칸에 넣으면 자갈이 되므로 따로 둔다.
+     */
+    public static final ChainDef MISC_ROCK = new ChainDef(
+            "misc_rock",
+            List.of("minecraft:white_concrete", "minecraft:magma_block"),
+            ChainMode.EXPOSED, ROCK_FLOOR,
+            new double[][] {{0}, {0}, {0}, {0}, {0.05}, {0.6}, {1.0}},
+            ROCK_JUMP, ROCK_ADVANCE, T2_SAMPLES, false, 0);
 
     // ── 이끼·덩굴: 식물과 같은 시기 (1단계부터 조금씩, 3단계부터 최소 Y 위 전부) ──
     private static final double[][] MOSS_STEP = {{0}, {0.05}, {0.2}, {0.9}, {0.95}, {1.0}, {1.0}};
@@ -405,7 +443,8 @@ public final class DefaultChains {
             PLANTS, CROPS, PLANTS_DROP, PLANTS_BURN, MOSSY_COBBLESTONE, MOSSY_STONE_BRICKS, MOSS_BLOCK, VINES,
             SNOW, ICE, ROCK, GRANITE, DIORITE, ANDESITE, DEEPSLATE, BASALT, MOON_STONE, TUFF, CARBONATE,
             POINTED_DRIPSTONE,
-            OBSIDIAN, CLAY), Stream.concat(COLORED_TERRACOTTA.stream(), Stream.of(REFRACTORY, MUD,
+            OBSIDIAN, CLAY), Stream.concat(COLORED_TERRACOTTA.stream(), Stream.of(REFRACTORY, COPPER, GOLD, IRON,
+            MISC_ROCK, MUD,
             MANGROVE_ROOTS, DEBRIS, BONE, CORAL))).toList();
 
     private DefaultChains() {
