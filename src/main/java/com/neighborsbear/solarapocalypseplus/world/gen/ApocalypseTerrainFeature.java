@@ -270,6 +270,11 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                             if (result.getBlock() instanceof BaseFireBlock) {
                                 result = Blocks.AIR.defaultBlockState();
                             }
+                            // 얼음이 녹은 물도 즉시 증발 높이 위면 바로 증발한다. 그대로 두면 아래 물만 사라져 물 한 겹이 공중에 남는다
+                            BlockState melted = worldY >= waterMinY ? WaterEvaporation.dried(result) : null;
+                            if (melted != null) {
+                                result = melted;
+                            }
                             write(chunk, pos, result);
                             SupportCheck.changed(chunk, pos, false);
                             changed = true;

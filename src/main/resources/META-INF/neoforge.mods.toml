@@ -38,10 +38,13 @@ versionRange="${minecraft_version_range}"
 ordering="NONE"
 side="BOTH"
 
-# 포팅 중: Distant Horizons(45-8) Mixin 설정은 그때 추가한다
 [[mixins]]
 config="solarapocalypseplus.mixins.json"
 
 # Ad Astra가 있을 때만 적용된다 (AdAstraMixinPlugin)
 [[mixins]]
 config="solarapocalypseplus.adastra.mixins.json"
+
+# Distant Horizons가 있을 때만 적용된다 (DistantHorizonsMixinPlugin)
+[[mixins]]
+config="solarapocalypseplus.dh.mixins.json"

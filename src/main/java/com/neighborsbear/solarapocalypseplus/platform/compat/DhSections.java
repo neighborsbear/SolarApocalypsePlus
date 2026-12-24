@@ -34,7 +34,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.server.ServerLifecycleHooks;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -394,9 +394,10 @@ public final class DhSections {
             return false;
         }
         long total = 0;
-        for (long nanos : server.tickTimes) {
+        long[] times = server.getTickTimesNanos();
+        for (long nanos : times) {
             total += nanos;
         }
-        return total / server.tickTimes.length < SapConfig.dhMaxTickMillis() * 1_000_000L;
+        return total / times.length < SapConfig.dhMaxTickMillis() * 1_000_000L;
     }
 }

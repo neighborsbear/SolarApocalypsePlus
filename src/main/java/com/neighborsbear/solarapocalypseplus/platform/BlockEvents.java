@@ -57,14 +57,15 @@ public final class BlockEvents {
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getChunk() instanceof LevelChunk chunk)) {
             return;
         }
-        // 실제로 생성된 청크의 먼 거리 미리보기에는 단계를 입히지 않는다 (44-3)
-        if (PreviewStages.isActive() && level.dimension() == Level.OVERWORLD) {
-            PreviewStages.forget(chunk.getPos());
+        if (level.dimension() == Level.OVERWORLD) {
+            PreviewStages.markReal(chunk.getPos().toLong());
         }
         if (!event.isNewChunk()) {
             Stage blockStage = PlanetClimate.blockStage(level, Apocalypse.generationStage());
             if (blockStage != null) {
                 ChunkStages.onLoad(level, chunk, blockStage);
+            } else {
+                ChunkStages.trackPreview(level, chunk, ChunkStages.get(chunk));
             }
             return;
         }
@@ -77,6 +78,7 @@ public final class BlockEvents {
                 ApocalypseTerrainFeature.advance(level, chunk, stage, behind, true, done);
                 ChunkStages.set(chunk, stage.ordinal());
             }
+            ChunkStages.trackPreview(level, chunk, ChunkStages.get(chunk));
             return;
         }
         PlanetClimate.Planet planet = PlanetClimate.planet(level);
@@ -84,6 +86,14 @@ public final class BlockEvents {
         if (planet != null && stage != null) {
             ApocalypseTerrainFeature.advance(level, chunk, stage, true, planet.burning() > 0);
             ChunkStages.set(chunk, stage.ordinal());
+        }
+    }
+
+    /** 플레이어가 머문 청크의 먼 거리 미리보기에는 단계를 입히지 않는다. */
+    @SubscribeEvent
+    public static void onChunkUnload(ChunkEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level && event.getChunk() instanceof LevelChunk chunk) {
+            ChunkStages.onUnload(level, chunk);
         }
     }
 

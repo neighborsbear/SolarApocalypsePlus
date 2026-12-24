@@ -19,10 +19,12 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.chunk.ChunkStatus;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.status.ChunkType;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.storage.LevelResource;
-import net.minecraftforge.server.ServerLifecycleHooks;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -37,7 +39,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * Distant Horizons 연동 (44-3, 44-4): 먼 거리 미리보기를 지금 단계의 모습으로 보여 준다.
  * 미리보기는 바닐라 모습으로 저장해 두고 화면에 올릴 때 단계를 입히며 (DhSections), 단계가 바뀌면 화면만 다시 올린다.
- * DH 가 있을 때만 로드되는 선택 연동. 실제로 생성된 청크의 미리보기는 건드리지 않는다.
+ * DH 가 있을 때만 로드되는 선택 연동. 플레이어가 머문 실제 청크의 미리보기는 건드리지 않는다.
  */
 public final class DistantHorizonsCompat {
     /** 단계가 바뀐 뒤, 옛 단계로 화면에 올리던 DH 작업이 끝날 때까지 기다리는 시간. */
@@ -117,10 +119,13 @@ public final class DistantHorizonsCompat {
             shownStage = shown;
         }
         IDhApiLevelWrapper wrapper = wrapper(server.overworld());
+        if (wrapper != null) {
+            PreviewStages.askUnsaved(pos -> save(server.overworld(), wrapper, pos));
+        }
         if (reloadAt != 0 && now - reloadAt >= 0 && wrapper != null && DhSections.reload(wrapper)) {
             reloadAt = 0;
         }
-        // 실제 청크의 모습으로 저장된 직후 기록을 지우기 전에 올라간 구역이 있을 수 있다
+        // 실제 청크의 모습으로 저장된 직후 기록이 바뀌기 전에 올라간 구역이 있을 수 있다
         Set<Long> sections = new HashSet<>();
         Long pos;
         while ((pos = PreviewStages.pollReplaced()) != null) {
@@ -128,6 +133,25 @@ public final class DistantHorizonsCompat {
                 DhSections.reload(wrapper, pos);
             }
         }
+    }
+
+    /** 실제 청크의 지금 모습을 미리보기로 저장하게 한다. 로드돼 있지 않으면 false. */
+    private static boolean save(ServerLevel level, IDhApiLevelWrapper wrapper, long pos) {
+        LevelChunk chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(pos), ChunkPos.getZ(pos));
+        if (chunk == null) {
+            return false;
+        }
+        DhApi.Delayed.terrainRepo.overwriteChunkDataAsync(wrapper, new Object[]{chunk, level});
+        return true;
+    }
+
+    /**
+     * DH 가 미리보기를 만들려고 읽은 청크 파일이 완성된 청크인가 (DH 스레드).
+     * 바닐라는 실제 청크 바깥에 나무·눈이 없는 만들다 만 청크를 저장해 두는데, DH 는 구분하지 않고 완성된 것으로 읽는다.
+     */
+    public static boolean isComplete(CompoundTag chunk) {
+        ChunkStatus status = ChunkStatus.byName(chunk.getString("Status"));
+        return !chunk.contains("Status") || status.getChunkType() == ChunkType.LEVELCHUNK;
     }
 
     /** 이 기능 이전에 청크로 만들어진, 기록이 없는 미리보기를 월드마다 한 번 찾아 기록한다. */
@@ -181,9 +205,8 @@ public final class DistantHorizonsCompat {
         });
     }
 
-    /** 월드를 닫기 시작할 때: 남은 작업을 멈추고, 기록을 마저 저장한다. */
+    /** 월드를 닫기 시작할 때: 남은 작업을 멈추고, 밀린 기록을 표에 반영한다. */
     public static void stop(MinecraftServer server) {
-        PreviewStages.saveAll();
         PreviewStages.get(server);
         session++;
         opened = false;
@@ -247,6 +270,6 @@ public final class DistantHorizonsCompat {
             return true;
         }
         return visitor.getResult() instanceof CompoundTag tag && tag.contains("Status")
-                && ChunkStatus.byName(tag.getString("Status")).getChunkType() == ChunkStatus.ChunkType.LEVELCHUNK;
+                && ChunkStatus.byName(tag.getString("Status")).getChunkType() == ChunkType.LEVELCHUNK;
     }
 }

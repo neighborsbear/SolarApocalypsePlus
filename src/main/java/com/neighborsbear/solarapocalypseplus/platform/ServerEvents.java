@@ -17,6 +17,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -45,7 +46,10 @@ public final class ServerEvents {
         SapNetwork.syncHeat(server);
         MeteorFall.tick(server);
         SapAdvancements.tick(server);
-        // 포팅 중: 45-8에서 DistantHorizonsCompat.tick(server) 를 되살린다 (PreviewStages.isActive() 일 때만)
+        // Distant Horizons 가 있을 때만 연동 클래스를 불러온다
+        if (PreviewStages.isActive()) {
+            com.neighborsbear.solarapocalypseplus.platform.compat.DistantHorizonsCompat.tick(server);
+        }
 
         // 섬광은 오버월드에서만 보인다. 다른 차원에 있던 플레이어는 나중에 오버월드에 들어올 때 한 번 본다.
         if (Apocalypse.shouldFlash(server)) {
@@ -70,7 +74,13 @@ public final class ServerEvents {
         }
     }
 
-    // 포팅 중: 45-8에서 ServerStoppingEvent 의 DistantHorizonsCompat.stop(server) 를 되살린다 (월드가 저장되고 닫히기 전)
+    /** 월드가 저장되고 닫히기 전 */
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        if (PreviewStages.isActive()) {
+            com.neighborsbear.solarapocalypseplus.platform.compat.DistantHorizonsCompat.stop(event.getServer());
+        }
+    }
 
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
