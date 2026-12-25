@@ -12,7 +12,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
@@ -89,7 +88,7 @@ public final class SapAdvancements {
                 persisted.putLong(FLASH_TIME, now);
                 player.getPersistentData().put(PERSISTED, persisted);
             }
-            if (player.getItemBySlot(EquipmentSlot.HEAD).is(ModTags.WET_HOODS)) {
+            if (HeatGear.wearsWetHood(player)) {
                 award(player, WET_HOOD);
             }
             if (HeatGear.fullHeatArmor(HeatGear.heatArmorPieces(player))) {

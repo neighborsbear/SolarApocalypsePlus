@@ -11,6 +11,8 @@ public final class FlashOverlay {
     private static final int HOLD_TICKS = 10;   // 0.5초 유지
     private static final int FADE_TICKS = 100;  // 5초 동안 사라짐
     private static final float REDUCED_ALPHA = 0.2f; // '번개 번쩍임 숨기기' 사용 시
+    /** 채팅 등 먼저 그려진 HUD 보다 앞에 그리기 위한 깊이. 없으면 채팅 자리가 덮이지 않는다. */
+    private static final float FRONT_Z = 1000.0f;
 
     /** 복원 섬광(22-7): 종말 섬광보다 짧다. 약 1.5초. */
     private static final int SHORT_RISE_TICKS = 3;
@@ -72,7 +74,10 @@ public final class FlashOverlay {
 
         int a = (int) (alpha * 255.0f);
         if (a > 0) {
+            graphics.pose().pushPose();
+            graphics.pose().translate(0.0f, 0.0f, FRONT_Z);
             graphics.fill(0, 0, width, height, (a << 24) | 0xFFFFFF);
+            graphics.pose().popPose();
         }
     };
 }

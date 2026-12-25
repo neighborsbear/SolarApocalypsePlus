@@ -185,6 +185,12 @@ public final class HeatGear {
         return wet;
     }
 
+    /** 젖은 두건(태그 wet_hoods)을 장비 칸이나 착용 칸(Curios)에 쓰고 있는가. */
+    public static boolean wearsWetHood(LivingEntity entity) {
+        return entity.getItemBySlot(EquipmentSlot.HEAD).is(ModTags.WET_HOODS)
+                || !extraSlots.find(entity, stack -> stack.is(ModTags.WET_HOODS)).isEmpty();
+    }
+
     /** 두건 하나를 적시거나 말린 결과. 바뀌지 않으면 같은 객체. */
     private static ItemStack tickHoodStack(ItemStack stack, boolean inWater, boolean inRain, int seconds) {
         if (!(stack.getItem() instanceof HoodItem hood)) {

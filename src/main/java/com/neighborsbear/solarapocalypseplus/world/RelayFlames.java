@@ -39,7 +39,7 @@ public final class RelayFlames {
 
     /**
      * 가장 최근에 설치한, 아직 남아 있는 성화대 옆으로 플레이어를 옮긴다.
-     * 블록이 사라진 기록은 지우고 그 전 것을 본다.
+     * 블록이 사라진 기록은 지우고 그 전 것을 본다. 닫힌 차원의 것은 이동이 막히므로 기록은 두고 건너뛴다.
      * @return 옮겼으면 true (성화대가 없거나 꺼져 있으면 false)
      */
     public static boolean moveToFlame(ServerPlayer player) {
@@ -50,7 +50,8 @@ public final class RelayFlames {
         RelayFlameData data = RelayFlameData.get(server);
         for (GlobalPos flame : data.newestFirst()) {
             ServerLevel level = server.getLevel(flame.dimension());
-            if (level == null) {
+            if (level == null
+                    || (level != player.level() && DimensionLock.isClosed(server, flame.dimension()))) {
                 continue;
             }
             BlockPos pos = flame.pos();

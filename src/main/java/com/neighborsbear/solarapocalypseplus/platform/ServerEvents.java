@@ -9,6 +9,7 @@ import com.neighborsbear.solarapocalypseplus.world.MeteorFall;
 import com.neighborsbear.solarapocalypseplus.world.SapAdvancements;
 import com.neighborsbear.solarapocalypseplus.world.WeatherControl;
 import com.neighborsbear.solarapocalypseplus.world.gen.PreviewStages;
+import com.neighborsbear.solarapocalypseplus.world.item.MeteorCompassItem;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -94,6 +95,7 @@ public final class ServerEvents {
         PreviewStages.clearPending();
         Apocalypse.clearGenerationStage();
         BeltDrink.clear();
+        MeteorCompassItem.clearCooldowns();
         SapNetwork.clearSky();
         PlanetClimate.reset();
     }
@@ -123,6 +125,14 @@ public final class ServerEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             showMissedFlash(player);
             SapAdvancements.onChangedDimension(player);
+        }
+    }
+
+    /** 다른 차원에서 죽어 오버월드로 되살아나면 차원 이동 이벤트가 오지 않으므로, 못 본 섬광을 여기서 보여 준다. */
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            showMissedFlash(player);
         }
     }
 
