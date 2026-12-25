@@ -63,6 +63,11 @@ public class MeteorCompassItem extends Item {
         failCooldownTicks = failCooldownSeconds * 20;
     }
 
+    /** 서버가 멈추면 지운다: 게임 시간은 월드마다 달라, 남겨 두면 다음에 연 월드에서 검색이 막힌다. */
+    public static void clearCooldowns() {
+        NEXT_SEARCH.clear();
+    }
+
     /** 바늘이 가리킬 곳. 대상이 없으면 null (바늘이 돈다). */
     public static GlobalPos target(ItemStack stack) {
         Target target = stack.get(ModDataComponents.METEOR_TARGET);
