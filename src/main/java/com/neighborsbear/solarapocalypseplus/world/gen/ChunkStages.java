@@ -2,9 +2,13 @@ package com.neighborsbear.solarapocalypseplus.world.gen;
 
 import com.neighborsbear.solarapocalypseplus.core.Stage;
 import com.neighborsbear.solarapocalypseplus.world.PlanetClimate;
+import com.neighborsbear.solarapocalypseplus.world.blocks.WorkBudget;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.LongTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.visitors.FieldSelector;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,13 +32,11 @@ public final class ChunkStages {
     /** 기록 없음 (이 기능 이전에 만들어진 청크). 뒤처진 것으로 본다. */
     public static final int UNKNOWN = -1;
     private static final String KEY = "SolarApocalypsePlusStage";
+    private static final String INHABITED = "InhabitedTime";
 
     private static volatile boolean enabled = true;
     private static volatile long maxInhabitedTicks = 0;
-    private static volatile long maxNanosPerTick = 0;
 
-    /** 이번 틱에 따라잡기에 쓴 시간. 서버 스레드 전용. */
-    private static long usedNanos;
     /** 로드될 때 시간이 모자라 미룬 청크, 차원마다. 서버 스레드 전용. */
     private static final Map<ServerLevel, LongLinkedOpenHashSet> PENDING = new WeakHashMap<>();
     /** 렌더 거리 바깥으로 이만큼까지 살핀다: 완성된 청크는 두 칸 바깥까지 있고, 나머지는 막 멀어진 청크용 여유. */
@@ -43,11 +45,9 @@ public final class ChunkStages {
     private ChunkStages() {
     }
 
-    /** nanosPerTick = 틱마다 따라잡기에 쓸 시간, 0 = 제한 없음. */
-    public static void configure(boolean isEnabled, int maxStaySeconds, long nanosPerTick) {
+    public static void configure(boolean isEnabled, int maxStaySeconds) {
         enabled = isEnabled;
         maxInhabitedTicks = maxStaySeconds * 20L;
-        maxNanosPerTick = nanosPerTick;
     }
 
     public static int get(ChunkAccess chunk) {
@@ -69,13 +69,19 @@ public final class ChunkStages {
         }
     }
 
-    public static void load(ChunkAccess chunk, CompoundTag tag) {
-        set(chunk, tag.contains(KEY, Tag.TAG_ANY_NUMERIC) ? tag.getInt(KEY) : UNKNOWN);
+    /** 청크 파일에서 {@link #savedStage} 가 보는 값들. */
+    public static FieldSelector[] savedFields() {
+        return new FieldSelector[]{new FieldSelector(IntTag.TYPE, KEY), new FieldSelector(LongTag.TYPE, INHABITED)};
     }
 
-    /** 틱마다 한 번 (서버 스레드). */
-    public static void startTick() {
-        usedNanos = 0;
+    /** 저장된 청크가 가면 따라잡힐 청크면 그 단계, 아니면 {@link #UNKNOWN} (어느 스레드든). */
+    public static int savedStage(CompoundTag tag) {
+        return enabled && tag.contains(KEY, Tag.TAG_ANY_NUMERIC) && tag.getLong(INHABITED) <= maxInhabitedTicks
+                ? tag.getInt(KEY) : UNKNOWN;
+    }
+
+    public static void load(ChunkAccess chunk, CompoundTag tag) {
+        set(chunk, tag.contains(KEY, Tag.TAG_ANY_NUMERIC) ? tag.getInt(KEY) : UNKNOWN);
     }
 
     /** 이미 만들어져 있던 청크가 로드될 때 (아직 플레이어에게 보내기 전). 이번 틱 시간을 다 썼으면 다음 틱으로 미룬다. */
@@ -84,8 +90,10 @@ public final class ChunkStages {
             trackPreview(level, chunk, get(chunk));
             return;
         }
-        if (hasTime()) {
+        if (WorkBudget.canCatchUp()) {
+            long start = System.nanoTime();
             catchUp(level, chunk, stage);
+            WorkBudget.add(System.nanoTime() - start);
         } else {
             PENDING.computeIfAbsent(level, key -> new LongLinkedOpenHashSet()).add(chunk.getPos().toLong());
         }
@@ -105,9 +113,7 @@ public final class ChunkStages {
      */
     public static void trackPreview(ServerLevel level, LevelChunk chunk, int before) {
         if (level.dimension() == Level.OVERWORLD) {
-            boolean catchesUp = catchesUp(chunk);
-            PreviewStages.real(chunk.getPos().toLong(), catchesUp ? before : UNKNOWN,
-                    catchesUp ? get(chunk) : UNKNOWN);
+            PreviewStages.real(chunk.getPos().toLong(), before, get(chunk), catchesUp(chunk));
         }
     }
 
@@ -127,7 +133,7 @@ public final class ChunkStages {
         }
         int now = stage.ordinal();
         LongLinkedOpenHashSet pending = PENDING.get(level);
-        while (pending != null && !pending.isEmpty() && hasTime()) {
+        while (pending != null && !pending.isEmpty() && WorkBudget.canCatchUp()) {
             long key = pending.removeFirstLong();
             LevelChunk chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key));
             if (chunk != null && isBehind(chunk, now) && catchUp(level, chunk, stage)) {
@@ -143,7 +149,7 @@ public final class ChunkStages {
                     if (chunk == null || !isBehind(chunk, now) || isSeen(level, chunk)) {
                         continue;
                     }
-                    if (!hasTime()) {
+                    if (!WorkBudget.canCatchUp()) {
                         return;
                     }
                     catchUp(level, chunk, stage);
@@ -161,10 +167,6 @@ public final class ChunkStages {
         return get(chunk) < stage && chunk.getInhabitedTime() <= maxInhabitedTicks;
     }
 
-    private static boolean hasTime() {
-        return maxNanosPerTick <= 0 || usedNanos < maxNanosPerTick;
-    }
-
     private static boolean catchUp(ServerLevel level, LevelChunk chunk, Stage stage) {
         PlanetClimate.Planet planet = PlanetClimate.blockPlanet(level);
         if (planet == null) {
@@ -176,7 +178,7 @@ public final class ChunkStages {
         set(chunk, stage.ordinal());
         trackPreview(level, chunk, before);
         chunk.setUnsaved(true);
-        usedNanos += System.nanoTime() - start;
+        WorkBudget.addCatchUp(System.nanoTime() - start);
         return changed;
     }
 

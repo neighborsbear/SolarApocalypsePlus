@@ -103,6 +103,10 @@ public final class EntityHeat {
             if (entity.isRemoved() || entity.getType().is(ModTags.HEAT_UNAFFECTED)) {
                 continue;
             }
+            // 엔티티가 움직이지 않는 청크(시야 바깥)의 것은 건너뛴다: 물·하늘을 검사하면 그 청크가 계속 로드된 채 남는다
+            if (!level.isPositionEntityTicking(entity.blockPosition())) {
+                continue;
+            }
             if (entity.getType().is(ModTags.HEAT_EVAPORATES)) {
                 evaporate.add(entity); // 날아가는 시간이 짧아 매 틱 검사
             } else if (entity.getType().is(ModTags.HEAT_IGNITES)) {

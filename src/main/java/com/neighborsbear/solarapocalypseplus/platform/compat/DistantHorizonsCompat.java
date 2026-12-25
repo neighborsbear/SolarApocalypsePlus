@@ -8,8 +8,6 @@ import com.neighborsbear.solarapocalypseplus.world.gen.ChunkStages;
 import com.neighborsbear.solarapocalypseplus.world.gen.PreviewStages;
 import com.seibel.distanthorizons.api.DhApi;
 import com.seibel.distanthorizons.api.interfaces.world.IDhApiLevelWrapper;
-import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiChunkModifiedEvent;
-import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiEventParam;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.StringTag;
@@ -18,13 +16,13 @@ import net.minecraft.nbt.visitors.FieldSelector;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.chunk.status.ChunkType;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import org.apache.commons.lang3.ArrayUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -45,7 +43,8 @@ public final class DistantHorizonsCompat {
     /** 단계가 바뀐 뒤, 옛 단계로 화면에 올리던 DH 작업이 끝날 때까지 기다리는 시간. */
     private static final long RELOAD_DELAY_NANOS = TimeUnit.SECONDS.toNanos(2);
 
-    private record Found(LongArrayList previews, int session) {
+    /** @param reals 가면 따라잡힐 실제 청크 → 저장된 단계 */
+    private record Found(LongArrayList previews, Map<Long, Integer> reals, int session) {
     }
 
     // 서버 스레드 전용
@@ -67,7 +66,6 @@ public final class DistantHorizonsCompat {
 
     public static void init() {
         try {
-            DhApi.events.bind(DhApiChunkModifiedEvent.class, new SavedListener());
             PreviewStages.activate(DistantHorizonsCompat::stagedOnScreen);
         } catch (Throwable error) {
             SolarApocalypsePlus.LOGGER.error("Distant Horizons compatibility is off, everything else keeps working", error);
@@ -78,17 +76,6 @@ public final class DistantHorizonsCompat {
     private static boolean stagedOnScreen() {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         return !DhSections.isBroken() && SapConfig.dhPreviews() && server != null && !server.isDedicatedServer();
-    }
-
-    /** DH 가 청크의 미리보기를 저장한 뒤 (DH 스레드). */
-    public static final class SavedListener extends DhApiChunkModifiedEvent {
-        @Override
-        public void onChunkModified(DhApiEventParam<EventParam> input) {
-            if (input.value.levelWrapper.getWrappedMcObject() instanceof ServerLevel level
-                    && level.dimension() == Level.OVERWORLD) {
-                PreviewStages.saved(ChunkPos.asLong(input.value.chunkX, input.value.chunkZ));
-            }
-        }
     }
 
     /** 1초마다 (서버 스레드). */
@@ -120,7 +107,8 @@ public final class DistantHorizonsCompat {
         }
         IDhApiLevelWrapper wrapper = wrapper(server.overworld());
         if (wrapper != null) {
-            PreviewStages.askUnsaved(pos -> save(server.overworld(), wrapper, pos));
+            PreviewStages.askUnsaved(pos -> DhSections.isQueued(wrapper, pos),
+                    pos -> save(server.overworld(), wrapper, pos));
         }
         if (reloadAt != 0 && now - reloadAt >= 0 && wrapper != null && DhSections.reload(wrapper)) {
             reloadAt = 0;
@@ -154,7 +142,7 @@ public final class DistantHorizonsCompat {
         return !chunk.contains("Status") || status.getChunkType() == ChunkType.LEVELCHUNK;
     }
 
-    /** 이 기능 이전에 청크로 만들어진, 기록이 없는 미리보기를 월드마다 한 번 찾아 기록한다. */
+    /** 이 기능 이전에 청크로 만들어진, 기록이 없는 미리보기와 실제 청크를 월드마다 한 번 찾아 기록한다. */
     private static void scan(PreviewStages stages, ServerLevel level, long now) {
         if (stages.isScanned()) {
             return;
@@ -169,8 +157,14 @@ public final class DistantHorizonsCompat {
                         PreviewStages.record(new ChunkPos(pos), Stage.GRACE.ordinal());
                     }
                 }
+                // 예전 판은 실제 청크의 기록을 지웠으므로 청크 파일의 단계로 되살린다
+                ready.reals().forEach((pos, stage) -> {
+                    if (PreviewStages.recorded(pos) == ChunkStages.UNKNOWN) {
+                        PreviewStages.record(new ChunkPos(pos), stage);
+                    }
+                });
                 stages.setScanned();
-                if (!ready.previews().isEmpty()) {
+                if (!ready.previews().isEmpty() || !ready.reals().isEmpty()) {
                     reloadAt = now;
                 }
             }
@@ -223,12 +217,13 @@ public final class DistantHorizonsCompat {
             return;
         }
         Map<Path, Boolean> regions = new HashMap<>();
+        Map<Long, Integer> reals = new HashMap<>();
         try {
             LongArrayList previews = DhSections.findPreviews(wrapper, pos -> PreviewStages.isReal(pos)
                     || level.getChunkSource().hasChunk(ChunkPos.getX(pos), ChunkPos.getZ(pos))
-                    || isSaved(level, new ChunkPos(pos), regions), () -> session != current);
+                    || isSaved(level, new ChunkPos(pos), regions, reals), () -> session != current);
             if (previews != null) {
-                found = new Found(previews, current);
+                found = new Found(previews, reals, current);
             }
         } catch (Throwable error) {
             if (session == current) {
@@ -254,8 +249,10 @@ public final class DistantHorizonsCompat {
      * 월드 파일에 완성된 청크가 있는가. 확인하지 못하면 있는 것으로 본다.
      *
      * @param regions 리전 파일이 있는지 이미 확인한 것
+     * @param reals   가면 따라잡힐 완성된 청크면 여기에 단계를 더한다
      */
-    private static boolean isSaved(ServerLevel level, ChunkPos pos, Map<Path, Boolean> regions) {
+    private static boolean isSaved(ServerLevel level, ChunkPos pos, Map<Path, Boolean> regions,
+                                   Map<Long, Integer> reals) {
         // 없는 리전 파일을 읽으려 하면 빈 파일이 생기므로 먼저 확인한다
         Path region = DimensionType.getStorageFolder(level.dimension(),
                         level.getServer().getWorldPath(LevelResource.ROOT))
@@ -263,13 +260,20 @@ public final class DistantHorizonsCompat {
         if (!regions.computeIfAbsent(region, Files::exists)) {
             return false;
         }
-        CollectFields visitor = new CollectFields(new FieldSelector(StringTag.TYPE, "Status"));
+        CollectFields visitor = new CollectFields(ArrayUtils.add(ChunkStages.savedFields(),
+                new FieldSelector(StringTag.TYPE, "Status")));
         try {
             level.getChunkSource().chunkScanner().scanChunk(pos, visitor).get(10, TimeUnit.SECONDS);
         } catch (Exception error) {
             return true;
         }
-        return visitor.getResult() instanceof CompoundTag tag && tag.contains("Status")
-                && ChunkStatus.byName(tag.getString("Status")).getChunkType() == ChunkType.LEVELCHUNK;
+        if (!(visitor.getResult() instanceof CompoundTag tag) || !tag.contains("Status") || !isComplete(tag)) {
+            return false;
+        }
+        int stage = ChunkStages.savedStage(tag);
+        if (stage != ChunkStages.UNKNOWN) {
+            reals.put(pos.toLong(), stage);
+        }
+        return true;
     }
 }

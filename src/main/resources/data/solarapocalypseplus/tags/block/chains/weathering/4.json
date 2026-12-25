@@ -23,6 +23,8 @@
     "minecraft:brown_concrete_powder",
     "minecraft:green_concrete_powder",
     "minecraft:red_concrete_powder",
-    "minecraft:black_concrete_powder"
+    "minecraft:black_concrete_powder",
+    "minecraft:suspicious_sand",
+    "minecraft:soul_sand"
   ]
 }

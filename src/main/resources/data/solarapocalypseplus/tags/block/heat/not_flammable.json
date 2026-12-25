@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "#minecraft:shulker_boxes",
     "solarapocalypseplus:relay_flame",
     "solarapocalypseplus:heat_glass",
     "solarapocalypseplus:heat_glass_pane",

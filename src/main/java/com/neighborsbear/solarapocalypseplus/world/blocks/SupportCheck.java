@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -16,7 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * 받침 재검사 목록. 이웃 갱신 없이 블록을 바꾼 곳(물 증발, 새 청크 생성·로드)에서 위쪽 위치를 넣어 두면,
  * 서버 틱에서 주변 청크가 로드된 위치부터 꺼내 더 버틸 수 없는 블록(받침 잃은 사탕수수·선인장·식물 등)을
- * 아이템을 떨어뜨리며 부순다. 생성 작업 스레드에서도 넣을 수 있다 (동시성 큐).
+ * 아이템을 떨어뜨리며 부순다 (뾰족한 점적석은 아이템 없이). 생성 작업 스레드에서도 넣을 수 있다 (동시성 큐).
  * 위치마다 차원을 기억해, 그 차원의 틱에서만 꺼내 검사한다 (39-3: 행성에서도 블록이 바뀜).
  */
 public final class SupportCheck {
@@ -111,7 +112,8 @@ public final class SupportCheck {
             }
             BlockState state = level.getBlockState(pos);
             if (!state.isAir() && state.getFluidState().isEmpty() && !state.canSurvive(level, pos)) {
-                level.destroyBlock(pos, true);
+                // 뾰족한 점적석은 아이템 없이 (동굴이 무너질 때 수천 개가 쌓이지 않게)
+                level.destroyBlock(pos, !state.is(Blocks.POINTED_DRIPSTONE));
             }
         }
     }

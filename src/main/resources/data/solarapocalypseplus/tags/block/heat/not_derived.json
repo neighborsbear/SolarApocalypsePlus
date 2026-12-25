@@ -10,6 +10,7 @@
     "solarapocalypseplus:sun_observer",
     "solarapocalypseplus:gravity_meter",
     "solarapocalypseplus:solar_collector",
-    "solarapocalypseplus:stellar_stabilizer"
+    "solarapocalypseplus:stellar_stabilizer",
+    "minecraft:netherite_block"
   ]
 }

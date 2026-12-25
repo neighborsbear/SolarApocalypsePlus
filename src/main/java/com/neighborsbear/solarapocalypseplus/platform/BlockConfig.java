@@ -1,6 +1,7 @@
 package com.neighborsbear.solarapocalypseplus.platform;
 
 import com.neighborsbear.solarapocalypseplus.SolarApocalypsePlus;
+import com.neighborsbear.solarapocalypseplus.core.BlockWorkMode;
 import com.neighborsbear.solarapocalypseplus.core.ChainDef;
 import com.neighborsbear.solarapocalypseplus.core.ChainMode;
 import com.neighborsbear.solarapocalypseplus.core.DefaultChains;
@@ -14,6 +15,7 @@ import com.neighborsbear.solarapocalypseplus.world.blocks.BurnAway;
 import com.neighborsbear.solarapocalypseplus.world.blocks.BlockSampler;
 import com.neighborsbear.solarapocalypseplus.world.blocks.SteamPuffs;
 import com.neighborsbear.solarapocalypseplus.world.blocks.WaterEvaporation;
+import com.neighborsbear.solarapocalypseplus.world.blocks.WorkBudget;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -69,6 +71,9 @@ public final class BlockConfig {
     public final ModConfigSpec.IntValue chunkCatchUpMaxStay;
     public final ModConfigSpec.EnumValue<Stage> burnAwayStage;
     public final ModConfigSpec.IntValue burnAwayMaxBlocks;
+    public final ModConfigSpec.EnumValue<BlockWorkMode> blockWorkMode;
+    public final ModConfigSpec.DoubleValue spareTimeShare;
+    public final ModConfigSpec.IntValue minMillisPerTick;
     public final ModConfigSpec.IntValue maxMillisPerTick;
     public final ModConfigSpec.DoubleValue transitionStartRatio;
     public final ModConfigSpec.IntValue[] waterColumns = new ModConfigSpec.IntValue[STAGES];
@@ -103,9 +108,21 @@ public final class BlockConfig {
                 .comment("Multiplies step, jump and sky ignition chances (not floors). Use a high value for testing.")
                 .defineInRange("speedMultiplier", 1.0, 0.0, 1000.0);
 
+        blockWorkMode = builder
+                .comment("How much time block work (chains, water evaporation, catching up old chunks) may take each tick.",
+                        "The rest is done in later ticks. A tick is 50 ms.",
+                        "AUTO: fits this computer. Measures the time the rest of the game takes and uses part of what is left.",
+                        "CUSTOM: always maxMillisPerTick.")
+                .defineEnum("blockWorkMode", BlockWorkMode.AUTO);
+        spareTimeShare = builder
+                .comment("AUTO: share of the time left in a tick that block work may use.",
+                        "Lower = smoother, blocks change more slowly.")
+                .defineInRange("spareTimeShare", 0.5, 0.05, 1.0);
+        minMillisPerTick = builder
+                .comment("AUTO: block work always gets at least this many milliseconds, so blocks keep changing on slow computers.")
+                .defineInRange("minMillisPerTick", 3, 1, 50);
         maxMillisPerTick = builder
-                .comment("Block work (chains, water evaporation) stops for the tick once it has taken this many milliseconds;",
-                        "the rest is done in later ticks. A tick is 50 ms. 0 = off.")
+                .comment("CUSTOM: milliseconds per tick for block work, shared by all dimensions. 0 = no limit.")
                 .defineInRange("maxMillisPerTick", 15, 0, 1000);
         chunkAdvanceThreshold = builder
                 .comment("New chunks: each chain block also advances through every position whose step chance",
@@ -456,12 +473,10 @@ public final class BlockConfig {
                 stageMinY, sky, burnInSun, exposed, exposedMinSkyLight.get());
         WitheredLeavesBlock.configure(leaves, witheredLeavesBurnTime.get());
         BlockSampler.configureTransition(transitionSeconds.get(), transitionStartRatio.get());
-        BlockSampler.configureTimeBudget(maxMillisPerTick.get());
+        WorkBudget.configure(blockWorkMode.get(), maxMillisPerTick.get(), spareTimeShare.get(), minMillisPerTick.get());
         BlockChains.configureChunkAdvanceThreshold(chunkAdvanceThreshold.get());
         BlockSampler.configureChunkBurn(chunkBurnStage.get());
-        // 따라잡기는 블록 작업 시간 예산의 절반까지 (0 = 제한 없음)
-        ChunkStages.configure(enabled.get() && chunkCatchUp.get(), chunkCatchUpMaxStay.get(),
-                maxMillisPerTick.get() * 500_000L);
+        ChunkStages.configure(enabled.get() && chunkCatchUp.get(), chunkCatchUpMaxStay.get());
         BurnAway.configure(burnAwayStage.get(), burnAwayMaxBlocks.get());
         double[] infested = new double[STAGES];
         for (int i = 0; i < STAGES; i++) {

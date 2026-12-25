@@ -5,7 +5,9 @@
   "plugin": "com.neighborsbear.solarapocalypseplus.platform.compat.DistantHorizonsMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "DhChunkDataMixin",
     "DhChunkFileMixin",
+    "DhDataSavedMixin",
     "DhGeneratedProviderMixin",
     "DhRenderTransformMixin",
     "DhServerHealthMixin"

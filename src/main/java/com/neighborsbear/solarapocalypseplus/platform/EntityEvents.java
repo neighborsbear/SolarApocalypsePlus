@@ -6,10 +6,13 @@ import com.neighborsbear.solarapocalypseplus.world.HeatGear;
 import com.neighborsbear.solarapocalypseplus.world.HeatSystem;
 import net.minecraft.tags.DamageTypeTags;
 import com.neighborsbear.solarapocalypseplus.world.SapAdvancements;
+import com.neighborsbear.solarapocalypseplus.world.blocks.InstantFall;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
@@ -55,6 +58,15 @@ public final class EntityEvents {
     public static void onLevelTick(LevelTickEvent.Post event) {
         if (event.getLevel() instanceof ServerLevel level) {
             EntityHeat.tick(level);
+        }
+    }
+
+    /** 엔티티가 움직이지 않는 청크(시야 맨 바깥)에서 새로 떨어지는 블록은 엔티티 없이 바로 바닥에 놓는다 */
+    @SubscribeEvent
+    public static void onEntityJoin(EntityJoinLevelEvent event) {
+        if (!event.loadedFromDisk() && event.getEntity() instanceof FallingBlockEntity falling
+                && event.getLevel() instanceof ServerLevel level && InstantFall.handle(level, falling)) {
+            event.setCanceled(true);
         }
     }
 

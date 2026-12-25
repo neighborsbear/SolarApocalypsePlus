@@ -1,15 +1,21 @@
 package com.neighborsbear.solarapocalypseplus.platform.compat;
 
+import com.google.common.collect.HashMultimap;
+import com.google.common.collect.Multimap;
 import com.neighborsbear.solarapocalypseplus.platform.BeltDrink;
 import com.neighborsbear.solarapocalypseplus.platform.SapConfig;
 import com.neighborsbear.solarapocalypseplus.world.ExtraSlots;
 import com.neighborsbear.solarapocalypseplus.world.HeatGear;
 import com.neighborsbear.solarapocalypseplus.world.ModTags;
+import net.minecraft.core.Holder;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotResult;
@@ -31,6 +37,9 @@ public final class CuriosCompat {
     /** Curios 허리띠 칸 이름 */
     private static final String BELT = "belt";
 
+    /** 접속한 플레이어의 속성에 반영한 compat.curiosEnabled (서버 스레드 전용) */
+    private static boolean applied = true;
+
     private CuriosCompat() {
     }
 
@@ -38,6 +47,7 @@ public final class CuriosCompat {
         HeatGear.setExtraSlots((entity, test) -> find(entity, test, null));
         BeltDrink.setBeltSlots((entity, test) -> find(entity, test, BELT));
         NeoForge.EVENT_BUS.addListener(CuriosCompat::onAttributes);
+        NeoForge.EVENT_BUS.addListener(CuriosCompat::onServerTick);
     }
 
     /** slotType 이름의 칸만 찾는다. null 이면 모든 칸. */
@@ -82,5 +92,31 @@ public final class CuriosCompat {
         }
         stack.forEachModifier(armor.getEquipmentSlot(), (attribute, modifier) -> event.addModifier(attribute,
                 new AttributeModifier(event.getId(), modifier.amount(), modifier.operation())));
+    }
+
+    /** Curios 는 칸의 물건이 바뀔 때만 속성을 다시 붙이므로, 설정을 켜고 끄면 여기서 바로 붙이거나 뗀다. */
+    private static void onServerTick(ServerTickEvent.Post event) {
+        boolean enabled = SapConfig.curiosEnabled();
+        if (enabled == applied) {
+            return;
+        }
+        applied = enabled;
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            CuriosApi.getCuriosInventory(player).ifPresent(handler -> {
+                for (SlotResult result : handler.findCurios(stack -> stack.getItem() instanceof ArmorItem
+                        && stack.is(ModTags.HEAT_RESISTANT_ARMOR))) {
+                    Multimap<Holder<Attribute>, AttributeModifier> modifiers = HashMultimap.create();
+                    ItemStack stack = result.stack();
+                    stack.forEachModifier(((ArmorItem) stack.getItem()).getEquipmentSlot(), (attribute, modifier) ->
+                            modifiers.put(attribute, new AttributeModifier(CuriosApi.getSlotId(result.slotContext()),
+                                    modifier.amount(), modifier.operation())));
+                    if (enabled) {
+                        player.getAttributes().addTransientAttributeModifiers(modifiers);
+                    } else {
+                        player.getAttributes().removeAttributeModifiers(modifiers);
+                    }
+                }
+            });
+        }
     }
 }

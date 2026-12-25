@@ -13,6 +13,7 @@ import com.seibel.distanthorizons.api.interfaces.block.IDhApiBiomeWrapper;
 import com.seibel.distanthorizons.api.interfaces.block.IDhApiBlockStateWrapper;
 import com.seibel.distanthorizons.api.interfaces.world.IDhApiLevelWrapper;
 import com.seibel.distanthorizons.api.objects.data.DhApiTerrainDataPoint;
+import com.seibel.distanthorizons.core.api.internal.SharedApi;
 import com.seibel.distanthorizons.core.dataObjects.fullData.sources.FullDataSourceV2;
 import com.seibel.distanthorizons.core.file.fullDatafile.V2.FullDataSourceProviderV2;
 import com.seibel.distanthorizons.core.level.DhClientServerLevel;
@@ -37,6 +38,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -120,9 +122,81 @@ public final class DhSections {
         long section = data.getPos();
         int detail = DhSectionPos.getDetailLevel(section) - DhSectionPos.SECTION_MINIMUM_DETAIL_LEVEL;
         int width = data.getWidthInDataColumns() / 16;
-        for (int tileX = 0; tileX < width; tileX++) {
-            for (int tileZ = 0; tileZ < width; tileZ++) {
-                applyStage(level, wrapper, data, stage, section, detail, tileX * 16, tileZ * 16);
+        int[][] done = new int[width * width][];
+        boolean any = false;
+        for (int tile = 0; tile < done.length; tile++) {
+            done[tile] = doneStages(data, stage, section, detail, tile / width * 16, tile % width * 16);
+            any |= done[tile] != null;
+        }
+        if (!any) {
+            return;
+        }
+        // 겉흙 두께는 이웃 청크도 보므로, 열을 바꾸기 전에 모두 읽어 둔다
+        Columns columns = new Columns(data, done, level.getMinBuildHeight());
+        for (int tile = 0; tile < done.length; tile++) {
+            if (done[tile] != null) {
+                applyStage(level, wrapper, data, stage, section, detail, tile / width * 16, tile % width * 16,
+                        done[tile], columns);
+            }
+        }
+    }
+
+    /** 구역의 원래 열 [x * width + z]. */
+    private static final class Columns {
+        final int width;
+        final List<DhApiTerrainDataPoint>[] points;
+        final List<PreviewChunk.Run>[] runs;
+        final int[] soilDepths;
+        final Map<Holder<Biome>, IDhApiBiomeWrapper> biomes = new IdentityHashMap<>();
+
+        @SuppressWarnings("unchecked")
+        Columns(FullDataSourceV2 data, int[][] done, int minY) {
+            width = data.getWidthInDataColumns();
+            points = new List[width * width];
+            runs = new List[width * width];
+            int[] stored = new int[width * width];
+            for (int x = 0; x < width; x++) {
+                for (int z = 0; z < width; z++) {
+                    int[] stages = done[(x >> 4) * (width / 16) + (z >> 4)];
+                    if (stages != null && hasData(data, x, z)) {
+                        read(data, x, z, minY);
+                    }
+                }
+            }
+            for (int x = 0; x < width; x++) {
+                for (int z = 0; z < width; z++) {
+                    int[] stages = done[(x >> 4) * (width / 16) + (z >> 4)];
+                    // 실제 청크의 겉흙은 이미 닳았을 수 있어 짐작에 쓰지 않는다
+                    if (runs[x * width + z] != null && stages[(x & 15) << 4 | z & 15] != SKIP) {
+                        stored[x * width + z] = soilDepth(x, z);
+                    }
+                }
+            }
+            soilDepths = PreviewChunk.soilDepths(stored, width);
+        }
+
+        /** 저장된 겉흙 두께, 믿을 수 없으면 0. DH 는 구역 맨 바깥 열에서는 가려진 블록을 지우지 않는다. */
+        private int soilDepth(int x, int z) {
+            int index = x * width + z;
+            int depth = PreviewChunk.storedSoilDepth(runs[index]);
+            boolean border = x == 0 || z == 0 || x == width - 1 || z == width - 1;
+            return depth == 0 || border || PreviewChunk.keepsHidden(runs[index], Arrays.asList(
+                    runs[index - width], runs[index + width], runs[index - 1], runs[index + 1])) ? depth : 0;
+        }
+
+        private void read(FullDataSourceV2 data, int x, int z, int minY) {
+            int index = x * width + z;
+            points[index] = data.getApiDataPointColumn(x, z);
+            List<PreviewChunk.Run> column = new ArrayList<>();
+            for (DhApiTerrainDataPoint point : points[index]) {
+                PreviewChunk.Run run = run(point, minY);
+                if (run != null) {
+                    column.add(run);
+                    biomes.putIfAbsent(run.biome(), point.biomeWrapper);
+                }
+            }
+            if (!column.isEmpty()) {
+                runs[index] = column;
             }
         }
     }
@@ -139,15 +213,15 @@ public final class DhSections {
         return column != null && !column.isEmpty() && column.getLong(0) != 0;
     }
 
-    /** 거친 구역은 열 하나를 블록 한 줄로 보고 16x16 열씩 청크 하나처럼 다룬다. */
-    private static void applyStage(ServerLevel level, IDhApiLevelWrapper wrapper, FullDataSourceV2 data, Stage stage,
-                                   long section, int detail, int baseX, int baseZ) {
+    /**
+     * 16x16 열마다 이미 입혀져 저장된 단계, 바꾸지 않을 열은 {@link #SKIP}. 바꿀 열이 하나도 없으면 null.
+     * 거친 구역은 열 하나를 블록 한 줄로 보고 16x16 열씩 청크 하나처럼 다룬다.
+     */
+    private static int[] doneStages(FullDataSourceV2 data, Stage stage, long section, int detail, int baseX, int baseZ) {
         int blockX = DhSectionPos.getMinCornerBlockX(section) + (baseX << detail);
         int blockZ = DhSectionPos.getMinCornerBlockZ(section) + (baseZ << detail);
-        // 열마다 이미 입혀져 저장된 단계
         int[] done = new int[256];
-        // 저장된 단계(+1)의 비트 모음. 보통 하나뿐이다
-        int doneBits = 0;
+        boolean any = false;
         for (int i = 0; i < 256; i++) {
             int x = baseX + (i >> 4);
             int z = baseZ + (i & 15);
@@ -168,35 +242,29 @@ public final class DhSections {
                     done[i] = recorded;
                 }
             }
-            if (done[i] != SKIP) {
-                doneBits |= 1 << done[i] + 1;
-            }
+            any |= done[i] != SKIP;
         }
-        if (doneBits == 0) {
-            return;
-        }
+        return any ? done : null;
+    }
+
+    private static void applyStage(ServerLevel level, IDhApiLevelWrapper wrapper, FullDataSourceV2 data, Stage stage,
+                                   long section, int detail, int baseX, int baseZ, int[] done, Columns source) {
+        int blockX = DhSectionPos.getMinCornerBlockX(section) + (baseX << detail);
+        int blockZ = DhSectionPos.getMinCornerBlockZ(section) + (baseZ << detail);
+        // 저장된 단계(+1)의 비트 모음. 보통 하나뿐이다
+        int doneBits = 0;
         // 구역 자료의 높이는 월드 바닥이 0
         int minY = level.getMinBuildHeight();
-        Map<Holder<Biome>, IDhApiBiomeWrapper> biomes = new IdentityHashMap<>();
         @SuppressWarnings("unchecked")
         List<PreviewChunk.Run>[] columns = new List[256];
         @SuppressWarnings("unchecked")
         List<DhApiTerrainDataPoint>[] originals = new List[256];
         for (int i = 0; i < 256; i++) {
-            if (!hasData(data, baseX + (i >> 4), baseZ + (i & 15))) {
-                continue;
-            }
-            List<PreviewChunk.Run> column = new ArrayList<>();
-            originals[i] = data.getApiDataPointColumn(baseX + (i >> 4), baseZ + (i & 15));
-            for (DhApiTerrainDataPoint point : originals[i]) {
-                PreviewChunk.Run run = run(point, minY);
-                if (run != null) {
-                    column.add(run);
-                    biomes.putIfAbsent(run.biome(), point.biomeWrapper);
-                }
-            }
-            if (!column.isEmpty()) {
-                columns[i] = column;
+            int index = (baseX + (i >> 4)) * source.width + baseZ + (i & 15);
+            originals[i] = source.points[index];
+            columns[i] = source.runs[index];
+            if (done[i] != SKIP) {
+                doneBits |= 1 << done[i] + 1;
             }
         }
         if (!fillMissing(columns)) {
@@ -204,11 +272,16 @@ public final class DhSections {
         }
         Registry<Biome> registry = level.registryAccess().registryOrThrow(Registries.BIOME);
         Map<BlockState, IDhApiBlockStateWrapper> blocks = new IdentityHashMap<>();
+        int[] soilDepths = new int[256];
+        for (int i = 0; i < 256; i++) {
+            soilDepths[i] = source.soilDepths[(baseX + (i >> 4)) * source.width + baseZ + (i & 15)];
+        }
         for (int doneStage = ChunkStages.UNKNOWN; doneStage < stage.ordinal(); doneStage++) {
             if ((doneBits & 1 << doneStage + 1) == 0) {
                 continue;
             }
-            PreviewChunk chunk = new PreviewChunk(new ChunkPos(blockX >> 4, blockZ >> 4), level, registry, columns);
+            PreviewChunk chunk = new PreviewChunk(new ChunkPos(blockX >> 4, blockZ >> 4), level, registry, columns,
+                    soilDepths);
             if (!chunk.advance(stage, doneStage)) {
                 continue;
             }
@@ -221,7 +294,7 @@ public final class DhSections {
                 int step = data.columnGenerationSteps.getByte(FullDataSourceV2.relativePosToIndex(x, z));
                 data.setApiDataPointColumn(x, z, isRough(step) ? EDhApiWorldGenerationStep.SURFACE
                                 : EDhApiWorldGenerationStep.fromValue(step),
-                        points(chunk.runs(i >> 4, i & 15, columns[i]), originals[i], minY, wrapper, blocks, biomes));
+                        points(chunk.runs(i >> 4, i & 15, columns[i]), originals[i], minY, wrapper, blocks, source.biomes));
             }
         }
     }
@@ -314,6 +387,12 @@ public final class DhSections {
             both.clearRenderCache(false);
         }
         return level != null;
+    }
+
+    /** 이 청크가 DH 의 저장 대기열에 있는가. 있으면 DH 는 새 저장 요청을 버린다. */
+    static boolean isQueued(IDhApiLevelWrapper wrapper, long chunk) {
+        return wrapper instanceof ILevelWrapper internal && SharedApi.isChunkAtChunkPosAlreadyUpdating(internal,
+                ChunkPos.getX(chunk), ChunkPos.getZ(chunk));
     }
 
     /** 이 청크가 든 구역을 다시 올리게 한다 (서버 스레드). */
