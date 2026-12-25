@@ -5,11 +5,15 @@ import com.neighborsbear.solarapocalypseplus.world.PlanetClimate;
 import com.neighborsbear.solarapocalypseplus.world.blocks.WorkBudget;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.LongTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.visitors.FieldSelector;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ImposterProtoChunk;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -28,6 +32,7 @@ public final class ChunkStages {
     /** 기록 없음 (이 기능 이전에 만들어진 청크). 뒤처진 것으로 본다. */
     public static final int UNKNOWN = -1;
     private static final String KEY = "SolarApocalypsePlusStage";
+    private static final String INHABITED = "InhabitedTime";
 
     private static volatile boolean enabled = true;
     private static volatile long maxInhabitedTicks = 0;
@@ -64,6 +69,17 @@ public final class ChunkStages {
         }
     }
 
+    /** 청크 파일에서 {@link #savedStage} 가 보는 값들. */
+    public static FieldSelector[] savedFields() {
+        return new FieldSelector[]{new FieldSelector(IntTag.TYPE, KEY), new FieldSelector(LongTag.TYPE, INHABITED)};
+    }
+
+    /** 저장된 청크가 가면 따라잡힐 청크면 그 단계, 아니면 {@link #UNKNOWN} (어느 스레드든). */
+    public static int savedStage(CompoundTag tag) {
+        return enabled && tag.contains(KEY, Tag.TAG_ANY_NUMERIC) && tag.getLong(INHABITED) <= maxInhabitedTicks
+                ? tag.getInt(KEY) : UNKNOWN;
+    }
+
     public static void load(ChunkAccess chunk, CompoundTag tag) {
         set(chunk, tag.contains(KEY, Tag.TAG_ANY_NUMERIC) ? tag.getInt(KEY) : UNKNOWN);
     }
@@ -71,6 +87,7 @@ public final class ChunkStages {
     /** 이미 만들어져 있던 청크가 로드될 때 (아직 플레이어에게 보내기 전). 이번 틱 시간을 다 썼으면 다음 틱으로 미룬다. */
     public static void onLoad(ServerLevel level, LevelChunk chunk, Stage stage) {
         if (!enabled || !isBehind(chunk, stage.ordinal())) {
+            trackPreview(level, chunk, get(chunk));
             return;
         }
         if (WorkBudget.canCatchUp()) {
@@ -80,6 +97,29 @@ public final class ChunkStages {
         } else {
             PENDING.computeIfAbsent(level, key -> new LongLinkedOpenHashSet()).add(chunk.getPos().toLong());
         }
+    }
+
+    /** 청크가 언로드될 때. */
+    public static void onUnload(ServerLevel level, LevelChunk chunk) {
+        if (level.dimension() == Level.OVERWORLD && !catchesUp(chunk)) {
+            PreviewStages.lived(chunk.getPos().toLong());
+        }
+    }
+
+    /**
+     * 이 청크의 먼 거리 미리보기에 단계를 입힐지 정한다: 가면 따라잡힐 청크만 입힌다.
+     *
+     * @param before 방금 바뀌기 전의 단계, 바뀌지 않았으면 지금 단계
+     */
+    public static void trackPreview(ServerLevel level, LevelChunk chunk, int before) {
+        if (level.dimension() == Level.OVERWORLD) {
+            PreviewStages.real(chunk.getPos().toLong(), before, get(chunk), catchesUp(chunk));
+        }
+    }
+
+    /** 단계가 오르면 따라잡힐 청크인가 (플레이어가 머문 적이 없다). */
+    private static boolean catchesUp(LevelChunk chunk) {
+        return enabled && chunk.getInhabitedTime() <= maxInhabitedTicks;
     }
 
     /**
@@ -133,8 +173,10 @@ public final class ChunkStages {
             return false;
         }
         long start = System.nanoTime();
-        boolean changed = ApocalypseTerrainFeature.advance(level, chunk, stage, true, planet.burning() > 0, get(chunk));
+        int before = get(chunk);
+        boolean changed = ApocalypseTerrainFeature.advance(level, chunk, stage, true, planet.burning() > 0, before);
         set(chunk, stage.ordinal());
+        trackPreview(level, chunk, before);
         chunk.setUnsaved(true);
         WorkBudget.addCatchUp(System.nanoTime() - start);
         return changed;

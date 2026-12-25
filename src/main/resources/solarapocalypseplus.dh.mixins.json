@@ -6,6 +6,9 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "solarapocalypseplus.refmap.json",
   "mixins": [
+    "DhChunkDataMixin",
+    "DhChunkFileMixin",
+    "DhDataSavedMixin",
     "DhGeneratedProviderMixin",
     "DhRenderTransformMixin",
     "DhServerHealthMixin"
