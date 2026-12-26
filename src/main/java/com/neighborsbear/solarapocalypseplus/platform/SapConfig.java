@@ -45,7 +45,7 @@ import java.util.List;
  * config 파일 정의.
  * common: config/solarapocalypseplus/common.toml (게임 전체)
  * client: config/solarapocalypseplus/client.toml (각 플레이어, 접근성)
- * server: saves/<월드>/serverconfig/solarapocalypseplus-server.toml (월드별)
+ * server: config/solarapocalypseplus-server.toml (모든 월드 공통). 월드의 serverconfig/에 같은 이름의 파일을 두면 그 월드만 덮어쓴다.
  */
 public final class SapConfig {
     /** 열기 HUD를 언제 보여 줄지 */
