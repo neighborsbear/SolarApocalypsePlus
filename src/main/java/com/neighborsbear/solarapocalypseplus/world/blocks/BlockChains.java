@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * 현재 적용 중인 블록 사슬과, 블록 종류별 '어느 사슬의 몇 번 위치인가' 표.
@@ -24,6 +25,7 @@ public final class BlockChains {
     /** 어느 사슬에도 속하지 않음 */
     public static final int NONE = -1;
 
+    private static final AtomicInteger VERSION = new AtomicInteger();
     private static volatile List<BlockChain> chains = List.of();
     private static volatile Reference2IntOpenHashMap<Block> table = emptyTable();
     /** 사슬 index 별: 녹는 사슬인가 (결과에 용암이나 마그마 블록이 있음) */
@@ -221,6 +223,12 @@ public final class BlockChains {
             meltingNext[chain.index()] = melts;
         }
         melting = meltingNext;
+        VERSION.incrementAndGet();
+    }
+
+    /** 사슬·블록 표가 바뀔 때마다 오르는 번호. 이 표로 계산한 결과를 기억해 두는 곳에서 쓴다. 어느 스레드에서도 호출 가능. */
+    public static int version() {
+        return VERSION.get();
     }
 
     /** 녹는 사슬(결과에 용암이나 마그마 블록이 있는 사슬)이 아닌 사슬의 블록이면 true. 어느 스레드에서도 호출 가능. */
@@ -237,6 +245,7 @@ public final class BlockChains {
     /** 레시피로 만든 블록 표를 바꾼다. */
     public static void configureDerived(Map<Block, DerivedBlock> map) {
         derived = new Reference2ObjectOpenHashMap<>(map);
+        VERSION.incrementAndGet();
     }
 
     /** 레시피로 녹는 사슬 블록에서 만든 블록이면 그 정보, 아니면 null. 어느 스레드에서도 호출 가능. */

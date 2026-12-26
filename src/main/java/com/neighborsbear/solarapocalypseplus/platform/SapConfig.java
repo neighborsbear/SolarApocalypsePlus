@@ -126,6 +126,10 @@ public final class SapConfig {
         return SERVER.dhMaxTickMillis.get();
     }
 
+    public static int dhCacheMegabytes() {
+        return SERVER.dhCacheMegabytes.get();
+    }
+
     /** 허리띠 칸의 수통을 키로 마실 수 있는가. Curios 연동이 꺼져 있으면 칸을 찾지 못해 함께 꺼진다. */
     public static boolean beltDrink() {
         return !SERVER_SPEC.isLoaded() || SERVER.beltDrink.get();
@@ -733,6 +737,7 @@ public final class SapConfig {
         public final ForgeConfigSpec.BooleanValue beltDrink;
         public final ForgeConfigSpec.BooleanValue dhPreviews;
         public final ForgeConfigSpec.IntValue dhMaxTickMillis;
+        public final ForgeConfigSpec.IntValue dhCacheMegabytes;
         public final ForgeConfigSpec.DoubleValue sunScaleEarthOrbit;
         public final ForgeConfigSpec.DoubleValue sunScaleMoon;
         public final ForgeConfigSpec.DoubleValue sunScaleMars;
@@ -1052,6 +1057,11 @@ public final class SapConfig {
                             "Distant Horizons itself stops at 25 or at a few long ticks, which the changing blocks of late stages always reach.",
                             "Lower = less stutter, but distant land may stop appearing. 0 = leave it to Distant Horizons.")
                     .defineInRange("dhMaxTickMillis", 45, 0, 1000);
+            dhCacheMegabytes = builder
+                    .comment("Distant Horizons: memory (MB) for remembering distant previews already made to look like the current stage.",
+                            "Distant Horizons reads the same area again many times while distant land is being made.",
+                            "Lower = less memory, but distant land appears more slowly in late stages. 0 = remember nothing.")
+                    .defineInRange("dhCacheMegabytes", 64, 0, 1024);
             temperatureSystem = builder
                     .comment("Which system handles player body temperature.",
                             "AUTO = Tough As Nails if it is installed with temperature on, otherwise built in.",
