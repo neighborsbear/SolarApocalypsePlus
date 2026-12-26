@@ -707,6 +707,8 @@
   "solarapocalypseplus.config.key.dhPreviews.tooltip": "Distant previews are made to look like the current stage. When the stage changes, the previews on screen are shown again in the new stage, nearest first (singleplayer). Chunks that were really generated keep their preview. Uses more CPU in late stages.",
   "solarapocalypseplus.config.key.dhMaxTickMillis": "Preview Server Load Limit (ms)",
   "solarapocalypseplus.config.key.dhMaxTickMillis.tooltip": "Keep making distant land while the average server tick is shorter than this. Lower = less stutter, but distant land may stop appearing. 0 = leave it to Distant Horizons.",
+  "solarapocalypseplus.config.key.dhCacheMegabytes": "Preview Memory (MB)",
+  "solarapocalypseplus.config.key.dhCacheMegabytes.tooltip": "Memory for remembering distant previews already made to look like the current stage. Distant Horizons reads the same area again many times while distant land is being made. Lower = less memory, but distant land appears more slowly in late stages. 0 = remember nothing.",
   "solarapocalypseplus.config.key.beltDrink": "Belt Canteen",
   "solarapocalypseplus.config.key.beltDrink.tooltip": "Drink from a canteen in the Curios belt slot by holding a key, without taking it in hand. It uses up water and works like drinking by hand. Change the key in Controls.",
   "solarapocalypseplus.config.key.temperatureSystem": "Temperature System",

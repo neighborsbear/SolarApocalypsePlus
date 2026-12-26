@@ -129,6 +129,7 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
         boolean skyOnly = BlockChains.meltSkyOnly(si);
         LevelChunkSection[] sections = chunk.getSections();
         boolean changed = false;
+        boolean anyChanged = false;
 
         // 위에서 아래로 돈다: 위의 흙·모래가 먼저 사라져야 그 아래 블록(테라코타 등)이 드러난 것으로 보인다
         for (int s = sections.length - 1; s >= 0; s--) {
@@ -146,6 +147,11 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                     || (burnAll && BlockSampler.burnable(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, state)))) {
                 continue;
             }
+            // 이 구간과 위아래 구간에 옆을 드러낼 블록이 하나도 없으면, 이 구간에서 처음 바뀐 블록이 생길 때까지는
+            // 드러난 블록이 없다: 블록마다 여섯 방향을 볼 필요가 없다
+            Boolean sealed = null;
+            anyChanged |= changed;
+            changed = false;
             for (int y = 15; y >= 0; y--) {
                 int worldY = baseY + y;
                 if (worldY < lowest) {
@@ -216,9 +222,14 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                                 BlockChains.autoAdvance(chain, current, si))
                                 : current;
                         // EXPOSED 사슬(암석)은 공기·용암에 닿은 블록만 앞당긴다 (최소 위치는 그대로)
-                        if (advanced > current && chain.mode() == ChainMode.EXPOSED
-                                && !exposedInChunk(chunk, minX, minZ, x, worldY, z, skyOnly, waterMinY, near)) {
-                            advanced = current;
+                        if (advanced > current && chain.mode() == ChainMode.EXPOSED) {
+                            if (sealed == null) {
+                                sealed = !changed && sealed(sections, s);
+                            }
+                            if (sealed && !changed
+                                    || !exposedInChunk(chunk, minX, minZ, x, worldY, z, skyOnly, waterMinY, near)) {
+                                advanced = current;
+                            }
                         }
                         // 물이 닿아 있으면 진행하지 않는 블록 (점토)
                         if (advanced > current && state.is(BlockChains.NEEDS_DRY)
@@ -295,7 +306,24 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                 }
             }
         }
-        return changed;
+        return anyChanged || changed;
+    }
+
+    /** 이 구간과 위아래 구간에 옆 블록을 드러낼 수 있는 블록(공기, 용암, 증발할 물)이 하나도 없는가. */
+    private static boolean sealed(LevelChunkSection[] sections, int index) {
+        for (int i = Math.max(0, index - 1); i <= Math.min(sections.length - 1, index + 1); i++) {
+            if (sections[i].hasOnlyAir()) {
+                return false;
+            }
+            // 팔레트에는 이미 사라진 블록이 남아 있을 수 있어 실제로 센다
+            boolean[] opens = {false};
+            sections[i].getStates().count((state, count) -> opens[0] |= count > 0 && (state.isAir()
+                    || state.getFluidState().is(FluidTags.LAVA) || WaterEvaporation.dried(state) != null));
+            if (opens[0]) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -517,6 +545,11 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                     || ny >= chunk.getMaxBuildHeight()) {
                 continue;
             }
+            // 지표보다 아래 칸은 무엇이든 하늘에 드러나지 않는다: 블록을 읽지 않고 넘긴다 (땅속 블록 대부분)
+            int top = skyOnly ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE, nx, nz) : Integer.MIN_VALUE;
+            if (ny < top) {
+                continue;
+            }
             BlockState state = chunk.getBlockState(near.set(minX + nx, ny, minZ + nz));
             boolean drying = false;
             if (!state.isAir() && !state.getFluidState().is(FluidTags.LAVA)) {
@@ -526,12 +559,9 @@ public class ApocalypseTerrainFeature extends Feature<NoneFeatureConfiguration> 
                 }
                 drying = true;
             }
-            if (skyOnly) {
-                // 증발할 물은 아직 높이 지도에 들어 있으므로, 그 물이 열의 맨 위면 하늘에 드러난 것으로 본다
-                int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, nx, nz);
-                if (drying ? ny < top : ny <= top) {
-                    continue;
-                }
+            // 증발할 물은 아직 높이 지도에 들어 있으므로, 그 물이 열의 맨 위면 하늘에 드러난 것으로 본다
+            if (skyOnly && !drying && ny == top) {
+                continue;
             }
             return true;
         }

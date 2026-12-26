@@ -206,6 +206,7 @@ public final class DistantHorizonsCompat {
         opened = false;
         reloadAt = 0;
         found = null;
+        DhStageCache.clear();
     }
 
     // ---- 전용 스레드 ----

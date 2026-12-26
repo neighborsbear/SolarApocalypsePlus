@@ -128,15 +128,27 @@ public final class DhSections {
             done[tile] = doneStages(data, stage, section, detail, tile / width * 16, tile % width * 16);
             any |= done[tile] != null;
         }
-        if (!any) {
-            return;
+        if (any) {
+            DhStageCache cache = new DhStageCache(data, stage.ordinal());
+            cache.section(done, () -> compute(level, wrapper, data, stage, done, cache));
         }
+    }
+
+    private static void compute(ServerLevel level, IDhApiLevelWrapper wrapper, FullDataSourceV2 data, Stage stage,
+                                int[][] done, DhStageCache cache) {
+        long section = data.getPos();
+        int detail = DhSectionPos.getDetailLevel(section) - DhSectionPos.SECTION_MINIMUM_DETAIL_LEVEL;
+        int width = data.getWidthInDataColumns() / 16;
         // 겉흙 두께는 이웃 청크도 보므로, 열을 바꾸기 전에 모두 읽어 둔다
         Columns columns = new Columns(data, done, level.getMinBuildHeight());
         for (int tile = 0; tile < done.length; tile++) {
-            if (done[tile] != null) {
-                applyStage(level, wrapper, data, stage, section, detail, tile / width * 16, tile % width * 16,
-                        done[tile], columns);
+            int[] stages = done[tile];
+            if (stages != null) {
+                int baseX = tile / width * 16;
+                int baseZ = tile % width * 16;
+                int[] soilDepths = columns.soilDepths(baseX, baseZ);
+                cache.tile(tile, baseX, baseZ, stages, soilDepths, () -> applyStage(level, wrapper, data, stage,
+                        section, detail, baseX, baseZ, stages, columns, soilDepths));
             }
         }
     }
@@ -173,6 +185,15 @@ public final class DhSections {
                 }
             }
             soilDepths = PreviewChunk.soilDepths(stored, width);
+        }
+
+        /** 16x16 열 묶음의 겉흙 두께. */
+        int[] soilDepths(int baseX, int baseZ) {
+            int[] depths = new int[256];
+            for (int i = 0; i < 256; i++) {
+                depths[i] = soilDepths[(baseX + (i >> 4)) * width + baseZ + (i & 15)];
+            }
+            return depths;
         }
 
         /** 저장된 겉흙 두께, 믿을 수 없으면 0. DH 는 구역 맨 바깥 열에서는 가려진 블록을 지우지 않는다. */
@@ -248,7 +269,8 @@ public final class DhSections {
     }
 
     private static void applyStage(ServerLevel level, IDhApiLevelWrapper wrapper, FullDataSourceV2 data, Stage stage,
-                                   long section, int detail, int baseX, int baseZ, int[] done, Columns source) {
+                                   long section, int detail, int baseX, int baseZ, int[] done, Columns source,
+                                   int[] soilDepths) {
         int blockX = DhSectionPos.getMinCornerBlockX(section) + (baseX << detail);
         int blockZ = DhSectionPos.getMinCornerBlockZ(section) + (baseZ << detail);
         // 저장된 단계(+1)의 비트 모음. 보통 하나뿐이다
@@ -272,10 +294,6 @@ public final class DhSections {
         }
         Registry<Biome> registry = level.registryAccess().registryOrThrow(Registries.BIOME);
         Map<BlockState, IDhApiBlockStateWrapper> blocks = new IdentityHashMap<>();
-        int[] soilDepths = new int[256];
-        for (int i = 0; i < 256; i++) {
-            soilDepths[i] = source.soilDepths[(baseX + (i >> 4)) * source.width + baseZ + (i & 15)];
-        }
         for (int doneStage = ChunkStages.UNKNOWN; doneStage < stage.ordinal(); doneStage++) {
             if ((doneBits & 1 << doneStage + 1) == 0) {
                 continue;
