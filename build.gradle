@@ -8,8 +8,7 @@ version = mod_version
 group = mod_group_id
 
 base {
-    // 1.20.1판 jar와 이름이 겹치지 않게 로더와 마인크래프트 버전을 넣는다
-    archivesName = "${mod_id}-neoforge-${minecraft_version}"
+    archivesName = mod_id
 }
 
 // 마인크래프트 1.21.1은 Java 21을 쓴다
@@ -107,6 +106,8 @@ tasks.named('processResources', ProcessResources).configure {
 }
 
 tasks.named('jar', Jar).configure {
+    // jar 이름: 모드 id-모드 버전-로더-마인크래프트 버전 (1.20.1판과 같은 형식)
+    archiveClassifier = "neoforge-${minecraft_version}"
     manifest {
         attributes([
                 'Specification-Title'   : mod_id,
